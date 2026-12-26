@@ -7,23 +7,26 @@
 #define LUDI_DCTL_DETAIL_RULES_FRISIAN_HPP
 
 #include <ludi/dctl/detail/rules/basic_rules.hpp> // basic_rules
-#include <ludi/dctl/detail/rules/rules.hpp>       // rules
+#include <ludi/dctl/detail/rules/rules.hpp>       // rule, rules_def
 
 namespace ludi::dctl {
-namespace rule_sets {
 
-// http://www.friesdammen.nl/dam/pagefr.php?articleID=20
-inline constexpr auto frisian = rules{
-        .is_long_ranged_king   = true,
-        .is_orthogonal_jumps   = true,
-        .max_same_king_move    = 3,
-        .is_backward_pawn_jump = true,
-        .precedence            = {precedence_criterion::totality, precedence_criterion::modality},
+namespace rules {
+
+// https://www.frisiandraughts.com/spagina/104/7/rules-of-the-game.html
+// The rules say no to passing_capture (14).
+inline constexpr auto frisian = rules_def{
+        .flags              = rule::orthogonal_jumps |    // 7 and 9
+                              rule::backward_pawn_jump |  // 7
+                              rule::long_ranged_king |    // 9
+                              rule::totality_precedence | // 11
+                              rule::modality_precedence,  // 12
+        .max_same_king_move = 3,                          // 17
 };
 
-} // namespace rule_sets
+} // namespace rules
 
-using frisian = basic_rules<rule_sets::frisian>;
+using frisian = basic_rules<rules::frisian>;
 
 } // namespace ludi::dctl
 

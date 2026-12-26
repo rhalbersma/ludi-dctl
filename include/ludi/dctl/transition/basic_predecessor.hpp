@@ -18,13 +18,15 @@
 namespace ludi::dctl {
 
 // The quiet moves that lead into a variant's states, retracted by the side not to move, and the state each comes from.
-template<variant const& V>
-class basic_predecessor
+namespace detail {
+
+template<class State>
+class predecessor
 {
-        using generator = detail::predecessor_generator;
+        using generator = predecessor_generator;
 
 public:
-        using state_type  = basic_state<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 sees parentheses around a reference template argument
+        using state_type  = State;
         using action_type = basic_action<rules_t<state_type>, board_t<state_type>>;
 
         [[nodiscard]] static constexpr auto actions(state_type const& s)
@@ -60,6 +62,11 @@ public:
                 return t;
         }
 };
+
+} // namespace detail
+
+template<variant const& V>
+using basic_predecessor = detail::predecessor<basic_state<V>>;
 
 } // namespace ludi::dctl
 

@@ -24,8 +24,8 @@ using F = search_suite::fixture<basic_state<variants::frisian>>;
 constexpr auto walinga = "W:WK46,28:BK43";
 
 template<int N>
-inline constexpr auto rules_with_limit = [] -> rules {
-        auto r               = rule_sets::frisian;
+inline constexpr auto rules_with_limit = [] -> rules_def {
+        auto r               = rules::frisian;
         r.max_same_king_move = N;
         return r;
 }();

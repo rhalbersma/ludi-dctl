@@ -7,6 +7,7 @@
 #define LUDI_DCTL_DETAIL_EVAL_FEATURE_HPP
 
 #include <ludi/dctl/detail/eval/weight.hpp>                    // Weight
+#include <ludi/dctl/detail/game/goals.hpp>                     // contains, goals
 #include <ludi/dctl/detail/rules/type_traits.hpp>              // drop_duplicates_tag
 #include <ludi/dctl/detail/state/piece.hpp>                    // king_c, pawn_c
 #include <ludi/dctl/detail/transition/successor_generator.hpp> // successor_generator
@@ -20,10 +21,13 @@ template<class Color>
 class Feature
 {
 public:
+        // In a misère game it is the pieces that one wants to be rid of. The rest is as good there as elsewhere: a side that
+        // gets ahead, and has more actions to choose from, can force the other to capture.
+        template<goals G = goals::standard>
         static auto value(auto const& state)
         {
                 auto score = 0;
-                score += material(state);
+                score += contains(G, goals::misere) ? -material(state) : material(state);
                 score += tempo(state);
                 score += center(state);
                 score += balance(state);
@@ -48,7 +52,7 @@ public:
                 using mask_type  = mask_t<state_type>;
                 auto score       = 0;
                 for (auto i = 1; i < board_type::height; ++i) {
-                        score += Weight<rules_type, board_type>::tempo[static_cast<std::size_t>(i)] *
+                        score += Weight<rules_type, board_type>::tempo(i) *
                                  static_cast<int>((state.pieces(Color{}) & mask_type::rank(Color{}, i)).size());
                 }
                 return score;
@@ -62,7 +66,7 @@ public:
                 using mask_type  = mask_t<state_type>;
                 auto score       = 0;
                 for (auto i = 1; i < board_type::width / 2; ++i) {
-                        score += Weight<rules_type, board_type>::center[static_cast<std::size_t>(i)] *
+                        score += Weight<rules_type, board_type>::center(i) *
                                  (static_cast<int>((state.pieces(Color{}) & mask_type::file(Color{}, i)).size()) +
                                   static_cast<int>((state.pieces(Color{}) & mask_type::file(not Color{}, i)).size()));
                 }
@@ -77,7 +81,7 @@ public:
                 using mask_type  = mask_t<state_type>;
                 auto score       = 0;
                 for (auto i = 0; i < board_type::width / 2; ++i) {
-                        score += Weight<rules_type, board_type>::balance[static_cast<std::size_t>(i)] *
+                        score += Weight<rules_type, board_type>::balance(i) *
                                  (static_cast<int>((state.pieces(Color{}) & mask_type::file(Color{}, i)).size()) -
                                   static_cast<int>((state.pieces(Color{}) & mask_type::file(not Color{}, i)).size()));
                 }

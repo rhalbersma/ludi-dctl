@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/state.hpp>               // basic_state
+#include <ludi/dctl/state.hpp>               // basic_state, initial_state
 #include <ludi/dctl/state/piece.hpp>         // piece
 #include <ludi/dctl/transition.hpp>          // basic_jumps, basic_king_moves, basic_pawn_moves, basic_promotions, basic_successor
 #include <ludi/dctl/ui/pdn/state.hpp>        // read
@@ -78,7 +78,7 @@ void check_stages()
 {
         constexpr auto depth = 6UZ;
         auto met             = counts();
-        walk<V>(basic_state<V>::initial(), depth, met);
+        walk<V>(initial_state<V>(), depth, met);
         walk<V>(pdn::read<V>()("W:WK29,9,10,22:BK4,19,23"), depth, met);
         walk<V>(pdn::read<V>()("W:WK32,9,30:B12,K2"), depth, met);
         BOOST_CHECK_GT(met.jumps, 0);

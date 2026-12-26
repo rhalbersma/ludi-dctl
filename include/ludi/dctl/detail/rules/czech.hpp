@@ -7,23 +7,24 @@
 #define LUDI_DCTL_DETAIL_RULES_CZECH_HPP
 
 #include <ludi/dctl/detail/rules/basic_rules.hpp> // basic_rules
-#include <ludi/dctl/detail/rules/rules.hpp>       // rules
+#include <ludi/dctl/detail/rules/rules.hpp>       // rule, rules_def
 
 namespace ludi::dctl {
-namespace rule_sets {
+
+namespace rules {
 
 // http://www.damweb.cz/pravidla/cdfull.html
-inline constexpr auto czech = rules{
-        .is_long_ranged_king   = true,                             // 3.9
-        .is_backward_pawn_jump = false,                            // 4.1
-        .precedence            = {precedence_criterion::modality}, // 4.14
-        .is_algebraic_notation = true,                             // 2.6
-        .jumpsep               = ':',
+// The rules say no to backward_pawn_jump (4.1).
+inline constexpr auto czech = rules_def{
+        .flags   = rule::algebraic_notation | // 2.6
+                   rule::long_ranged_king |   // 3.9
+                   rule::modality_precedence, // 4.14
+        .jumpsep = ':',
 };
 
-} // namespace rule_sets
+} // namespace rules
 
-using czech = basic_rules<rule_sets::czech>;
+using czech = basic_rules<rules::czech>;
 
 } // namespace ludi::dctl
 

@@ -3,6 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
+#include <ludi/dctl/game/setup.hpp>        // setup
 #include <ludi/dctl/rules/type_traits.hpp> // keep_duplicates_tag
 #include <ludi/dctl/transition.hpp>        // basic_predecessor, basic_successor
 #include <ludi/dctl/ui/pdn/state.hpp>      // read
@@ -68,7 +69,7 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(AllOfVisitsTheActionsInOrderUntilOneFails, T, Succ
 {
         using retro          = basic_predecessor<T::state_type::spec>;
         constexpr auto depth = 7UZ;
-        walk<T, retro>(T::state_type::initial(), depth);
+        walk<T, retro>(T::state_type::initial(setup{}), depth);
         walk<T, retro>(pdn::read<T::state_type::spec>()("W:WK29,K30,22:BK3,10"), depth - 2);
 }
 

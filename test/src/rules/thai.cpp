@@ -19,7 +19,6 @@ BOOST_AUTO_TEST_CASE(RuleTraits)
         static_assert(not T::is_backward_pawn_jump);
         static_assert(T::is_long_ranged_king);
 
-        static_assert(T::initial_position_gap == 4);
         static_assert(T::is_land_behind_piece);
         static_assert(T::is_passing_capture);
         static_assert(T::jumpsep == '-');

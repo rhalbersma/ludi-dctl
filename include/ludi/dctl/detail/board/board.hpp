@@ -9,21 +9,18 @@
 #include <ludi/geom/board.hpp>         // board
 #include <ludi/geom/labels/labels.hpp> // labels
 #include <ludi/geom/origin.hpp>        // origin
-#include <ludi/geom/padded.hpp>        // padded
 #include <ludi/geom/played.hpp>        // played
 #include <ludi/geom/region.hpp>        // rect, region
 
 namespace ludi::dctl {
 
-// A draughts board: its playable squares, numbered from the top left, and the padding the move generator needs.
+// A draughts board: its playable squares, numbered from the top left.
 struct board
 {
         ludi::geom::region region;
         ludi::geom::played played = ludi::geom::played::even;
         ludi::geom::origin origin = ludi::geom::origin::top_left;
         ludi::geom::labels labels = ludi::geom::labels::numeric;
-        // The fewest columns that leave a chequer's padded width odd.
-        ludi::geom::padded padded = {.right = region.bounding_rect().width() % 2 == 0 ? 1 : 2};
 
         [[nodiscard]] friend auto operator==(board const&, board const&) -> bool = default;
 };
@@ -45,7 +42,7 @@ inline constexpr auto italian = latin;
 inline constexpr auto spanish = latin;
 
 inline constexpr auto international = board{.region = ludi::geom::rect(10, 10)};
-inline constexpr auto frisian       = board{.region = ludi::geom::rect(10, 10), .padded = {.right = 3}};
+inline constexpr auto frisian       = international;
 inline constexpr auto canadian      = board{.region = ludi::geom::rect(12, 12)};
 inline constexpr auto sri_lankan    = board{.region = ludi::geom::rect(12, 12), .played = ludi::geom::played::odd};
 inline constexpr auto dumm          = board{.region = ludi::geom::rect(14, 14)};

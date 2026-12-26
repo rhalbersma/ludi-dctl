@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/rules.hpp>      // checkers, czech, frisian, international, italian, pool, russian, spanish, thai, with_halt_behind_king
+#include <ludi/dctl/rules.hpp>      // checkers, czech, frisian, international, italian, pool, russian, spanish, thai, rule
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_AUTO_TEST_CASE_TEMPLATE
 #include <tuple>                    // tuple
 
@@ -18,8 +18,9 @@ using Variants = std::tuple<
 
 BOOST_AUTO_TEST_CASE_TEMPLATE(RuleTraits, T, Variants)
 {
-        static_assert(with_halt_behind_king(T::spec).is_halt_behind_king);
-        static_assert(with_halt_behind_king(with_halt_behind_king(T::spec)) == with_halt_behind_king(T::spec));
+        static_assert(contains((T::spec | rule::halt_behind_king).flags, rule::halt_behind_king));
+        static_assert((T::spec | rule::halt_behind_king | rule::halt_behind_king) == (T::spec | rule::halt_behind_king));
+        static_assert((T::spec | rule::halt_behind_king) - rule::halt_behind_king == T::spec);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

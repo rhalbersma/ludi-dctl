@@ -8,7 +8,8 @@
 
 #include <ludi/dctl/detail/state/color.hpp> // color
 #include <ludi/geom/bit_board.hpp>          // bit_board, file, rank, squares
-#include <ludi/geom/index.hpp>              // index
+#include <ludi/geom/square.hpp>             // square
+#include <algorithm>                        // min
 #include <cassert>                          // assert
 
 namespace ludi::dctl {
@@ -21,10 +22,20 @@ class basic_mask
         static constexpr auto E = Board::embedding;
 
 public:
-        using set_type   = ludi::geom::bit_board<E>;
-        using index_type = ludi::geom::index<E>;
+        using set_type    = ludi::geom::bit_board<E>;
+        using square_type = ludi::geom::square<E>;
 
         static constexpr auto squares = ludi::geom::squares<E>();
+
+        // The longest diagonal, that goes from corner to corner of a board as wide as it is high.
+        static constexpr auto main_diagonal = [] -> set_type {
+                auto const is_from_left = not(ludi::geom::file<E>(0) & ludi::geom::rank<E>(0)).empty();
+                auto diagonal           = set_type{};
+                for (auto i = 0; i < std::min(Board::width, Board::height); ++i) {
+                        diagonal |= ludi::geom::file<E>(is_from_left ? i : Board::width - 1 - i) & ludi::geom::rank<E>(i);
+                }
+                return diagonal;
+        }();
 
         // A file counted from the side's left: black's files run from white's right.
         static constexpr auto file(color const c, int const f) noexcept

@@ -7,28 +7,20 @@
 #define LUDI_DCTL_DETAIL_RULES_CHECKERS_HPP
 
 #include <ludi/dctl/detail/rules/basic_rules.hpp> // basic_rules
-#include <ludi/dctl/detail/rules/rules.hpp>       // rules
+#include <ludi/dctl/detail/rules/rules.hpp>       // rules_def
 
 namespace ludi::dctl {
-namespace rule_sets {
+
+namespace rules {
 
 // http://www.usacheckers.com/rulesofcheckers.php
-inline constexpr auto checkers = rules{
-        .initial_position_gap  = 2,     // 1.11
-        .is_long_ranged_king   = false, // 1.17
-        .is_backward_pawn_jump = false, // 1.18
-        .is_superior_rank_jump = false, // 1.18
-        .is_passing_capture    = false, // 1.19
-        .is_passing_promotion  = false, // 1.19
-        .precedence            = {},    // 1.20
-        .max_repetitions       = 3,     // 1.32.1
-        .max_reversible_moves  = 80,    // 1.32.2
-        .is_algebraic_notation = false, // 1.5
-};
+// The rules say no to algebraic_notation (1.5), long_ranged_king (1.17), backward_pawn_jump and superior_rank_jump (1.18),
+// passing_capture and passing_promotion (1.19) and any precedence (1.20).
+inline constexpr auto checkers = rules_def{};
 
-} // namespace rule_sets
+} // namespace rules
 
-using checkers = basic_rules<rule_sets::checkers>;
+using checkers = basic_rules<rules::checkers>;
 
 } // namespace ludi::dctl
 

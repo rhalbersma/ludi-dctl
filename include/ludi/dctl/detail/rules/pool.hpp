@@ -7,27 +7,23 @@
 #define LUDI_DCTL_DETAIL_RULES_POOL_HPP
 
 #include <ludi/dctl/detail/rules/basic_rules.hpp> // basic_rules
-#include <ludi/dctl/detail/rules/rules.hpp>       // rules
+#include <ludi/dctl/detail/rules/rules.hpp>       // rule, rules_def
 
 namespace ludi::dctl {
-namespace rule_sets {
+
+namespace rules {
 
 // http://americanpoolcheckers.us/americanpoolcheckers/index.php/history/apca-tournament-rules-of-play
-inline constexpr auto pool = rules{
-        .initial_position_gap  = 2,     // 5
-        .is_long_ranged_king   = true,  // 15
-        .is_backward_pawn_jump = true,  // 14
-        .is_superior_rank_jump = false, // 16
-        .is_passing_capture    = false, // 19 (and 17 and 18)
-        .is_passing_promotion  = false, // 16 (and 22 and 23)
-        .precedence            = {},    // 20
-        .max_repetitions       = 3,     // 26
-        .max_reversible_moves  = 30,    // 26
+// The rules say no to superior_rank_jump (16), passing_promotion (16, 22 and 23), passing_capture (17, 18 and 19) and any
+// precedence (20).
+inline constexpr auto pool = rules_def{
+        .flags = rule::backward_pawn_jump | // 14
+                 rule::long_ranged_king,    // 15
 };
 
-} // namespace rule_sets
+} // namespace rules
 
-using pool = basic_rules<rule_sets::pool>;
+using pool = basic_rules<rules::pool>;
 
 } // namespace ludi::dctl
 

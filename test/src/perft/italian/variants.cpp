@@ -15,26 +15,19 @@ using namespace ludi::dctl;
 
 namespace {
 
-// Italian rules with one rule changed, on the checkers board.
-constexpr auto italian_with = [](auto change) -> variant {
-        auto r = rule_sets::italian;
-        change(r);
-        return variant{.rules = r, .board = boards::checkers};
-};
-
-constexpr auto italian_08x08 = italian_with([](rules&) -> void {}); // N
+// Italian rules on the checkers board, of which each variant changes one.
+constexpr auto italian_08x08 = rules::italian | boards::checkers; // N
 
 // Precedence (6.6 to 6.9), by the number of pieces captured (N), capturing with a king (Q), the number of kings captured
 // (D) and the order in which kings are captured (V).
-using enum precedence_criterion;
-constexpr auto no_modality          = italian_with([](rules& r) -> void { r.precedence = {quantity, regality, priority}; });           // noR2
-constexpr auto no_ordering          = italian_with([](rules& r) -> void { r.precedence = {quantity, modality, regality}; });           // noR4
-constexpr auto no_contents_ordering = italian_with([](rules& r) -> void { r.precedence = {quantity, modality}; });                     // noR3R4
-constexpr auto first_king_ordering  = italian_with([](rules& r) -> void { r.precedence = {quantity, modality, regality, rapidity}; }); // A
+constexpr auto no_modality          = italian_08x08 - rule::modality_precedence;                               // noR2
+constexpr auto no_ordering          = italian_08x08 - rule::priority_precedence;                               // noR4
+constexpr auto no_contents_ordering = italian_08x08 - (rule::regality_precedence | rule::priority_precedence); // noR3R4
+constexpr auto first_king_ordering  = (italian_08x08 - rule::priority_precedence) | rule::rapidity_precedence; // A
 
-constexpr auto occupied_origin   = italian_with([](rules& r) -> void { r.is_occupied_origin = true; });     // orig
-constexpr auto passing_promotion = italian_with([](rules& r) -> void { r.is_passing_promotion = true; });   // promo
-constexpr auto men_capture_kings = italian_with([](rules& r) -> void { r.is_superior_rank_jump = false; }); // menK
+constexpr auto occupied_origin   = italian_08x08 | rule::occupied_origin;    // orig
+constexpr auto passing_promotion = italian_08x08 | rule::passing_promotion;  // promo
+constexpr auto men_capture_kings = italian_08x08 - rule::superior_rank_jump; // menK
 
 BOOST_AUTO_TEST_SUITE(PerftItalianVariants)
 
@@ -78,7 +71,7 @@ constexpr auto first_depth = 10;
 template<variant const& V>
 void test(std::string_view name)
 {
-        auto const state = basic_state<V>::initial();
+        auto const state = initial_state<V>();
         auto num_rows    = 0;
         for (auto const& [variant_name, convention, leafs] : table) {
                 if (variant_name != name) {
