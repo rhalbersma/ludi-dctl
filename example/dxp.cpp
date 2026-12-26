@@ -19,14 +19,14 @@
 #include <boost/asio/io_context.hpp>                       // io_context
 #include <boost/asio/ip/address.hpp>                       // make_address
 #include <boost/asio/ip/tcp.hpp>                           // tcp
-#include <boost/asio/read_until.hpp>                       // read_until
+#include <boost/asio/read_until.hpp>                       // async_read_until
 #include <boost/asio/serial_port.hpp>                      // serial_port
 #include <boost/asio/steady_timer.hpp>                     // steady_timer
 #include <boost/asio/use_awaitable.hpp>                    // use_awaitable
-#include <boost/asio/write.hpp>                            // async_write, write
+#include <boost/asio/write.hpp>                            // async_write
 #include <boost/system/error_code.hpp>                     // error_code
 #include <atomic>                                          // atomic
-#include <chrono>                                          // milliseconds, minutes, steady_clock
+#include <chrono>                                          // milliseconds, minutes, seconds, steady_clock
 #include <cstddef>                                         // size_t
 #include <cstdint>                                         // uint16_t, uint64_t
 #include <cstdio>                                          // fflush, stderr, stdout
@@ -42,7 +42,7 @@
 #include <string_view>                                     // string_view
 #include <thread>                                          // thread
 #include <type_traits>                                     // type_identity
-#include <utility>                                         // move
+#include <utility>                                         // exchange, move
 #include <variant>                                         // get_if
 #include <vector>                                          // vector
 
@@ -52,160 +52,235 @@ using boost::asio::ip::tcp;
 namespace dxp = ludi::dctl::dxp;
 namespace hub = ludi::dctl::hub;
 
+// At once, also where the output goes to a file.
+void report(std::string_view text)
+{
+        std::println("{}", text);
+        std::fflush(stdout);
+}
+
 // The two protocols of layer 1 that DamExchange has.
 namespace layer1 {
 
+using clock = std::chrono::steady_clock;
+
+constexpr auto token = boost::asio::as_tuple(boost::asio::use_awaitable);
+
+// A thread of its own reads and writes, so that a search in another can go on meanwhile.
 class connection
 {
+        boost::asio::io_context m_context;
+        mailbox m_inbox;
+        mailbox m_outbox;
+        std::atomic<bool> m_is_ending = false;
+        clock::time_point m_last_time;
+        std::thread m_worker;
+
+        [[nodiscard]] virtual auto run() -> boost::asio::awaitable<void> = 0;
+
+        [[nodiscard]] auto run_and_close()
+                -> boost::asio::awaitable<void>
+        {
+                co_await run();
+                m_inbox.close();
+        }
+
+protected:
+        [[nodiscard]] auto context() noexcept
+                -> boost::asio::io_context&
+        {
+                return m_context;
+        }
+
+        [[nodiscard]] auto is_ending() const noexcept
+                -> bool
+        {
+                return m_is_ending;
+        }
+
+        // The other side may be gone, so that at the end there is some time only.
+        [[nodiscard]] auto has_time()
+                -> bool
+        {
+                constexpr auto max_time = std::chrono::seconds(15);
+
+                auto const now = clock::now();
+                if (not m_is_ending) {
+                        m_last_time = now + max_time;
+                }
+                return now < m_last_time;
+        }
+
+        [[nodiscard]] auto next_to_send()
+                -> std::optional<std::string>
+        {
+                return m_outbox.poll();
+        }
+
+        void has_come_in(std::string text)
+        {
+                m_inbox.push(std::move(text));
+        }
+
+        // Whoever derives from this starts in the constructor and ends in the destructor, while run has all it needs.
+        void start()
+        {
+                boost::asio::co_spawn(m_context, run_and_close(), boost::asio::detached);
+                m_worker = std::thread([this] -> void { m_context.run(); });
+        }
+
+        void end()
+        {
+                m_is_ending = true;
+                m_worker.join();
+        }
+
 public:
         connection()                                     = default;
         connection(connection const&)                    = delete;
         auto operator=(connection const&) -> connection& = delete;
         virtual ~connection()                            = default;
 
-        [[nodiscard]] virtual auto receive() -> std::optional<std::string> = 0;
-        [[nodiscard]] virtual auto poll() -> std::optional<std::string>    = 0;
-        virtual void send(std::string_view text)                           = 0;
-};
-
-// A connection of the SOCKET protocol, in which a null character ends each message. A thread of its own reads them.
-// http://www.mesander.nl/damexchange/sock.htm
-class socket final : public connection
-{
-        tcp::socket m_socket;
-        mailbox m_inbox;
-        std::thread m_reader;
-
-        // Up to the end of the connection, or to what is no message.
-        void read()
-        {
-                constexpr auto end = '\0';
-
-                auto buffer = std::string();
-                auto error  = boost::system::error_code();
-                while (true) {
-                        auto const size = boost::asio::read_until(m_socket, boost::asio::dynamic_buffer(buffer, dxp::max_size + 1), end, error);
-                        if (error) {
-                                break;
-                        }
-                        m_inbox.push(buffer.substr(0, size - 1));
-                        buffer.erase(0, size);
-                }
-                m_inbox.close();
-        }
-
-public:
-        explicit socket(tcp::socket s)
-                : m_socket(std::move(s))
-                , m_reader([this] -> void { read(); })
-        {}
-
-        socket(socket const&)                    = delete;
-        auto operator=(socket const&) -> socket& = delete;
-
-        // The other side may still have the last message to read, and closes the connection after that.
-        ~socket() override
-        {
-                auto ignored = boost::system::error_code();
-                m_socket.shutdown(tcp::socket::shutdown_send, ignored); // NOLINT(bugprone-unused-return-value): it returns what it writes
-                m_reader.join();
-        }
-
         [[nodiscard]] auto receive()
-                -> std::optional<std::string> override
+                -> std::optional<std::string>
         {
                 return m_inbox.receive();
         }
 
         [[nodiscard]] auto poll()
-                -> std::optional<std::string> override
+                -> std::optional<std::string>
         {
                 return m_inbox.poll();
         }
 
-        // Where the other side is gone, the reader finds that out too.
-        void send(std::string_view text) override
+        void send(std::string_view text)
         {
-                auto const message = std::string(text);
-                auto ignored       = boost::system::error_code();
-                boost::asio::write(m_socket, boost::asio::buffer(message.c_str(), message.size() + 1), ignored);
+                m_outbox.push(std::string(text));
         }
 };
 
-// A serial line between two computers. A thread of its own reads and writes the characters.
-// http://www.mesander.nl/damexchange/nulmodem.htm
-class nulmodem final : public connection
+// How long to wait for something to read before there may be something to send.
+constexpr auto max_wait = std::chrono::milliseconds(10);
+
+// An initiator goes to a follower, which waits for it at one of its own addresses: with 0.0.0.0 at any of those.
+[[nodiscard]] auto open(boost::asio::io_context& context, bool is_initiator, std::string const& host, std::uint16_t port)
+        -> tcp::socket
 {
-        boost::asio::io_context m_context;
-        boost::asio::serial_port m_port;
-        dxp::nulmodem_protocol m_protocol;
-        mailbox m_inbox;
-        mailbox m_outbox;
-        std::atomic<bool> m_is_ending = false;
-        std::thread m_worker;
-
-        [[nodiscard]] static auto now()
-                -> std::chrono::steady_clock::time_point
-        {
-                return std::chrono::steady_clock::now();
+        if (is_initiator) {
+                auto s = tcp::socket(context);
+                boost::asio::connect(s, tcp::resolver(context).resolve(host, std::to_string(port)));
+                return s;
         }
+        auto a = tcp::acceptor(context, tcp::endpoint(boost::asio::ip::make_address(host), port));
+        report(std::format("waiting for an initiator at {}:{}", host, port));
+        return a.accept();
+}
 
-        // Nobody can say that the other side is gone, so that the last messages get some time only.
-        [[nodiscard]] auto is_running(std::chrono::steady_clock::time_point& last_time)
-                -> bool
-        {
-                constexpr auto max_time = 3 * dxp::nulmodem_protocol::max_echo_time;
+// A null character ends each message.
+// http://www.mesander.nl/damexchange/esocket.htm
+class socket final : public connection
+{
+        tcp::socket m_socket;
 
-                if (not m_is_ending) {
-                        last_time = now() + max_time;
-                }
-                if (m_protocol.is_ready()) {
-                        if (auto const text = m_outbox.poll()) {
-                                m_protocol.send(*text);
-                        } else if (m_is_ending) {
-                                return false;
-                        }
-                }
-                return now() < last_time;
-        }
-
-        auto run()
-                -> boost::asio::awaitable<void>
+        [[nodiscard]] auto run()
+                -> boost::asio::awaitable<void> override
         {
                 using namespace boost::asio::experimental::awaitable_operators;
-                constexpr auto max_wait = std::chrono::milliseconds(10); // for a message to send
-                constexpr auto token    = boost::asio::as_tuple(boost::asio::use_awaitable);
+                constexpr auto end_mark = '\0';
 
-                auto timer = boost::asio::steady_timer(m_context);
-                for (auto last_time = now(); is_running(last_time);) {
-                        auto c = '\0';
+                auto timer       = boost::asio::steady_timer(context());
+                auto buffer      = std::string();
+                auto is_shutdown = false;
+                while (has_time()) {
+                        // Taken first, so that all there is to send at the end has been sent.
+                        auto const is_last = is_ending();
+                        while (auto text = next_to_send()) {
+                                if (auto const [error, size] = co_await boost::asio::async_write(m_socket, boost::asio::buffer(text->c_str(), text->size() + 1), token); error) {
+                                        co_return;
+                                }
+                        }
+                        // The other side may still have the last message to read, and closes the connection after that.
+                        if (is_last and not std::exchange(is_shutdown, true)) {
+                                auto ignored = boost::system::error_code();
+                                m_socket.shutdown(tcp::socket::shutdown_send, ignored); // NOLINT(bugprone-unused-return-value): it returns what it writes
+                        }
+
                         timer.expires_after(max_wait);
-                        auto const first = co_await (m_port.async_read_some(boost::asio::buffer(&c, 1), token) || timer.async_wait(token));
-
-                        auto reply = std::optional<char>();
+                        auto const first = co_await (boost::asio::async_read_until(m_socket, boost::asio::dynamic_buffer(buffer, dxp::max_size + 1), end_mark, token) || timer.async_wait(token));
                         if (auto const* const read = std::get_if<0>(&first)) {
-                                if (std::get<0>(*read)) {
-                                        break;
+                                auto const [error, size] = *read;
+                                if (error) {
+                                        co_return;
                                 }
-                                reply = m_protocol.read(c, now());
-                        } else {
-                                reply = m_protocol.wait(now());
-                        }
-                        if (reply) {
-                                if (auto const [error, size] = co_await boost::asio::async_write(m_port, boost::asio::buffer(&*reply, 1), token); error) {
-                                        break;
-                                }
-                        }
-                        if (auto text = m_protocol.receive()) {
-                                m_inbox.push(*std::move(text));
+                                has_come_in(buffer.substr(0, size - 1));
+                                buffer.erase(0, size);
                         }
                 }
-                m_inbox.close();
         }
 
 public:
-        nulmodem(std::string const& device, bool is_initiator)
-                : m_port(m_context, device)
+        socket(bool is_initiator, std::string const& host, std::uint16_t port)
+                : m_socket(open(context(), is_initiator, host, port))
+        {
+                m_socket.set_option(tcp::no_delay(true));
+                start();
+        }
+
+        socket(socket const&)                    = delete;
+        auto operator=(socket const&) -> socket& = delete;
+
+        ~socket() override
+        {
+                end();
+        }
+};
+
+// A serial line between two computers.
+// http://www.mesander.nl/damexchange/nulmodem.htm
+class nulmodem final : public connection
+{
+        boost::asio::serial_port m_port;
+        dxp::nulmodem_protocol m_protocol;
+
+        [[nodiscard]] auto run()
+                -> boost::asio::awaitable<void> override
+        {
+                using namespace boost::asio::experimental::awaitable_operators;
+
+                auto timer = boost::asio::steady_timer(context());
+                while (has_time()) {
+                        if (m_protocol.is_ready()) {
+                                auto const is_last = is_ending();
+                                if (auto const text = next_to_send()) {
+                                        m_protocol.send(*text);
+                                } else if (is_last) {
+                                        co_return;
+                                }
+                        }
+
+                        // Both may be there at once, and then a character that came second still counts. None is a null character.
+                        auto c = '\0';
+                        timer.expires_after(max_wait);
+                        auto const first = co_await (m_port.async_read_some(boost::asio::buffer(&c, 1), token) || timer.async_wait(token));
+                        if (auto const* const read = std::get_if<0>(&first); read != nullptr and std::get<0>(*read)) {
+                                co_return;
+                        }
+
+                        auto const reply = c != '\0' ? m_protocol.read(c, clock::now()) : m_protocol.wait(clock::now());
+                        if (reply) {
+                                if (auto const [error, size] = co_await boost::asio::async_write(m_port, boost::asio::buffer(&*reply, 1), token); error) {
+                                        co_return;
+                                }
+                        }
+                        if (auto text = m_protocol.receive()) {
+                                has_come_in(*std::move(text));
+                        }
+                }
+        }
+
+public:
+        nulmodem(bool is_initiator, std::string const& device)
+                : m_port(context(), device)
                 , m_protocol(not is_initiator)
         {
                 using boost::asio::serial_port;
@@ -216,8 +291,7 @@ public:
                 m_port.set_option(serial_port::stop_bits(serial_port::stop_bits::one));
                 m_port.set_option(serial_port::parity(serial_port::parity::none));
                 m_port.set_option(serial_port::flow_control(serial_port::flow_control::none));
-                boost::asio::co_spawn(m_context, run(), boost::asio::detached);
-                m_worker = std::thread([this] -> void { m_context.run(); });
+                start();
         }
 
         nulmodem(nulmodem const&)                    = delete;
@@ -225,25 +299,7 @@ public:
 
         ~nulmodem() override
         {
-                m_is_ending = true;
-                m_worker.join();
-        }
-
-        [[nodiscard]] auto receive()
-                -> std::optional<std::string> override
-        {
-                return m_inbox.receive();
-        }
-
-        [[nodiscard]] auto poll()
-                -> std::optional<std::string> override
-        {
-                return m_inbox.poll();
-        }
-
-        void send(std::string_view text) override
-        {
-                m_outbox.push(std::string(text));
+                end();
         }
 };
 
@@ -322,37 +378,13 @@ void set(options& o, std::string_view name, std::string_view value)
         return o;
 }
 
-// At once, also where the output goes to a file.
-void report(std::string_view text)
-{
-        std::println("{}", text);
-        std::fflush(stdout);
-}
-
-// An initiator goes to a follower, which waits for it at one of its own addresses: with host=0.0.0.0 at any of those.
-[[nodiscard]] auto open_socket(boost::asio::io_context& context, options const& o)
-        -> tcp::socket
-{
-        if (o.is_initiator) {
-                auto s = tcp::socket(context);
-                boost::asio::connect(s, tcp::resolver(context).resolve(o.host, std::to_string(o.port)));
-                s.set_option(tcp::no_delay(true));
-                return s;
-        }
-        auto a = tcp::acceptor(context, tcp::endpoint(boost::asio::ip::make_address(o.host), o.port));
-        report(std::format("waiting for an initiator at {}:{}", o.host, o.port));
-        auto s = a.accept();
-        s.set_option(tcp::no_delay(true));
-        return s;
-}
-
-[[nodiscard]] auto open(boost::asio::io_context& context, options const& o)
+[[nodiscard]] auto open(options const& o)
         -> std::unique_ptr<layer1::connection>
 {
         if (o.serial.empty()) {
-                return std::make_unique<layer1::socket>(open_socket(context, o));
+                return std::make_unique<layer1::socket>(o.is_initiator, o.host, o.port);
         }
-        return std::make_unique<layer1::nulmodem>(o.serial, o.is_initiator);
+        return std::make_unique<layer1::nulmodem>(o.is_initiator, o.serial);
 }
 
 template<class Game>
@@ -385,13 +417,12 @@ auto main(int argc, char* argv[]) -> int
         try {
                 auto const o = read_options(std::span(argv, static_cast<std::size_t>(argc)));
 
-                auto context   = boost::asio::io_context();
                 auto const run = [&]<class... Games>(std::type_identity<Games>...) -> bool {
                         auto const try_game = [&]<class Game>(std::type_identity<Game>) -> bool {
                                 if (o.variant != Game::name) {
                                         return false;
                                 }
-                                auto const c = open(context, o);
+                                auto const c = open(o);
                                 play<Game>(*c, o);
                                 return true;
                         };
