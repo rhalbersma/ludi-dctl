@@ -27,6 +27,10 @@ foreach(t ${targets})
         ludi_dctl_test_options
         Threads::Threads
     )
+    # The standard library of Xcode 16.4 still has std::jthread as experimental.
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 21)
+        target_compile_options(example.${target_id} PRIVATE -fexperimental-library)
+    endif()
 endforeach()
 
 # Boost.Asio takes the sockets of Windows from its own library, which MSVC finds by itself.

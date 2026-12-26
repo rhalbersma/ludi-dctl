@@ -11,7 +11,7 @@
 #include <print>                // println
 #include <string>               // getline, string
 #include <string_view>          // string_view
-#include <thread>               // thread
+#include <thread>               // jthread
 
 namespace {
 
@@ -19,7 +19,7 @@ namespace {
 class console
 {
         mailbox m_inbox;
-        std::thread m_reader;
+        std::jthread m_reader;
 
         void read()
         {
@@ -34,14 +34,6 @@ public:
         console()
                 : m_reader([this] -> void { read(); })
         {}
-
-        console(console const&)                    = delete;
-        auto operator=(console const&) -> console& = delete;
-
-        ~console()
-        {
-                m_reader.join();
-        }
 
         [[nodiscard]] auto receive()
                 -> std::optional<std::string>

@@ -25,7 +25,6 @@
 #include <boost/asio/use_awaitable.hpp>                    // use_awaitable
 #include <boost/asio/write.hpp>                            // async_write
 #include <boost/system/error_code.hpp>                     // error_code
-#include <atomic>                                          // atomic
 #include <chrono>                                          // milliseconds, minutes, seconds, steady_clock
 #include <cstddef>                                         // size_t
 #include <cstdint>                                         // uint16_t, uint64_t
@@ -38,9 +37,10 @@
 #include <print>                                           // println
 #include <span>                                            // span
 #include <stdexcept>                                       // invalid_argument
+#include <stop_token>                                      // stop_token
 #include <string>                                          // string, to_string
 #include <string_view>                                     // string_view
-#include <thread>                                          // thread
+#include <thread>                                          // jthread
 #include <type_traits>                                     // type_identity
 #include <utility>                                         // exchange, move
 #include <variant>                                         // get_if
@@ -72,9 +72,9 @@ class connection
         boost::asio::io_context m_context;
         mailbox m_inbox;
         mailbox m_outbox;
-        std::atomic<bool> m_is_ending = false;
         clock::time_point m_last_time;
-        std::thread m_worker;
+        std::stop_token m_ending; // for the worker only
+        std::jthread m_worker;
 
         [[nodiscard]] virtual auto run() -> boost::asio::awaitable<void> = 0;
 
@@ -95,7 +95,7 @@ protected:
         [[nodiscard]] auto is_ending() const noexcept
                 -> bool
         {
-                return m_is_ending;
+                return m_ending.stop_requested();
         }
 
         // The other side may be gone, so that at the end there is some time only.
@@ -105,7 +105,7 @@ protected:
                 constexpr auto max_time = std::chrono::seconds(15);
 
                 auto const now = clock::now();
-                if (not m_is_ending) {
+                if (not is_ending()) {
                         m_last_time = now + max_time;
                 }
                 return now < m_last_time;
@@ -125,13 +125,16 @@ protected:
         // Whoever derives from this starts in the constructor and ends in the destructor, while run has all it needs.
         void start()
         {
-                boost::asio::co_spawn(m_context, run_and_close(), boost::asio::detached);
-                m_worker = std::thread([this] -> void { m_context.run(); });
+                m_worker = std::jthread([this](std::stop_token ending) -> void {
+                        m_ending = std::move(ending);
+                        boost::asio::co_spawn(m_context, run_and_close(), boost::asio::detached);
+                        m_context.run();
+                });
         }
 
         void end()
         {
-                m_is_ending = true;
+                m_worker.request_stop();
                 m_worker.join();
         }
 
