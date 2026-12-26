@@ -135,8 +135,17 @@ inline constexpr auto spanish = draws_def{
         .endgames             = {endgame{.num_pieces = 3, .min_kings = 3, .max_moves = 24, .held_by = main_diagonal::other_side, .is_exclusive = true}}, // 3.8(a)
 };
 
-// http://americanpoolcheckers.us/americanpoolcheckers/index.php/history/apca-tournament-rules-of-play
-inline constexpr auto pool = draws_def{.max_repetitions = 3, .max_reversible_moves = 30}; // 26
+// The weaker side is to say that it starts to count its own moves, which we take it to do as soon as it can. Rule 26 goes on
+// through moves by pawns, and has 20 moves after a capture or a promotion. We have it start again with 30, as elsewhere.
+// https://web.archive.org/web/20200605152217/http://americanpoolcheckers.us/index.php/history/apca-tournament-rules-of-play
+inline constexpr auto pool = draws_def{
+        .max_repetitions      = 3,  // 26
+        .max_reversible_moves = 60, // 26
+        .endgames             = {
+                endgame{.num_pieces = 3, .min_kings = 3, .max_moves = 26},                                      // 27
+                endgame{.num_pieces = 3, .min_kings = 3, .max_moves = 10, .held_by = main_diagonal::lone_king}, // 28
+        },
+};
 
 } // namespace draws
 

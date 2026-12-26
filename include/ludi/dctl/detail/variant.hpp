@@ -140,7 +140,7 @@ inline constexpr auto kingscourt = checkers | goals::first_king | draws::none;
 
 inline constexpr auto czech   = rules::czech | boards::czech | draws::czech;
 inline constexpr auto italian = rules::italian | boards::italian | draws::italian;
-inline constexpr auto pool    = rules::pool | boards::checkers | setup{.first_to_move = color::black} | draws::pool; // https://draughts.github.io/american-pool-checkers.html, 5
+inline constexpr auto pool    = rules::pool | boards::checkers | setup{.first_to_move = color::black} | draws::pool; // 2, 5, 7
 inline constexpr auto russian = rules::russian | boards::russian | draws::russian;
 inline constexpr auto spanish = rules::spanish | boards::spanish | draws::spanish;
 inline constexpr auto thai    = rules::thai | boards::thai | setup{.num_empty_rows = 4};

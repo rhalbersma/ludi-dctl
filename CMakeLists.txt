@@ -156,6 +156,7 @@ target_sources(
         include/ludi/dctl/detail/search/draw.hpp
         include/ludi/dctl/detail/search/iteration.hpp
         include/ludi/dctl/detail/search/report.hpp
+        include/ludi/dctl/detail/search/score.hpp
         include/ludi/dctl/detail/search/search.hpp
         include/ludi/dctl/detail/search/table.hpp
         include/ludi/dctl/detail/search/terminal_value.hpp
@@ -186,6 +187,13 @@ target_sources(
         include/ludi/dctl/detail/transition/successor_generator.hpp
         include/ludi/dctl/detail/transition/tables.hpp
         include/ludi/dctl/detail/ui/basic_token_set.hpp
+        include/ludi/dctl/detail/ui/cb/engine.hpp
+        include/ludi/dctl/detail/ui/cb/game.hpp
+        include/ludi/dctl/detail/ui/cb/interface.hpp
+        include/ludi/dctl/detail/ui/cb/moves.hpp
+        include/ludi/dctl/detail/ui/cb/position.hpp
+        include/ludi/dctl/detail/ui/cb/routes.hpp
+        include/ludi/dctl/detail/ui/cb/squares.hpp
         include/ludi/dctl/detail/ui/color.hpp
         include/ludi/dctl/detail/ui/diagram.hpp
         include/ludi/dctl/detail/ui/hub/action.hpp
@@ -197,6 +205,7 @@ target_sources(
         include/ludi/dctl/detail/ui/pdn/state.hpp
         include/ludi/dctl/detail/ui/scanner.hpp
         include/ludi/dctl/detail/ui/squares.hpp
+        include/ludi/dctl/detail/ui/version.hpp
         include/ludi/dctl/detail/util/hash/map.hpp
         include/ludi/dctl/detail/util/hash/replace.hpp
         include/ludi/dctl/detail/util/statistics.hpp
@@ -253,6 +262,7 @@ target_sources(
         include/ludi/dctl/transition/detail/predecessor_generator.hpp
         include/ludi/dctl/transition/stages.hpp
         include/ludi/dctl/ui/basic_token_set.hpp
+        include/ludi/dctl/ui/cb.hpp
         include/ludi/dctl/ui/color.hpp
         include/ludi/dctl/ui/detail/dxp/message.hpp
         include/ludi/dctl/ui/detail/dxp/state.hpp

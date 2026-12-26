@@ -4,6 +4,19 @@ Each release of ludi-dctl (dctl before it joined the ludi family), newest first.
 `project(VERSION)` in [CMakeLists.txt](CMakeLists.txt), and an entry is grouped by what a user of the library meets. The
 numbers are this repository's pull requests.
 
+## Unreleased
+
+### Added
+
+- `<ludi/dctl/ui/cb.hpp>` is an engine for [CheckerBoard](https://github.com/eygilbert/CheckerBoard), over version 2 of its
+  API: `cb::engine<G>` for each of the 8x8 games in `cb::games`, checkers, suicide, kingscourt, italian, pool, spanish,
+  russian, brazilian, czech and thai. `example/cb` makes a library `ludi_<game>.dll` of each.
+
+### Fixed
+
+- `draws::pool` gives three kings 13 moves against one, or 5 when that is on the main diagonal, by rules 27 and 28. The 30
+  moves of rule 26 are those of each side, not of both together.
+
 ## 0.1.0 (2026-12-26)
 
 The first release. What it changes from dctl as it stood before December 2026:

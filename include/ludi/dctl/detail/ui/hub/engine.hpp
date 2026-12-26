@@ -6,25 +6,24 @@
 #ifndef LUDI_DCTL_DETAIL_UI_HUB_ENGINE_HPP
 #define LUDI_DCTL_DETAIL_UI_HUB_ENGINE_HPP
 
-#include <ludi/dctl/detail/search/table.hpp>  // cache, entries_per_set
+#include <ludi/dctl/detail/search/table.hpp>  // num_sets
 #include <ludi/dctl/detail/ui/hub/game.hpp>   // breakthrough, frisian, game, killer, losing, normal
 #include <ludi/dctl/detail/ui/hub/limits.hpp> // limits, read_limits, read_number
 #include <ludi/dctl/detail/ui/hub/line.hpp>   // line, quoted
 #include <ludi/dctl/detail/ui/hub/player.hpp> // player
-#include <ludi/dctl/detail/util/units.hpp>
-#include <algorithm>   // clamp
-#include <array>       // array
-#include <bit>         // bit_floor
-#include <chrono>      // steady_clock
-#include <concepts>    // same_as
-#include <cstddef>     // size_t
-#include <cstdint>     // uint64_t
-#include <format>      // format
-#include <optional>    // optional
-#include <string>      // string
-#include <string_view> // string_view
-#include <type_traits> // remove_cvref_t
-#include <variant>     // monostate, variant, visit
+#include <ludi/dctl/detail/ui/version.hpp>    // version
+#include <algorithm>                          // clamp
+#include <array>                              // array
+#include <chrono>                             // steady_clock
+#include <concepts>                           // same_as
+#include <cstddef>                            // size_t
+#include <cstdint>                            // uint64_t
+#include <format>                             // format
+#include <optional>                           // optional
+#include <string>                             // string
+#include <string_view>                        // string_view
+#include <type_traits>                        // remove_cvref_t
+#include <variant>                            // monostate, variant, visit
 
 namespace ludi::dctl::hub {
 
@@ -92,7 +91,7 @@ class basic_engine
 
         void introduce()
         {
-                m_channel->send(R"(id name=Ludi version=0.1.0 author="Rein Halbersma" country=Netherlands)");
+                m_channel->send(std::format(R"(id name=Ludi version={} author="Rein Halbersma" country=Netherlands)", detail::version));
                 m_channel->send(std::format("param name=variant value={} type=enum values={}", m_variant, hub::quoted(names())));
                 m_channel->send(std::format("param name=hash value={} type=int min={} max={}", m_hash, min_hash, max_hash));
                 m_channel->send("wait");
@@ -115,8 +114,7 @@ class basic_engine
 
         void initialize()
         {
-                constexpr auto bytes_per_set = detail::search::entries_per_set * sizeof(detail::search::cache::value_type);
-                auto const hash_size         = static_cast<std::size_t>(std::bit_floor(m_hash * 1_MiB / bytes_per_set));
+                auto const hash_size = detail::search::num_sets(m_hash);
 
                 m_is_ready = false;
                 m_player   = std::monostate();

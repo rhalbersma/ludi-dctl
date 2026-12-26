@@ -1,0 +1,5 @@
+; The names without the decoration that 32-bit Windows gives them.
+EXPORTS
+        getmove
+        enginecommand
+        islegal

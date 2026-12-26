@@ -23,3 +23,5 @@ foreach(t ${targets})
         Threads::Threads
     )
 endforeach()
+
+add_subdirectory(cb)

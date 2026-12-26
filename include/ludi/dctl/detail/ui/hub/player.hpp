@@ -6,9 +6,9 @@
 #ifndef LUDI_DCTL_DETAIL_UI_HUB_PLAYER_HPP
 #define LUDI_DCTL_DETAIL_UI_HUB_PLAYER_HPP
 
-#include <ludi/dctl/detail/eval/weight.hpp>                // Weight
 #include <ludi/dctl/detail/game/record.hpp>                // record
 #include <ludi/dctl/detail/search/iteration.hpp>           // iteration
+#include <ludi/dctl/detail/search/score.hpp>               // in_men
 #include <ludi/dctl/detail/search/search.hpp>              // search
 #include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state, initial_state
 #include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
@@ -16,9 +16,8 @@
 #include <ludi/dctl/detail/ui/hub/action.hpp>              // read_action, write_action
 #include <ludi/dctl/detail/ui/hub/limits.hpp>              // limits
 #include <ludi/dctl/detail/ui/squares.hpp>                 // read_squares
-#include <ludi/dctl/detail/util/type_traits.hpp>           // board_t, rules_t
 #include <ludi/dctl/detail/variant.hpp>                    // variant
-#include <ludi/tree/search/score.hpp>                      // is_loss, is_win, loss_ply, win_ply
+#include <ludi/tree/search/score.hpp>                      // is_mate
 #include <chrono>                                          // duration
 #include <cstddef>                                         // size_t
 #include <format>                                          // format
@@ -43,20 +42,6 @@ class player
         search<state_type, V.goals> m_search; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         record<state_type> m_game;
 
-        // A score in men. A win counts for more than any material, and the sooner it comes, the more.
-        [[nodiscard]] static auto in_men(int value)
-                -> double
-        {
-                constexpr auto win = 1000.0;
-                if (ludi::tree::is_win(value)) {
-                        return win - ludi::tree::win_ply(value);
-                }
-                if (ludi::tree::is_loss(value)) {
-                        return ludi::tree::loss_ply(value) - win;
-                }
-                return static_cast<double>(value) / eval::Weight<rules_t<state_type>, board_t<state_type>>::material[0];
-        }
-
         [[nodiscard]] static auto info(iteration<action_type> const& i)
                 -> std::string
         {
@@ -70,7 +55,7 @@ class player
                 }
                 return std::format(
                         R"(info depth={} mean-depth={:.1f} score={:.2f} nodes={} time={:.3f} nps={:.1f} pv="{}")",
-                        i.depth, i.mean_depth, in_men(i.value), i.total_nodes, seconds, seconds > 0 ? nodes / seconds / mega : 0.0, line
+                        i.depth, i.mean_depth, detail::search::in_men<state_type>(i.value), i.total_nodes, seconds, seconds > 0 ? nodes / seconds / mega : 0.0, line
                 );
         }
 
