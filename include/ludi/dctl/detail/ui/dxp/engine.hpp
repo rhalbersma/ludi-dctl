@@ -13,14 +13,14 @@
 #include <ludi/dctl/detail/search/search.hpp>              // search
 #include <ludi/dctl/detail/search/table.hpp>               // num_sets
 #include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state, initial_state
+#include <ludi/dctl/detail/state/format.hpp>               // IWYU pragma: keep; formatter
 #include <ludi/dctl/detail/state/color.hpp>                // color
 #include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/ui/basic_token_set.hpp>         // basic_token_set
 #include <ludi/dctl/detail/ui/dxp/connection.hpp>          // connection
 #include <ludi/dctl/detail/ui/dxp/message.hpp>             // acceptance_code, back_code, backacc, backreq, chat, color, gameacc, gameend, gamereq, message, move, protocol_version, read_message, reason_code, starting_position, stop_code, write_message
 #include <ludi/dctl/detail/ui/find_action.hpp>             // find_action
 #include <ludi/dctl/detail/ui/hub/limits.hpp>              // limits, time_per_action
-#include <ludi/dctl/detail/ui/squares.hpp>                 // read_squares, write_squares
+#include <ludi/dctl/detail/ui/squares.hpp>                 // dxp_token_set, read_squares
 #include <ludi/dctl/detail/variant.hpp>                    // variant
 #include <ludi/geom/labels/numeric.hpp>                    // to_numeric
 #include <ludi/geom/point.hpp>                             // point
@@ -38,8 +38,6 @@
 #include <vector>                                          // vector
 
 namespace ludi::dctl::dxp {
-
-using squares_token_set = basic_token_set<'Z', 'W', 'e'>;
 
 inline constexpr auto default_num_actions = 75;
 
@@ -435,7 +433,7 @@ private:
                 }
                 auto const s = r.start == starting_position::normal
                                        ? std::optional(initial_state<V>()) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                                       : dctl::detail::read_squares<V, squares_token_set>(std::to_underlying(r.color_to_move_first) + r.position);
+                                       : dctl::detail::read_squares<V, dctl::detail::dxp_token_set>(std::to_underlying(r.color_to_move_first) + r.position);
                 if (not s) {
                         return reply(acceptance_code::not_this_game);
                 }
@@ -512,7 +510,7 @@ public:
                         auto const is_normal = V.setup == setup() and s == initial_state<V>(); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
                         start(s, side, games.time, games.num_actions);
-                        auto const position = dctl::detail::write_squares<squares_token_set>(s);
+                        auto const position = std::format("{:dxp}", s);
                         auto const reply    = ask({
                                 .initiator_name      = m_name,
                                 .follower_color      = side == dctl::color::white ? color::black : color::white,

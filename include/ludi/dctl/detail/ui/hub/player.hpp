@@ -6,16 +6,16 @@
 #ifndef LUDI_DCTL_DETAIL_UI_HUB_PLAYER_HPP
 #define LUDI_DCTL_DETAIL_UI_HUB_PLAYER_HPP
 
+#include <ludi/dctl/detail/action/format.hpp>              // IWYU pragma: keep; formatter
 #include <ludi/dctl/detail/game/record.hpp>                // record
 #include <ludi/dctl/detail/search/iteration.hpp>           // iteration
 #include <ludi/dctl/detail/search/score.hpp>               // in_men
 #include <ludi/dctl/detail/search/search.hpp>              // search
 #include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state, initial_state
 #include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/ui/basic_token_set.hpp>         // basic_token_set
-#include <ludi/dctl/detail/ui/hub/action.hpp>              // read_action, write_action
+#include <ludi/dctl/detail/ui/hub/action.hpp>              // read_action
 #include <ludi/dctl/detail/ui/hub/limits.hpp>              // limits
-#include <ludi/dctl/detail/ui/squares.hpp>                 // read_squares
+#include <ludi/dctl/detail/ui/squares.hpp>                 // hub_token_set, read_squares
 #include <ludi/dctl/detail/variant.hpp>                    // variant
 #include <ludi/tree/search/score.hpp>                      // is_mate
 #include <chrono>                                          // duration
@@ -28,8 +28,6 @@
 #include <utility>                                         // move
 
 namespace ludi::dctl::hub {
-
-using token_set = basic_token_set<'B', 'W', 'e'>;
 
 // The state of a game of one variant, and the search that chooses an action in it.
 template<variant const& V>
@@ -52,7 +50,7 @@ class player
 
                 auto line = std::string();
                 for (auto const& a : i.actions) {
-                        line += (line.empty() ? "" : " ") + write_action(a);
+                        line += std::format("{}{:hub}", line.empty() ? "" : " ", a);
                 }
                 return std::format(
                         R"(info depth={} mean-depth={:.1f} score={:.2f} nodes={} time={:.3f} nps={:.1f} pv="{}")",
@@ -77,7 +75,7 @@ public:
         [[nodiscard]] auto set_state(std::string_view position, std::string_view actions)
                 -> std::optional<std::string>
         {
-                auto const s = detail::read_squares<V, token_set>(position); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                auto const s = detail::read_squares<V, detail::hub_token_set>(position); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 if (not s) {
                         return std::format("illegal position {}", position);
                 }
@@ -115,9 +113,9 @@ public:
                 // Where the goals have ended the game, there is no line, and any action will do.
                 auto const best = found.actions.empty() ? actions[0] : found.actions[0];
                 m_best          = best;
-                auto answer     = std::format("done move={}", write_action(best));
+                auto answer     = std::format("done move={:hub}", best);
                 if (found.actions.size() > 1) {
-                        answer += std::format(" ponder={}", write_action(found.actions[1]));
+                        answer += std::format(" ponder={:hub}", found.actions[1]);
                 }
                 return answer;
         }

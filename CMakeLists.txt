@@ -219,6 +219,7 @@ target_sources(
         include/ludi/dctl/detail/ui/version.hpp
         include/ludi/dctl/detail/util/hash/map.hpp
         include/ludi/dctl/detail/util/hash/replace.hpp
+        include/ludi/dctl/detail/util/format_style.hpp
         include/ludi/dctl/detail/util/statistics.hpp
         include/ludi/dctl/detail/util/stopwatch.hpp
         include/ludi/dctl/detail/util/type_traits.hpp

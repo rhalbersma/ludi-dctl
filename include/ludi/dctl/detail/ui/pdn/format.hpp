@@ -6,15 +6,18 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/detail/ui/pdn/game.hpp> // change, comment, game, glyph, item, ply, variation
-#include <algorithm>                        // copy, find
-#include <cstddef>                          // size_t
-#include <format>                           // format, format_error, formatter
-#include <string>                           // string
-#include <string_view>                      // string_view
-#include <utility>                          // move
-#include <variant>                          // get_if
-#include <vector>                           // vector
+#include <ludi/dctl/detail/ui/pdn/game.hpp>       // change, comment, game, glyph, item, ply, variation
+#include <ludi/dctl/detail/util/format_style.hpp> // parse_style
+#include <algorithm>                              // copy
+#include <array>                                  // array
+#include <cstddef>                                // size_t
+#include <cstdint>                                // uint8_t
+#include <format>                                 // format, format_error, formatter
+#include <string>                                 // string
+#include <string_view>                            // string_view
+#include <utility>                                // move
+#include <variant>                                // get_if
+#include <vector>                                 // vector
 
 namespace ludi::dctl::pdn::detail {
 
@@ -147,6 +150,14 @@ public:
         return write_tag("White", white) + write_tag("Black", black) + write_tag("Result", result) + std::format("\n{}\n\n", result);
 }
 
+enum class game_style : std::uint8_t
+{
+        pdn,
+        bayeselo,
+};
+
+inline constexpr auto game_styles = std::array<std::string_view, 2>{"pdn", "bayeselo"};
+
 } // namespace ludi::dctl::pdn::detail
 
 // A game renders as pdn, which is also what it does without a name, or as bayeselo, for that and other programs that make
@@ -156,22 +167,19 @@ template<>
 // NOLINTNEXTLINE(bugprone-std-namespace-modification): permitted by [namespace.std]/2 for a program-defined type
 struct std::formatter<ludi::dctl::pdn::game>
 {
-        bool is_bayeselo = false;
+        using game_style = ludi::dctl::pdn::detail::game_style;
+
+        game_style style = game_style::pdn;
 
         constexpr auto parse(auto& ctx)
         {
-                auto const last = std::ranges::find(ctx, '}');
-                auto const name = std::string_view(ctx.begin(), last);
-                if (not name.empty() and name != "pdn" and name != "bayeselo") {
-                        throw std::format_error("a game's format spec is pdn or bayeselo");
-                }
-                is_bayeselo = name == "bayeselo";
-                return last;
+                return ludi::dctl::detail::parse_style(ctx, ludi::dctl::pdn::detail::game_styles, style);
         }
 
         auto format(ludi::dctl::pdn::game const& g, auto& ctx) const
         {
-                return std::ranges::copy(is_bayeselo ? ludi::dctl::pdn::detail::to_bayeselo(g) : ludi::dctl::pdn::detail::to_pdn(g), ctx.out()).out;
+                auto const text = style == game_style::bayeselo ? ludi::dctl::pdn::detail::to_bayeselo(g) : ludi::dctl::pdn::detail::to_pdn(g);
+                return std::ranges::copy(text, ctx.out()).out;
         }
 };
 

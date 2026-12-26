@@ -31,6 +31,9 @@ numbers are this repository's pull requests.
 
 ### Changed
 
+- **Breaking:** the format specs have whole names. A state takes `{:diagram}` and `{:fen}`, for `d` and `f`, and an action
+  `{:algebraic}` and `{:numeric}`, for `a` and `n`. New are `{:hub}` for both, and `{:dxp}` for a state, as those protocols
+  write them. `{:hub}` takes the place of `hub::write_action`.
 - `pdn::read` throws `std::invalid_argument` for a position with two pieces on a square, or with a pawn where it promotes,
   which it left to an assertion.
 

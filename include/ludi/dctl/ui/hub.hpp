@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_UI_HUB_HPP
 #define LUDI_DCTL_UI_HUB_HPP
 
-#include <ludi/dctl/detail/ui/hub/action.hpp> // IWYU pragma: export; read_action, write_action
+#include <ludi/dctl/detail/ui/hub/action.hpp> // IWYU pragma: export; read_action
 #include <ludi/dctl/detail/ui/hub/engine.hpp> // IWYU pragma: export; basic_engine, channel, engine
 #include <ludi/dctl/detail/ui/hub/game.hpp>   // IWYU pragma: export; game, games
 #include <ludi/dctl/detail/ui/hub/limits.hpp> // IWYU pragma: export; limits, read_limits, read_number, read_seconds, time_per_action

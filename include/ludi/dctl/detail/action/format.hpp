@@ -8,49 +8,60 @@
 
 #include <ludi/dctl/detail/action/basic_action.hpp> // basic_action
 #include <ludi/dctl/detail/rules/basic_rules.hpp>   // notation
+#include <ludi/dctl/detail/util/format_style.hpp>   // parse_style
 #include <ludi/geom/labels.hpp>                     // to_algebraic, to_numeric
 #include <ludi/geom/point.hpp>                      // point
-#include <format>                                   // format_error, format_to, formatter
+#include <array>                                    // array
+#include <cstdint>                                  // uint8_t
+#include <format>                                   // format_to, formatter
+#include <string_view>                              // string_view
 
-// An action renders as its first and its last square, a jump's apart from a push's by the rules' separators. The letters
-// are those of ludi-geom's labels: a for algebraic and n for numeric, and none for what the rules prescribe.
+namespace ludi::dctl::detail {
+
+enum class action_style : std::uint8_t
+{
+        algebraic,
+        numeric,
+        hub,
+};
+
+inline constexpr auto action_styles = std::array<std::string_view, 3>{"algebraic", "numeric", "hub"};
+
+} // namespace ludi::dctl::detail
+
+// An action renders as its first and its last square, a jump's apart from a push's by the rules' separators: algebraic or
+// numeric, and without a name as the rules prescribe. As hub, it also has every square it captures: 32-28, or 28x19x23.
 template<class Rules, class Board>
 // NOLINTNEXTLINE(bugprone-std-namespace-modification): permitted by [namespace.std]/2 for a program-defined type
 struct std::formatter<ludi::dctl::basic_action<Rules, Board>>
 {
-        ludi::dctl::notation notation = Rules::notation;
+        using action_style = ludi::dctl::detail::action_style;
+
+        action_style style = Rules::notation == ludi::dctl::notation::algebraic ? action_style::algebraic : action_style::numeric;
 
         constexpr auto parse(auto& ctx)
         {
-                auto it = ctx.begin();
-                switch (it == ctx.end() ? '}' : *it) {
-                        case '}':
-                                return it;
-                        case 'a':
-                                notation = ludi::dctl::notation::algebraic;
-                                break;
-                        case 'n':
-                                notation = ludi::dctl::notation::numeric;
-                                break;
-                        default:
-                                throw std::format_error("an action's format spec is a or n");
-                }
-                ++it;
-                if (it != ctx.end() and *it != '}') {
-                        throw std::format_error("an action's format spec is a single letter");
-                }
-                return it;
+                return ludi::dctl::detail::parse_style(ctx, ludi::dctl::detail::action_styles, style);
         }
 
         auto format(ludi::dctl::basic_action<Rules, Board> const& a, auto& ctx) const
         {
-                auto const from      = static_cast<ludi::geom::point>(a.from());
-                auto const dest      = static_cast<ludi::geom::point>(a.dest());
+                auto const number    = [](auto sq) { return ludi::geom::to_numeric(Board::spec, static_cast<ludi::geom::point>(sq)); };
                 auto const separator = a.is_jump() ? Rules::jumpsep : Rules::pushsep;
-                if (notation == ludi::dctl::notation::algebraic) {
-                        return std::format_to(ctx.out(), "{}{}{}", ludi::geom::to_algebraic(from), separator, ludi::geom::to_algebraic(dest));
+                switch (style) {
+                        case action_style::algebraic:
+                                return std::format_to(ctx.out(), "{}{}{}", ludi::geom::to_algebraic(static_cast<ludi::geom::point>(a.from())), separator, ludi::geom::to_algebraic(static_cast<ludi::geom::point>(a.dest())));
+                        case action_style::hub: {
+                                auto out = std::format_to(ctx.out(), "{}{}{}", number(a.from()), a.is_jump() ? 'x' : '-', number(a.dest()));
+                                for (auto const sq : a.captured_pieces()) {
+                                        out = std::format_to(out, "x{}", number(sq));
+                                }
+                                return out;
+                        }
+                        case action_style::numeric:
+                        default:
+                                return std::format_to(ctx.out(), "{:02}{}{:02}", number(a.from()), separator, number(a.dest()));
                 }
-                return std::format_to(ctx.out(), "{:02}{}{:02}", ludi::geom::to_numeric(Board::spec, from), separator, ludi::geom::to_numeric(Board::spec, dest));
         }
 };
 

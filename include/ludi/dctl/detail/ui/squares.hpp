@@ -11,6 +11,7 @@
 #include <ludi/dctl/detail/state/color.hpp>          // black_c, color
 #include <ludi/dctl/detail/state/piece.hpp>          // empty_c, king_c
 #include <ludi/dctl/detail/state/position/legal.hpp> // is_legal
+#include <ludi/dctl/detail/ui/basic_token_set.hpp>   // basic_token_set
 #include <ludi/dctl/detail/util/type_traits.hpp>     // set_t, square_t
 #include <ludi/dctl/detail/variant.hpp>              // variant
 #include <cstddef>                                   // size_t
@@ -20,6 +21,10 @@
 #include <type_traits>                               // remove_cvref_t
 
 namespace ludi::dctl::detail {
+
+// The characters that the protocols have for the sides, the pieces and an empty square.
+using hub_token_set = basic_token_set<'B', 'W', 'e'>;
+using dxp_token_set = basic_token_set<'Z', 'W', 'e'>;
 
 // Reads a state from the side to move and then a character for every square, in the order of their numbers. There is none
 // where the text has another length or another character, or a position that the rules do not allow.

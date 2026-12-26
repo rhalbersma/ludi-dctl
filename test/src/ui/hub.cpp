@@ -5,7 +5,7 @@
 
 #include <ludi/dctl/game.hpp>       // draws, goals, repetitions
 #include <ludi/dctl/transition.hpp> // basic_successor
-#include <ludi/dctl/ui/hub.hpp>     // basic_engine, engine, limits, line, max_time, quoted, read_action, read_limits, read_seconds, time_per_action, write_action
+#include <ludi/dctl/ui/hub.hpp>     // basic_engine, engine, limits, line, max_time, quoted, read_action, read_limits, read_seconds, time_per_action
 #include <ludi/dctl/ui/pdn.hpp>     // read
 #include <ludi/dctl/variant.hpp>    // variants
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_TEST_CONTEXT
@@ -13,6 +13,7 @@
 #include <chrono>                   // milliseconds
 #include <cstddef>                  // ptrdiff_t, size_t
 #include <deque>                    // deque
+#include <format>                   // format
 #include <initializer_list>         // initializer_list
 #include <optional>                 // nullopt, optional
 #include <string>                   // string
@@ -205,10 +206,10 @@ BOOST_AUTO_TEST_CASE(AnActionListsWhatItCaptures)
         auto const pushes = successor::actions(read("W:W32:B1"));
         auto const jumps  = successor::actions(read("W:W32:B19,28"));
         BOOST_REQUIRE_EQUAL(jumps.size(), 1U);
-        BOOST_CHECK_EQUAL(hub::write_action(jumps[0]).substr(0, 5), "32x14");
+        BOOST_CHECK_EQUAL(std::format("{:hub}", jumps[0]).substr(0, 5), "32x14");
         BOOST_CHECK(hub::read_action(jumps, "32x14x19x28") == jumps[0]);
         BOOST_CHECK(hub::read_action(jumps, "32x14x28x19") == jumps[0]);
-        BOOST_CHECK(hub::read_action(jumps, hub::write_action(jumps[0])) == jumps[0]);
+        BOOST_CHECK(hub::read_action(jumps, std::format("{:hub}", jumps[0])) == jumps[0]);
         BOOST_CHECK(hub::read_action(pushes, "32-28"));
         for (auto const* const text : {"", "32", "32-", "32-29", "32-28x", "32-28 ", "0-28", "32-51", "32+28", "x32-28"}) {
                 BOOST_TEST_CONTEXT(text)

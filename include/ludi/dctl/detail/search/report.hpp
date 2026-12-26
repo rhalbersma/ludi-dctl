@@ -30,7 +30,7 @@ namespace ludi::dctl::detail::search {
 
 void announce(auto const& state, int depth)
 {
-        std::print("{0}{0:f}\nSearching to nominal depth={1}\n\n", state, depth);
+        std::print("{0}{0:fen}\nSearching to nominal depth={1}\n\n", state, depth);
 }
 
 // The score, the nominal, mean and greatest depth, the nodes and their number per second, and the table's use in permille.

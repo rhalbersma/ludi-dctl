@@ -17,7 +17,7 @@ namespace ludi::dctl::detail::perft {
 
 void announce(auto const& state, int depth)
 {
-        std::print("{0}{0:f}\nSearching to nominal depth={1}\n\n", state, depth);
+        std::print("{0}{0:fen}\nSearching to nominal depth={1}\n\n", state, depth);
 }
 
 void announce(auto const& state, int depth, std::size_t num_actions)
