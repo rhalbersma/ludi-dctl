@@ -5,7 +5,7 @@
 
 #include <ludi/dctl/state.hpp>      // initial_state
 #include <ludi/dctl/transition.hpp> // basic_successor
-#include <ludi/dctl/ui/pdn.hpp>     // comment, change, game, game_type, glyph, line, ply, read, read_action, read_games, read_line, result, to_game, turn, variation, write, write_action, write_game
+#include <ludi/dctl/ui/pdn.hpp>     // comment, change, game, game_type, glyph, line, ply, read, read_action, read_games, read_line, result, to_game, turn, variation, write, write_action
 #include <ludi/dctl/variant.hpp>    // variants
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_CASE_TEMPLATE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_CHECK_EXCEPTION, BOOST_CHECK_THROW, BOOST_REQUIRE, BOOST_REQUIRE_EQUAL, BOOST_TEST_CONTEXT
 #include <optional>                 // nullopt
@@ -81,6 +81,43 @@ BOOST_AUTO_TEST_CASE(ReadsTheItemsOfAGame)
         BOOST_CHECK(games.front().find("Black") == std::nullopt);
 }
 
+BOOST_AUTO_TEST_CASE(WritesAResultForBayesElo)
+{
+        auto const written_result = [](std::string const& tags, std::string const& end = "*") -> std::string {
+                return std::format("{:bayeselo}", pdn::read_games(R"([Event "x"][White "A \"1\""][Black "B"])" + tags + " 1. 32-28 " + end).front());
+        };
+        auto const expected = [](std::string const& r) -> std::string {
+                return R"([White "A \"1\""])"
+                       "\n"
+                       R"([Black "B"])"
+                       "\n"
+                       R"([Result ")" +
+                       r + "\"]\n\n" + r + "\n\n";
+        };
+        BOOST_CHECK_EQUAL(written_result(R"([Result "2-0"])"), expected("1-0"));
+        BOOST_CHECK_EQUAL(written_result(R"([Result "0-2"])"), expected("0-1"));
+        BOOST_CHECK_EQUAL(written_result(R"([Result "1-1"])"), expected("1/2-1/2"));
+        BOOST_CHECK_EQUAL(written_result(R"([Result "1-0"])"), expected("1-0"));
+        BOOST_CHECK_EQUAL(written_result(R"([Result "0-1"])"), expected("0-1"));
+        BOOST_CHECK_EQUAL(written_result(R"([Result "1/2-1/2"])"), expected("1/2-1/2"));
+
+        // The result at the end is for a game without one in its tag.
+        BOOST_CHECK_EQUAL(written_result("", "0-2"), expected("0-1"));
+        BOOST_CHECK_EQUAL(written_result(R"([Result "*"])", "2-0"), expected("1-0"));
+        BOOST_CHECK_EQUAL(written_result(R"([Result "1-1"])", "2-0"), expected("1/2-1/2"));
+        BOOST_CHECK_EQUAL(written_result(R"([Result "0-0"])", "2-0"), expected("*"));
+
+        BOOST_CHECK_EQUAL(written_result(R"([Result "*"])"), expected("*"));
+        BOOST_CHECK_EQUAL(written_result(R"([Result "1+ - 1-"])"), expected("*"));
+        // One without two names has no result either.
+        for (auto const* const names : {R"([White "A"])", R"([Black "B"])", R"([White "A"][Black "?"])", R"([White ""][Black "B"])"}) {
+                BOOST_CHECK(std::format("{:bayeselo}", pdn::read_games(names + std::string(R"([Result "2-0"] *)")).front()).ends_with("[Result \"*\"]\n\n*\n\n"));
+        }
+        auto const g = pdn::game();
+        BOOST_CHECK_THROW(static_cast<void>(std::vformat("{:p}", std::make_format_args(g))), std::format_error);
+        BOOST_CHECK_THROW(static_cast<void>(std::vformat("{:pdn }", std::make_format_args(g))), std::format_error);
+}
+
 BOOST_AUTO_TEST_CASE(EndsAGameWithAnyResult) // NOLINT(readability-function-cognitive-complexity): the macros of the checks
 {
         for (auto const* const r : {"1-0", "0-1", "1/2-1/2", "2-0", "1-1", "0-2", "0-0", "*"}) {
@@ -123,12 +160,12 @@ BOOST_AUTO_TEST_CASE(WritesWhatItReads)
                 "[Result \"2-0\"]\n"
                 "1. 32-28!? { why } 19-23(?) $2 (1... 18-23 2. 38-32 (2. 37-32)) 2. 28x19 14x23\n"
                 "/FEN \"W:W32:B1\"/ 3... 1-7 *\n\n";
-        BOOST_CHECK_EQUAL(pdn::write_game(pdn::read_games(text).front()), text);
+        BOOST_CHECK_EQUAL(std::format("{}", pdn::read_games(text).front()), text);
 
         // The standard has no way to write these.
-        BOOST_CHECK_THROW(static_cast<void>(pdn::write_game({.items = {{pdn::comment{"}"}}}})), std::invalid_argument);
-        BOOST_CHECK_THROW(static_cast<void>(pdn::write_game({.items = {{pdn::change{"/"}}}})), std::invalid_argument);
-        BOOST_CHECK_THROW(static_cast<void>(pdn::write_game({.tags = {{.name = "Site", .value = "C:\\"}}})), std::invalid_argument);
+        BOOST_CHECK_THROW(static_cast<void>(std::format("{}", pdn::game{.items = {{pdn::comment{"}"}}}})), std::format_error);
+        BOOST_CHECK_THROW(static_cast<void>(std::format("{}", pdn::game{.items = {{pdn::change{"/"}}}})), std::format_error);
+        BOOST_CHECK_THROW(static_cast<void>(std::format("{}", pdn::game{.tags = {{.name = "Site", .value = "C:\\"}}})), std::format_error);
 }
 
 BOOST_AUTO_TEST_CASE(WritesAnAmbiguousCaptureInFull)
@@ -194,7 +231,7 @@ BOOST_AUTO_TEST_CASE(PlaysALine) // NOLINT(readability-function-cognitive-comple
 
 BOOST_AUTO_TEST_CASE(NumbersTheActionsFromTheSideThatBegins)
 {
-        auto const text = [](auto const& l) -> std::string { return pdn::write_game(pdn::to_game(l)); };
+        auto const text = [](auto const& l) -> std::string { return std::format("{:pdn}", pdn::to_game(l)); };
         BOOST_CHECK_EQUAL(
                 text(pdn::read_line<variants::international>(pdn::read_games(R"([FEN "B:W28:B1,2"] 1-6 28-23 6-11)").front())),
                 "[GameType \"20,W,10,10,N2,0\"]\n[FEN \"B:B1,2:W28\"]\n1... 1-6 2. 28-23 6-11 *\n\n"
@@ -256,7 +293,7 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(ReadsWhatItWrites, T, all_variants) // NOLINT(read
                         l.actions.push_back(actions[random() % actions.size()]);
                         s.make(l.actions.back());
                 }
-                auto const again = pdn::read_line<V>(pdn::read_games(pdn::write_game(pdn::to_game(l))).front()); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                auto const again = pdn::read_line<V>(pdn::read_games(std::format("{:pdn}", pdn::to_game(l))).front()); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 BOOST_TEST_CONTEXT(n)
                 {
                         BOOST_CHECK(again.start == l.start);

@@ -17,7 +17,7 @@
 #include <string_view>  // string_view
 #include <system_error> // errc
 #include <utility>      // move
-#include <variant>      // get_if, variant
+#include <variant>      // variant
 #include <vector>       // vector
 
 // The games of a file as text, which knows of no rules: whether an action can be played is up to the variant.
@@ -430,77 +430,6 @@ public:
         }
 };
 
-// Writes the items of a game on lines of the usual length, with every word in one piece.
-class items_writer
-{
-        static constexpr auto max_width = 80UZ;
-
-        std::string m_text;
-        std::size_t m_width = 0;
-        bool m_is_open      = true; // where no space is due
-
-public:
-        // A text between two marks, of which the last may not be in it.
-        static void check(std::string_view text, char last)
-        {
-                if (text.contains(last)) {
-                        throw std::invalid_argument(std::format("a comment or a position cannot have a {} in it", last));
-                }
-        }
-
-        void word(std::string_view text)
-        {
-                if (not m_is_open) {
-                        auto const is_full = max_width <= m_width + text.size();
-                        m_text += is_full ? '\n' : ' ';
-                        m_width = is_full ? 0 : m_width + 1;
-                }
-                m_text += text;
-                m_width += text.size();
-                m_is_open = false;
-        }
-
-        // A comment keeps its own line ends.
-        void text(std::string_view text)
-        {
-                word(text);
-                if (auto const n = text.rfind('\n'); n != std::string_view::npos) {
-                        m_width = text.size() - n - 1;
-                }
-        }
-
-        void items(std::vector<item> const& all) // NOLINT(misc-no-recursion): variations are nested
-        {
-                for (auto const& i : all) {
-                        if (auto const* const s = std::get_if<ply>(&i.value)) {
-                                if (s->turn) {
-                                        word(std::format("{}{}", s->turn->number, s->turn->is_second ? "..." : "."));
-                                }
-                                word(s->action + s->strength);
-                        } else if (auto const* const c = std::get_if<comment>(&i.value)) {
-                                check(c->text, '}');
-                                text(std::format("{{{}}}", c->text));
-                        } else if (auto const* const g = std::get_if<glyph>(&i.value)) {
-                                word(std::format("${}", g->number));
-                        } else if (auto const* const p = std::get_if<change>(&i.value)) {
-                                check(p->text, '/');
-                                text(std::format("/{}/", p->text));
-                        } else if (auto const* const v = std::get_if<variation>(&i.value)) {
-                                word("(");
-                                m_is_open = true;
-                                items(v->items);
-                                m_text += ')';
-                                ++m_width;
-                        }
-                }
-        }
-
-        [[nodiscard]] auto str() && -> std::string
-        {
-                return std::move(m_text);
-        }
-};
-
 } // namespace detail
 
 // Reads every game of a file. It is generous where the standard is: a game may end with a result as well as an asterisk,
@@ -509,28 +438,6 @@ public:
         -> std::vector<game>
 {
         return detail::games_reader(text)();
-}
-
-// Writes a game with an asterisk at its end, whatever its result, which the standard has in a tag alone.
-// Throws std::invalid_argument where the standard has no way to write a comment, a position or a tag.
-[[nodiscard]] inline auto write_game(game const& g)
-        -> std::string
-{
-        auto text = std::string();
-        for (auto const& t : g.tags) {
-                if (t.value.ends_with('\\')) {
-                        throw std::invalid_argument("the value of a tag cannot end with a backslash, which would escape the quote after it");
-                }
-                text += '[' + t.name + " \"";
-                for (auto const ch : t.value) {
-                        text += ch == '"' ? std::string("\\\"") : std::string(1, ch);
-                }
-                text += "\"]\n";
-        }
-        auto writer = detail::items_writer();
-        writer.items(g.items);
-        writer.word("*");
-        return text + std::move(writer).str() + "\n\n";
 }
 
 } // namespace ludi::dctl::pdn

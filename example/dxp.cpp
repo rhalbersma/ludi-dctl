@@ -8,7 +8,7 @@
 #include <ludi/dctl/state/color.hpp>                       // color
 #include <ludi/dctl/ui/dxp.hpp>                            // default_num_actions, engine, match, null_modem, tcp_socket, tally
 #include <ludi/dctl/ui/hub.hpp>                            // games, read_number
-#include <ludi/dctl/ui/pdn.hpp>                            // game, line, read, result, to_game, write_game
+#include <ludi/dctl/ui/pdn.hpp>                            // game, line, read, result, to_game
 #include <boost/asio/as_tuple.hpp>                         // as_tuple
 #include <boost/asio/awaitable.hpp>                        // awaitable
 #include <boost/asio/buffer.hpp>                           // buffer, dynamic_buffer
@@ -362,7 +362,7 @@ void save(std::string const& file, int round, auto const& g)
         game.items = std::move(line.items);
 
         auto stream = std::ofstream(file, std::ios::app);
-        stream << pdn::write_game(game) << std::flush;
+        stream << std::format("{:pdn}", game) << std::flush;
         if (not stream) {
                 report(std::format("the game could not be written to {}", file));
         }

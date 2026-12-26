@@ -22,9 +22,11 @@ numbers are this repository's pull requests.
   `example/dxp.cpp` the option `ponder=false`, and over Hub the parameter `ponder`. Over Hub they only do so in games on
   the clock, not with a limit on depth or nodes.
 - `<ludi/dctl/ui/pdn.hpp>` has whole games, by the [PDN 3.0 standard](https://wiegerw.github.io/pdn/pdf/pdn_standard.pdf).
-  `pdn::read_games` reads a file with its tags, comments and variations, and `pdn::write_game` writes a game. `pdn::read_line`
+  `pdn::read_games` reads a file with its tags, comments and variations, and `std::format` writes a game with `{:pdn}`. `pdn::read_line`
   plays the actions of a game by the rules of a variant, and `pdn::to_game` turns them into one. `pdn::read_action` and
   `pdn::write_action` do so for a single action, with the squares in between where a capture is ambiguous.
+- `std::format` with `{:bayeselo}` writes the players and the result of a game alone, as PGN for BayesElo to make ratings from, and
+  `example/results.cpp` does so for whole files.
 - `dxp::engine` hands over every game that is over with `on_game`, and `example/dxp.cpp` saves them with `pdn=FILE`.
 
 ### Changed

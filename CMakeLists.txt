@@ -208,6 +208,7 @@ target_sources(
         include/ludi/dctl/detail/ui/hub/line.hpp
         include/ludi/dctl/detail/ui/hub/player.hpp
         include/ludi/dctl/detail/ui/pdn/action.hpp
+        include/ludi/dctl/detail/ui/pdn/format.hpp
         include/ludi/dctl/detail/ui/pdn/game.hpp
         include/ludi/dctl/detail/ui/pdn/game_type.hpp
         include/ludi/dctl/detail/ui/pdn/line.hpp
