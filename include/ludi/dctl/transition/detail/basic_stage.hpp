@@ -7,11 +7,9 @@
 #define LUDI_DCTL_TRANSITION_DETAIL_BASIC_STAGE_HPP
 
 #include <ludi/dctl/detail/action/basic_action.hpp>  // basic_action
-#include <ludi/dctl/detail/state/basic_state.hpp>    // basic_state
 #include <ludi/dctl/detail/state/color.hpp>          // color
 #include <ludi/dctl/detail/transition/container.hpp> // default_container
 #include <ludi/dctl/detail/util/type_traits.hpp>     // board_t, rules_t
-#include <ludi/dctl/detail/variant.hpp>              // variant
 #include <xstd/misc/attributes/indeterminate.hpp>    // XSTD_INDETERMINATE
 #include <concepts>                                  // predicate
 #include <cstddef>                                   // size_t
@@ -19,11 +17,11 @@
 namespace ludi::dctl::detail {
 
 // The transition whose actions a generator for each side to move makes.
-template<variant const& V, class Black, class White>
+template<class State, class Black, class White>
 class basic_stage
 {
 public:
-        using state_type  = basic_state<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 sees parentheses around a reference template argument
+        using state_type  = State;
         using action_type = basic_action<rules_t<state_type>, board_t<state_type>>;
 
         // NOLINTNEXTLINE(bugprone-exception-escape): a list that outgrows its place may run out of memory, which terminates

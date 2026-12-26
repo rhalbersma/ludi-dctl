@@ -5,7 +5,7 @@
 
 #include <variants.hpp>               // test_variants
 #include <ludi/dctl/rules.hpp>        // keep_duplicates_tag
-#include <ludi/dctl/state.hpp>        // basic_state
+#include <ludi/dctl/state.hpp>        // initial_state
 #include <ludi/dctl/state/color.hpp>  // black_c, white_c
 #include <ludi/dctl/state/piece.hpp>  // king_c
 #include <ludi/dctl/transition.hpp>   // basic_predecessor, basic_successor
@@ -80,7 +80,7 @@ auto check_initial(int depth)
         -> void
 {
         auto num_checked = 0UZ;
-        check_retractions(basic_state<V>::initial(), depth, num_checked); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        check_retractions(initial_state<V>(), depth, num_checked); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         BOOST_CHECK(num_checked > 0);
 }
 

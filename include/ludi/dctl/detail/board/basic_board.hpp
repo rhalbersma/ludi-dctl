@@ -9,26 +9,35 @@
 #include <ludi/dctl/detail/board/board.hpp> // board
 #include <ludi/geom/board.hpp>              // contains, size
 #include <ludi/geom/embedding.hpp>          // least
-#include <ludi/geom/index.hpp>              // index
 #include <ludi/geom/labels/numeric.hpp>     // from_numeric
+#include <ludi/geom/padded.hpp>             // padded
 #include <ludi/geom/played.hpp>             // played
+#include <ludi/geom/point.hpp>              // point
 #include <ludi/geom/square.hpp>             // square
 #include <cstddef>                          // size_t
 
 namespace ludi::dctl {
+
+// The columns of padding beside a board: no fewer than the rules need, and as many as leave a chequer's padded width odd.
+[[nodiscard]] constexpr auto padding(board const& b, int needed = 1) noexcept
+        -> int
+{
+        return needed + ((b.region.bounding_rect().width() + needed) % 2 == 0 ? 1 : 0);
+}
+
 namespace block_adl {
 
 // A board embedded in its narrowest orientation: ludi-geom numbers, names and indexes its squares.
-template<board B>
+template<board B, int Padding = padding(B)>
 class basic_board
 {
 public:
         static constexpr auto spec      = B;
-        static constexpr auto embedding = ludi::geom::least(B, B.padded);
+        static constexpr auto embedding = ludi::geom::least(B, ludi::geom::padded{.right = Padding});
 
         using type        = basic_board;
-        using square_type = ludi::geom::square;
-        using index_type  = ludi::geom::index<embedding>;
+        using point_type  = ludi::geom::point;
+        using square_type = ludi::geom::square<embedding>;
 
         static constexpr auto width  = B.region.bounding_rect().width();
         static constexpr auto height = B.region.bounding_rect().height();
@@ -42,7 +51,7 @@ public:
         }
 
         // The places of padding beside each embedded row, whichever way it runs; an orthogonal jump needs two.
-        static constexpr auto padding_width = B.padded.left + B.padded.right;
+        static constexpr auto padding_width = Padding;
 
         // The number of squares, which square numbers count from 1.
         static constexpr auto squares() noexcept
@@ -51,17 +60,17 @@ public:
                 return static_cast<std::size_t>(size);
         }
 
-        // The index of the square with a number, counting from 1.
+        // The square with a number, counting from 1.
         static constexpr auto from_numeric(std::size_t const number)
-                -> index_type
+                -> square_type
         {
-                return index_type(ludi::geom::from_numeric(B, number));
+                return square_type(ludi::geom::from_numeric(B, number));
         }
 
-        static constexpr auto is_valid(square_type const sq) noexcept
+        static constexpr auto is_valid(point_type const p) noexcept
                 -> bool
         {
-                return ludi::geom::contains(B, sq);
+                return ludi::geom::contains(B, p);
         }
 };
 

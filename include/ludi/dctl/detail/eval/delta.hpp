@@ -7,6 +7,7 @@
 #define LUDI_DCTL_DETAIL_EVAL_DELTA_HPP
 
 #include <ludi/dctl/detail/eval/feature.hpp> // Feature
+#include <ludi/dctl/detail/game/goals.hpp>   // goals
 #include <ludi/dctl/detail/state/color.hpp>  // not_
 
 namespace ludi::dctl::eval {
@@ -19,13 +20,12 @@ private:
         using Passive = Feature<not_<Color>>;
 
 public:
-        template<class State>
+        template<goals G = goals::standard, class State>
         static auto value(State const& s)
         {
-                return Active::value(s) - Passive::value(s);
+                return Active::template value<G>(s) - Passive::template value<G>(s);
         }
 
-private:
         template<class State>
         static auto material(State const& s)
         {

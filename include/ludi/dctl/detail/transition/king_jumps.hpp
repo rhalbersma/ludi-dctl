@@ -14,8 +14,8 @@
 #include <ludi/dctl/detail/transition/raii.hpp>        // capture, lift
 #include <ludi/dctl/detail/transition/tables.hpp>      // king_jumps
 #include <ludi/dctl/detail/util/type_traits.hpp>       // set_t
-#include <ludi/geom/fold.hpp>                          // any_of, fold_or, for_each
 #include <ludi/geom/bit_board.hpp>                     // hop_from, hop_over, nearest
+#include <ludi/geom/fold.hpp>                          // any_of, fold_or, for_each
 #include <ludi/geom/step.hpp>                          // step
 #include <algorithm>                                   // any_of
 #include <cassert>                                     // assert
@@ -46,9 +46,9 @@ public:
                                                 return false;
                                         }
                                         auto const first = ludi::geom::nearest<dir()>(blockers);
-                                        return ludi::geom::hop_over<dir()>(targets, empty).contains(first);
+                                        return ludi::geom::hop_over<dir()>(targets, empty)[first];
                                 } else {
-                                        return ludi::geom::hop_from<dir()>(targets, empty).contains(from_sq);
+                                        return ludi::geom::hop_from<dir()>(targets, empty)[from_sq];
                                 }
                         });
                 });
@@ -58,7 +58,7 @@ public:
         {
                 builder.with(piece::king);
                 builder.into(piece::king);
-                for (index_t<mask_type> const from_sq : builder.pieces(color_c<Side>, king_c)) {
+                for (auto const from_sq : builder.pieces(color_c<Side>, king_c)) {
                         raii::lift const lift_guard{from_sq, builder};
                         ludi::geom::for_each<king_jump_directions>([&](auto dir) {
                                 if constexpr (rules_type::is_long_ranged_king) {
@@ -67,12 +67,12 @@ public:
                                                 return;
                                         }
                                         auto const first = ludi::geom::nearest<dir()>(blockers);
-                                        if (not ludi::geom::hop_over<dir()>(builder.targets(), builder.pieces(empty_c)).contains(first)) {
+                                        if (not ludi::geom::hop_over<dir()>(builder.targets(), builder.pieces(empty_c))[first]) {
                                                 return;
                                         }
                                         capture(dir, ludi::geom::step<dir()>(first), builder);
                                 } else {
-                                        if (not ludi::geom::hop_from<dir()>(builder.targets(), builder.pieces(empty_c)).contains(from_sq)) {
+                                        if (not ludi::geom::hop_from<dir()>(builder.targets(), builder.pieces(empty_c))[from_sq]) {
                                                 return;
                                         }
                                         capture(dir, ludi::geom::step<dir(), 2>(from_sq), builder);
@@ -163,12 +163,12 @@ private:
                                         return false;
                                 }
                                 auto const first = ludi::geom::nearest<dir()>(blockers);
-                                if (not ludi::geom::hop_over<dir()>(builder.targets(), builder.pieces(empty_c)).contains(first)) {
+                                if (not ludi::geom::hop_over<dir()>(builder.targets(), builder.pieces(empty_c))[first]) {
                                         return false;
                                 }
                                 capture(dir, ludi::geom::step<dir()>(first), builder);
                         } else {
-                                if (not ludi::geom::hop_from<dir()>(builder.targets(), builder.pieces(empty_c)).contains(sq)) {
+                                if (not ludi::geom::hop_from<dir()>(builder.targets(), builder.pieces(empty_c))[sq]) {
                                         return false;
                                 }
                                 capture(dir, ludi::geom::step<dir(), 2>(sq), builder);

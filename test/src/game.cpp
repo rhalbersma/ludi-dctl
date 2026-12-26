@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/game.hpp>          // basic_game, game, objectives, terminal, terminal_type, utility
+#include <ludi/dctl/game.hpp>          // basic_game, game, goals, setup, terminal, terminal_type, utility
 #include <ludi/dctl/state/color.hpp>   // color
 #include <ludi/dctl/transition.hpp>    // basic_successor
 #include <ludi/dctl/ui/pdn/state.hpp>  // read
@@ -18,7 +18,8 @@ namespace {
 using namespace ludi::dctl;
 
 using international = game<variants::international>;
-using giveaway      = game<variants::international, objectives::giveaway>;
+using giveaway      = game<variants::giveaway>;
+using breakthrough  = game<variants::breakthrough>;
 
 BOOST_AUTO_TEST_SUITE(Game)
 
@@ -32,10 +33,10 @@ BOOST_AUTO_TEST_CASE(InternationalAndGiveawayAreGames)
         BOOST_CHECK(true);
 }
 
-// A game is its transition, terminal test and utility, and the alias spells the variant's successor and an objective.
+// A game is its transition, setup, terminal test and utility, and the alias takes them from a variant.
 BOOST_AUTO_TEST_CASE(AGameComposesItsTransitionTerminalAndUtility)
 {
-        static_assert(std::same_as<giveaway, basic_game<basic_successor<variants::international>, terminal<objectives::giveaway>, utility<objectives::giveaway>>>);
+        static_assert(std::same_as<giveaway, basic_game<basic_successor<variants::international>, setup{}, terminal<goals::giveaway>, utility<goals::giveaway>>>);
         static_assert(std::same_as<international::transition_type, basic_successor<variants::international>>);
         BOOST_CHECK(true);
 }
@@ -63,6 +64,19 @@ BOOST_AUTO_TEST_CASE(NoActionLeftLosesOrWinsTheGiveaway)
         BOOST_CHECK_EQUAL(standard.utility(s, color::black), +1);
         BOOST_CHECK_EQUAL(misere.utility(s, color::white), +1);
         BOOST_CHECK_EQUAL(misere.utility(s, color::black), -1);
+}
+
+// The first king wins a breakthrough for its owner, whoever is to move.
+BOOST_AUTO_TEST_CASE(TheFirstKingWinsTheBreakthrough)
+{
+        constexpr auto g = breakthrough{};
+        for (auto const* const fen : {"W:WK1:B20", "B:WK1:B20"}) {
+                auto const s = pdn::read<variants::international>{}(fen);
+                BOOST_CHECK(g.terminal(s) == terminal_type::first_king);
+                BOOST_CHECK_EQUAL(g.utility(s, color::white), +1);
+                BOOST_CHECK_EQUAL(g.utility(s, color::black), -1);
+                BOOST_CHECK(not international{}.is_terminal(s));
+        }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

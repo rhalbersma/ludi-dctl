@@ -6,9 +6,9 @@
 #ifndef LUDI_DCTL_GAME_BASIC_GAME_HPP
 #define LUDI_DCTL_GAME_BASIC_GAME_HPP
 
-#include <ludi/dctl/game/detail/objective.hpp>             // objective, objectives
-#include <ludi/dctl/game/detail/terminal.hpp>              // terminal, terminal_type
-#include <ludi/dctl/game/detail/utility.hpp>               // utility
+#include <ludi/dctl/detail/game/setup.hpp>                 // setup
+#include <ludi/dctl/detail/game/terminal.hpp>              // terminal, terminal_type
+#include <ludi/dctl/detail/game/utility.hpp>               // utility
 #include <ludi/dctl/detail/state/color.hpp>                // color
 #include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
 #include <ludi/dctl/detail/variant.hpp>                    // variant
@@ -16,8 +16,9 @@
 
 namespace ludi::dctl {
 
-// A game composed of a transition, which plays it, and a terminal test and a utility, which score where play ends.
-template<class Transition, class Terminal, class Utility>
+// A game composed of a transition, which plays it, a setup, where it starts, and a terminal test and a utility, which score
+// where play ends.
+template<class Transition, setup S, class Terminal, class Utility>
 class basic_game
 {
 public:
@@ -34,7 +35,7 @@ public:
         [[nodiscard]] constexpr auto initial() const noexcept
                 -> state_type
         {
-                return state_type::initial();
+                return state_type::initial(S);
         }
 
         [[nodiscard]] constexpr auto terminal(state_type const& s) const noexcept
@@ -59,9 +60,9 @@ public:
         }
 };
 
-// A game of draughts: a variant's successor transition, scored by an objective.
-template<variant const& V, objective O = objectives::standard>
-using game = basic_game<basic_successor<V>, ludi::dctl::terminal<O>, ludi::dctl::utility<O>>;
+// The game that a variant is, without its draws, which take more than a state to tell.
+template<variant const& V>
+using game = basic_game<basic_successor<V>, V.setup, ludi::dctl::terminal<V.goals>, ludi::dctl::utility<V.goals>>;
 
 } // namespace ludi::dctl
 

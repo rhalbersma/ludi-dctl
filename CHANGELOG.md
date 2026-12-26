@@ -4,9 +4,9 @@ Each release of ludi-dctl (dctl before it joined the ludi family), newest first.
 `project(VERSION)` in [CMakeLists.txt](CMakeLists.txt), and an entry is grouped by what a user of the library meets. The
 numbers are this repository's pull requests.
 
-## Unreleased
+## 0.1.0 (2026-12-26)
 
-The first release, 0.1.0. What it changes from dctl as it stood before December 2026:
+The first release. What it changes from dctl as it stood before December 2026:
 
 ### Renamed
 
@@ -15,15 +15,31 @@ The first release, 0.1.0. What it changes from dctl as it stood before December 
 
 ### Libraries underneath
 
+- CMake 4.2 is the oldest version that builds it.
+- It needs xstd-ints 0.6.0, xstd-misc 0.5.1, xstd-bits 0.4.0, ludi-geom 0.7.0 and ludi-tree 0.3.0.
 - Boards, directions, bit boards and rays come from ludi-geom (#59, #62).
 - Perft and the search come from ludi-tree, whose search `<ludi/dctl/search.hpp>` reports on in draughts notation (#64).
 - The endgame database code is out of the build, shelved in `old/` until ludi-egdb takes its place (#59).
 
-### Rules
+### Variants and rules
 
-- A variant states its capture precedence as an ordered list of criteria (#61).
+- A `variant` is a whole game: `rules`, `board`, `setup`, `goals` and `draws`. The rules and the board make its states
+  and actions, and variants that share those share `basic_state` and `basic_successor` too. A `|` puts one together from
+  its parts, or changes a part, `rules::russian | boards::russian | draws::russian`. Goals add up, and a `-` takes them
+  away: `variants::checkers | goals::misere`. `frysk`, `giveaway`, `breakthrough`, `suicide` and `kingscourt` are new.
+- What a rulebook answers with yes or no is a `rule`, a set of flags in `rules_def::flags`, in place of ten `bool` members and
+  a list of criteria. A `|` adds one and a `-` takes one away, `rules::international | rule::halt_behind_king` being those
+  of Killer.
+- The rules of the rulebooks are in the namespace `rules`, of the type `rules_def`, which used to be `rules` itself.
+- `setup` is new: who starts, and how many rows are empty. Both used to be in `rules`. As the type of a state no longer
+  tells where a game starts, `initial_state<V>()` does, and `basic_state<V>::initial` takes a setup.
+- A `board` no longer says how it is padded for the move generator: that follows from the rules, so that Frisian draughts
+  can be put on any board, as in `rules::frisian | boards::micro`. The board of a variant is `variant_board<V>`.
+- The criteria by which one capture takes precedence over another are flags too, which decide in a fixed order (#61).
 - Italian ordering precedence prefers the capture that takes a king soonest, as Art. 6.9 has it (#60). An action keeps
   the order of its captured kings as an array of `bool`, whose lexicographic order that is.
+- Black starts a game of checkers and of pool checkers, as their rules have it; White used to. The first side is
+  `first_to_move` in `setup`.
 - A Frisian state tracks the consecutive moves of the same king, which the rules limit to three (#64).
 
 ### Moves and states
@@ -31,9 +47,32 @@ The first release, 0.1.0. What it changes from dctl as it stood before December 
 - Up to 128 actions are held in place, and generating them is `noexcept` (#63).
 - The actions can be generated in stages, by kind of piece and kind of move, and `all_of` stops as soon as one
   fails (#64).
+- `diagram<Token>(position)` lays the pieces over one another as `ludi::geom` layers. It takes the place of `content` and
+  of a `diagram` that called a function for each square.
+- `pdn::read` takes ranges of squares, as PDN 3.0 does: `W:W31-50:B1-20`. It used to read only the ends of each.
+  It takes squares by letter and number as well, `W:Wa1,c3`, and throws on what is not a FEN, which it used to skip.
+- `std::format` prints a state as its diagram, `{:d}`, or its FEN, `{:f}`, and an action in the notation of its rules,
+  `{}`, or in algebraic, `{:a}`, or numeric notation, `{:n}`. The library no longer uses iostreams: `operator<<`, the
+  manipulators `diag`, `fen`, `algebraic`, `numeric`, `setpushsep` and `setjumpsep`, and `str_numeric` and
+  `str_algebraic` are gone.
+- `<ludi/dctl/ui/hub.hpp>` is new: an engine for version 2 of the Hub protocol, over any channel that gives it lines,
+  and `example/hub.cpp` for one over the standard input and output. `hub::basic_engine` plays any list of games, each a
+  name and a variant.
+- `goals`, a set of flags, takes the place of `objective`, and `goals::breakthrough` is new: the first king wins. The game
+  and the search share the one definition of where play ends and who has won. The search used to know the giveaway only
+  at the end of play, and now also has it evaluate a state: fewer pieces are better.
+- `draws` is new: repetition, moves without progress, a lone king each, and limits on endgames against a lone king, more
+  than one of which can count at a time. The numbers have moved there from `rules`. Those of the rulebooks are in
+  the namespace of that name, such as `draws::international`, of the type `draws_def`. Those of Czech, Russian, Brazilian
+  and Portuguese/Spanish draughts are new, and breakthrough has none, as it cannot be drawn. `draws | repetitions{3}` sets
+  the number of repetitions, and `draws - endgames` leaves out the limits against a lone king.
+- `record` is new: the states of a game so far, which tell whether it is drawn. `search::deepen` takes one instead of a
+  state to search with an eye to draws, as the Hub engine does.
+- The evaluation reads its weights within bounds on boards of more than ten rows.
+- `search::deepen` hands over what it finds at each depth, and can be stopped. `analyze` is built on it.
 - `search::remember_line` puts a line into the hash table, for the next search to try first.
-- States and actions have Boost.Hash2 hooks. The search hashes a state by Zobrist hashing, updated by what an action
-  changes (#64).
+- States and actions have Boost.Hash2 hooks. The search looks its table up by a state's hash, and tells repetition by
+  it (#64).
 - In C++26, GCC no longer writes over the unused storage of a list of actions.
 - Perft counts are 64 bits wide on every target.
 

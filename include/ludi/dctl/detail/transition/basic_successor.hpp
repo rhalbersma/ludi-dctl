@@ -20,13 +20,15 @@ namespace ludi::dctl {
 
 // The legal actions of a variant's states, with duplicate captures kept or dropped, and the state each one leads to.
 // Listing them is noexcept: only a list that has outgrown its place allocates, and running out of memory terminates.
-template<variant const& V, class DuplicatesPolicy = drop_duplicates_tag>
-class basic_successor
+namespace detail {
+
+template<class State, class DuplicatesPolicy>
+class successor
 {
-        using generator = detail::successor_generator<DuplicatesPolicy>;
+        using generator = successor_generator<DuplicatesPolicy>;
 
 public:
-        using state_type  = basic_state<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 sees parentheses around a reference template argument
+        using state_type  = State;
         using action_type = basic_action<rules_t<state_type>, board_t<state_type>>;
 
         // NOLINTNEXTLINE(bugprone-exception-escape): a list that outgrows its place may run out of memory, which terminates
@@ -65,6 +67,12 @@ public:
                 return t;
         }
 };
+
+} // namespace detail
+
+// The transition of a variant, which it shares with every other one that has the same rules and board.
+template<variant const& V, class DuplicatesPolicy = drop_duplicates_tag>
+using basic_successor = detail::successor<basic_state<V>, DuplicatesPolicy>;
 
 } // namespace ludi::dctl
 

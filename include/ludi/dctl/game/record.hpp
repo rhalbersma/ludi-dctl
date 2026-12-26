@@ -3,9 +3,9 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef LUDI_DCTL_GAME_OBJECTIVE_HPP
-#define LUDI_DCTL_GAME_OBJECTIVE_HPP
+#ifndef LUDI_DCTL_GAME_RECORD_HPP
+#define LUDI_DCTL_GAME_RECORD_HPP
 
-#include <ludi/dctl/game/detail/objective.hpp> // IWYU pragma: export
+#include <ludi/dctl/detail/game/record.hpp> // IWYU pragma: export
 
-#endif // LUDI_DCTL_GAME_OBJECTIVE_HPP
+#endif // LUDI_DCTL_GAME_RECORD_HPP

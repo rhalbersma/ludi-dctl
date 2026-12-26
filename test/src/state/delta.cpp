@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/state/basic_state.hpp>        // basic_state
+#include <ludi/dctl/state/basic_state.hpp>        // basic_state, initial_state
 #include <ludi/dctl/state/hash.hpp>               // IWYU pragma: keep; tag_invoke
 #include <ludi/dctl/transition.hpp>               // basic_successor
 #include <ludi/dctl/ui/pdn/state.hpp>             // read
@@ -11,8 +11,7 @@
 #include <xstd/misc/functional/digest.hpp>        // digest
 #include <xstd/misc/functional/hash2_zobrist.hpp> // hash2_zobrist
 #include <boost/test/unit_test.hpp>               // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL
-#include <cstddef>                                // size_t
-#include <random>                                 // mt19937, uniform_int_distribution
+#include <random>                                 // mt19937
 
 namespace {
 
@@ -58,7 +57,7 @@ auto check_random_games(basic_state<V> const& start) // NOLINT(readability-redun
                 if (actions.empty() or i % game_length == 0) {
                         s = start;
                 } else {
-                        s.make(actions[std::uniform_int_distribution<std::size_t>(0, actions.size() - 1)(generator)]);
+                        s.make(actions[generator() % actions.size()]);
                 }
         }
 }
@@ -67,17 +66,17 @@ BOOST_AUTO_TEST_SUITE(Delta)
 
 BOOST_AUTO_TEST_CASE(MakesTakesBackAndHashesEveryActionOfRandomGames)
 {
-        check_random_games<variants::international>(basic_state<variants::international>::initial());
-        check_random_games<variants::brazilian>(basic_state<variants::brazilian>::initial());
-        check_random_games<variants::canadian>(basic_state<variants::canadian>::initial());
-        check_random_games<variants::killer>(basic_state<variants::killer>::initial());
-        check_random_games<variants::frisian>(basic_state<variants::frisian>::initial());
-        check_random_games<variants::checkers>(basic_state<variants::checkers>::initial());
-        check_random_games<variants::czech>(basic_state<variants::czech>::initial());
-        check_random_games<variants::italian>(basic_state<variants::italian>::initial());
-        check_random_games<variants::russian>(basic_state<variants::russian>::initial());
-        check_random_games<variants::spanish>(basic_state<variants::spanish>::initial());
-        check_random_games<variants::thai>(basic_state<variants::thai>::initial());
+        check_random_games<variants::international>(initial_state<variants::international>());
+        check_random_games<variants::brazilian>(initial_state<variants::brazilian>());
+        check_random_games<variants::canadian>(initial_state<variants::canadian>());
+        check_random_games<variants::killer>(initial_state<variants::killer>());
+        check_random_games<variants::frisian>(initial_state<variants::frisian>());
+        check_random_games<variants::checkers>(initial_state<variants::checkers>());
+        check_random_games<variants::czech>(initial_state<variants::czech>());
+        check_random_games<variants::italian>(initial_state<variants::italian>());
+        check_random_games<variants::russian>(initial_state<variants::russian>());
+        check_random_games<variants::spanish>(initial_state<variants::spanish>());
+        check_random_games<variants::thai>(initial_state<variants::thai>());
 }
 
 // Kings of both sides beside pawns, so that both are counted, captured and restricted.

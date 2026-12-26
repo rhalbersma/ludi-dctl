@@ -3,9 +3,9 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef LUDI_DCTL_ACTION_OSTREAM_HPP
-#define LUDI_DCTL_ACTION_OSTREAM_HPP
+#ifndef LUDI_DCTL_GAME_SETUP_HPP
+#define LUDI_DCTL_GAME_SETUP_HPP
 
-#include <ludi/dctl/detail/action/ostream.hpp> // IWYU pragma: export
+#include <ludi/dctl/detail/game/setup.hpp> // IWYU pragma: export
 
-#endif // LUDI_DCTL_ACTION_OSTREAM_HPP
+#endif // LUDI_DCTL_GAME_SETUP_HPP

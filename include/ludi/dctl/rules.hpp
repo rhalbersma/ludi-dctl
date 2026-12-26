@@ -13,7 +13,6 @@
 #include <ludi/dctl/rules/frisian.hpp>       // IWYU pragma: export
 #include <ludi/dctl/rules/international.hpp> // IWYU pragma: export
 #include <ludi/dctl/rules/italian.hpp>       // IWYU pragma: export
-#include <ludi/dctl/rules/killer.hpp>        // IWYU pragma: export
 #include <ludi/dctl/rules/pool.hpp>          // IWYU pragma: export
 #include <ludi/dctl/rules/russian.hpp>       // IWYU pragma: export
 #include <ludi/dctl/rules/spanish.hpp>       // IWYU pragma: export
