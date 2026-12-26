@@ -19,7 +19,7 @@ inline constexpr auto czech = rules_def{
         .flags   = rule::algebraic_notation | // 2.6
                    rule::long_ranged_king |   // 3.9
                    rule::modality_precedence, // 4.14
-        .jumpsep = ':',
+        .jumpsep = 'x',                       // 8.2(c) and 9.1(b)
 };
 
 } // namespace rules

@@ -24,7 +24,7 @@ BOOST_AUTO_TEST_CASE(RuleTraits)
         static_assert(not T::is_backward_pawn_jump);
         static_assert(T::is_long_ranged_king);
 
-        static_assert(T::jumpsep == ':');
+        static_assert(T::jumpsep == 'x');
 
         static_assert(not T::is_trivial_precedence);
         static_assert(T::is_modality_precedence);
