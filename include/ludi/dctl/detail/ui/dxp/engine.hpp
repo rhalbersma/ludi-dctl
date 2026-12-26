@@ -184,7 +184,6 @@ class engine
                 -> std::optional<action_type>
         {
                 constexpr auto num_more_actions = 30; // how many more a game is taken to last without a limit
-                constexpr auto poll_interval    = 1'024UZ;
 
                 auto const start       = clock::now();
                 auto const actions     = transition::actions(m_game.state());
@@ -192,12 +191,8 @@ class engine
                 auto const time        = hub::time_per_action(m_left, std::chrono::milliseconds::zero(), num_actions);
                 auto const depth       = actions.size() == 1 ? 1 : hub::limits::max_depth;
 
-                auto next_poll  = 0UZ;
-                auto const stop = [&](std::size_t nodes) -> bool {
-                        if (nodes >= next_poll) {
-                                next_poll = nodes + poll_interval;
-                                poll();
-                        }
+                auto const stop = [&](std::size_t) -> bool {
+                        poll();
                         return m_pending.has_value() or clock::now() - start >= time;
                 };
                 auto const found = m_search.deepen(transition(), m_game, {.first = 1, .last = depth}, stop, [](auto const& i) -> bool { return not ludi::tree::is_mate(i.value); });
