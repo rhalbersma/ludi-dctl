@@ -3,8 +3,8 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef EXAMPLE_INBOX_HPP
-#define EXAMPLE_INBOX_HPP
+#ifndef EXAMPLE_MAILBOX_HPP
+#define EXAMPLE_MAILBOX_HPP
 
 #include <condition_variable> // condition_variable
 #include <mutex>              // mutex, scoped_lock, unique_lock
@@ -14,7 +14,7 @@
 #include <utility>            // move
 
 // The texts that one thread reads ahead, so that a search in another can look for one without waiting.
-class inbox
+class mailbox
 {
         std::mutex m_mutex;
         std::condition_variable m_has_news;
@@ -71,4 +71,4 @@ public:
         }
 };
 
-#endif // EXAMPLE_INBOX_HPP
+#endif // EXAMPLE_MAILBOX_HPP

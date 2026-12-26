@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include "inbox.hpp"            // inbox
+#include "mailbox.hpp"          // mailbox
 #include <ludi/dctl/ui/hub.hpp> // engine
 #include <cstdio>               // fflush, stdout
 #include <iostream>             // cin
@@ -18,7 +18,7 @@ namespace {
 // The standard input and output, of which a thread of its own reads the former.
 class console
 {
-        inbox m_inbox;
+        mailbox m_inbox;
         std::thread m_reader;
 
         void read()

@@ -15,6 +15,8 @@ numbers are this repository's pull requests.
   as the follower with `follow`. It takes any `dxp::connection`, which sends and receives texts, such as the `socket` of
   `example/dxp.cpp` on Boost.Asio. The connection and the messages are in the inline namespaces `dxp::layer1` and
   `dxp::layer2`, after the layers of the protocol.
+- `dxp::nulmodem_protocol` is one end of the NULMODEM protocol for a serial line, without the line itself. `example/dxp.cpp` has
+  one with `serial=DEVICE`.
 
 ### Changed
 
