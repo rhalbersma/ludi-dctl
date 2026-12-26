@@ -11,6 +11,7 @@
 #include <ludi/dctl/detail/state/color.hpp> // black_c, white_c
 #include <ludi/dctl/detail/state/piece.hpp> // king_c
 #include <algorithm>                        // all_of, any_of, find_if, max
+#include <span>                             // span
 #include <type_traits>                      // remove_cvref_t
 
 namespace ludi::dctl::detail {
@@ -67,8 +68,9 @@ inline constexpr auto repetition_moves_step = 2;
                 return 0;
         }
         auto const num_pieces = static_cast<int>(s.num_pieces(black_c) + s.num_pieces(white_c));
-        auto const* const b   = std::ranges::find_if(d.balances, [&](auto const& x) -> bool { return num_pieces <= x.num_pieces; });
-        return b != d.balances.end() ? b->max_moves : 0;
+        auto const balances   = std::span{d.balances};
+        auto const it         = std::ranges::find_if(balances, [&](auto const& b) -> bool { return num_pieces <= b.num_pieces; });
+        return it != balances.end() ? it->max_moves : 0;
 }
 
 // Whether two states have as many pawns and kings on each side.
