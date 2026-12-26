@@ -8,7 +8,7 @@
 #include <ludi/dctl/state/color.hpp>                       // color
 #include <ludi/dctl/ui/dxp.hpp>                            // default_num_actions, engine, match, null_modem, tcp_socket, tally
 #include <ludi/dctl/ui/hub.hpp>                            // games, read_number
-#include <ludi/dctl/ui/pdn.hpp>                            // read
+#include <ludi/dctl/ui/pdn.hpp>                            // game, line, read, result, to_game, write_game
 #include <boost/asio/as_tuple.hpp>                         // as_tuple
 #include <boost/asio/awaitable.hpp>                        // awaitable
 #include <boost/asio/buffer.hpp>                           // buffer, dynamic_buffer
@@ -28,14 +28,17 @@
 #include <boost/asio/write.hpp>                            // async_write
 #include <boost/system/error_code.hpp>                     // error_code
 #include <algorithm>                                       // min
-#include <chrono>                                          // minutes, seconds, steady_clock
+#include <chrono>                                          // floor, minutes, seconds, steady_clock, system_clock
 #include <cstddef>                                         // size_t
 #include <cstdint>                                         // uint16_t, uint64_t
 #include <cstdio>                                          // fflush, stderr, stdout
 #include <cstdlib>                                         // EXIT_FAILURE, EXIT_SUCCESS
 #include <exception>                                       // exception
 #include <format>                                          // format
+#include <fstream>                                         // ofstream
+#include <ios>                                             // ios
 #include <optional>                                        // optional
+#include <ostream>                                         // flush
 #include <print>                                           // println
 #include <span>                                            // span
 #include <stdexcept>                                       // invalid_argument
@@ -268,6 +271,7 @@ struct options
         int moves                         = dxp::default_num_actions;
         bool is_white                     = true;
         bool can_ponder                   = true;
+        std::string pdn                   = {}; // the file that gets the games, after what it has // NOLINT(readability-redundant-member-init)
         std::vector<std::string> openings = {}; // NOLINT(readability-redundant-member-init)
 };
 
@@ -304,6 +308,8 @@ void set(options& o, std::string_view name, std::string_view value)
                 o.is_white = value == "white";
         } else if (name == "ponder" and (value == "true" or value == "false")) {
                 o.can_ponder = value == "true";
+        } else if (name == "pdn") {
+                o.pdn = value;
         } else if (name == "opening") {
                 o.openings.emplace_back(value);
         } else {
@@ -315,7 +321,7 @@ void set(options& o, std::string_view name, std::string_view value)
         -> options
 {
         if (args.size() < 2 or (std::string_view(args[1]) != "follow" and std::string_view(args[1]) != "initiate")) {
-                throw std::invalid_argument("usage: dxp follow|initiate [variant=normal] [host=127.0.0.1] [port=27531] [serial=DEVICE] [hash=64] [games=2] [minutes=1] [moves=75] [color=white] [ponder=true] [opening=FEN]...");
+                throw std::invalid_argument("usage: dxp follow|initiate [variant=normal] [host=127.0.0.1] [port=27531] [serial=DEVICE] [hash=64] [games=2] [minutes=1] [moves=75] [color=white] [ponder=true] [pdn=FILE] [opening=FEN]...");
         }
         auto o = options{.is_initiator = std::string_view(args[1]) == "initiate"};
         for (auto const* const arg : args.subspan(2)) {
@@ -332,6 +338,36 @@ void set(options& o, std::string_view name, std::string_view value)
         return o.serial.empty() ? layer1::tcp_socket(o.is_initiator, o.host, o.port) : layer1::null_modem(o.is_initiator, o.serial);
 }
 
+// Adds a game to the end of a file.
+template<class Game>
+void save(std::string const& file, int round, auto const& g)
+{
+        namespace pdn = ludi::dctl::pdn;
+
+        auto const is_white = g.side == ludi::dctl::color::white;
+        auto const value    = g.value and not is_white ? std::optional(-*g.value) : g.value;
+        auto const today    = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
+
+        auto game = pdn::game{.tags = {
+                                      {.name = "Event", .value = "DamExchange match"},
+                                      {.name = "Date", .value = std::format("{:%Y.%m.%d}", today)},
+                                      {.name = "Round", .value = std::to_string(round)},
+                                      {.name = "White", .value = is_white ? "Ludi" : g.other_name},
+                                      {.name = "Black", .value = is_white ? g.other_name : "Ludi"},
+                                      {.name = "Result", .value = std::string(pdn::result(Game::variant, value))},
+                                      {.name = "Variant", .value = std::string(Game::name)},
+                              }};
+        auto line = pdn::to_game(pdn::line<Game::variant>{.start = g.start, .actions = g.actions}); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        game.tags.append_range(line.tags);
+        game.items = std::move(line.items);
+
+        auto stream = std::ofstream(file, std::ios::app);
+        stream << pdn::write_game(game) << std::flush;
+        if (not stream) {
+                report(std::format("the game could not be written to {}", file));
+        }
+}
+
 template<class Game>
 void play(layer1::connection& c, options const& o)
 {
@@ -346,7 +382,10 @@ void play(layer1::connection& c, options const& o)
         for (auto const& fen : o.openings) {
                 games.openings.push_back(ludi::dctl::pdn::read<Game::variant>()(fen)); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         }
-        auto e         = dxp::engine<Game::variant, layer1::connection>(&c, "Ludi", o.hash, report, o.can_ponder); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        auto e = dxp::engine<Game::variant, layer1::connection>(&c, "Ludi", o.hash, report, o.can_ponder); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        if (not o.pdn.empty()) {
+                e.on_game([&o, round = 0](auto const& g) mutable -> void { save<Game>(o.pdn, ++round, g); });
+        }
         auto const sum = o.is_initiator ? e.initiate(games) : e.follow();
         report(std::format("{} won, {} drawn, {} lost, {} unfinished", sum.wins, sum.draws, sum.losses, sum.unfinished));
 }

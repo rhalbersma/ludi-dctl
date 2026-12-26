@@ -44,12 +44,12 @@ The DCTL provides a series of [C++ templates](http://en.wikipedia.org/wiki/Templ
 
 ## Road-map
 
-The library has an engine that a graphical interface can play against: `example/hub.cpp` speaks version 2 of the [Hub protocol](https://github.com/rhalbersma/hub/blob/master/protocol.txt), for international draughts and its killer, breakthrough, Frisian and losing variants. `example/cb` has an engine for [CheckerBoard](https://github.com/eygilbert/CheckerBoard) in each of the 8x8 variants. `example/dxp.cpp` plays matches with other programs, through a socket or a null modem, over the [DamExchange protocol](http://www.mesander.nl/damexchange/edxpmain.htm), as either side. All of them ponder, that is, search in the time of the other side, unless a tournament manager or the user turns that off. Functionality being planned includes:
+The library has an engine that a graphical interface can play against: `example/hub.cpp` speaks version 2 of the [Hub protocol](https://github.com/rhalbersma/hub/blob/master/protocol.txt), for international draughts and its killer, breakthrough, Frisian and losing variants. `example/cb` has an engine for [CheckerBoard](https://github.com/eygilbert/CheckerBoard) in each of the 8x8 variants. `example/dxp.cpp` plays matches with other programs, through a socket or a null modem, over the [DamExchange protocol](http://www.mesander.nl/damexchange/edxpmain.htm), as either side, and can save them as [PDN 3.0](https://wiegerw.github.io/pdn/pdf/pdn_standard.pdf). All of them ponder, that is, search in the time of the other side, unless a tournament manager or the user turns that off. Functionality being planned includes:
 
 * [x] support for the [Hub protocol](https://github.com/rhalbersma/hub/blob/master/protocol.txt)
 * [x] support for the [CheckerBoard API](https://github.com/eygilbert/CheckerBoard/blob/master/cb_api_reference.htm)
 * [x] support for the [DamExchange protocol](http://www.mesander.nl/damexchange/edxpmain.htm)
-* [ ] support for games in [PDN](https://pdn.fmjd.org/)
+* [x] support for games in [PDN](https://pdn.fmjd.org/)
 * [x] draws by repetition, and by the other rules of each variant
 * [ ] endgame databases, from ludi-egdb
 

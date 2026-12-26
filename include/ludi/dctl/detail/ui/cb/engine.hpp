@@ -18,7 +18,7 @@
 #include <ludi/dctl/detail/ui/cb/interface.hpp>            // board, exact_time, increment_unit_mask, increment_unit_shift, move, reset_moves, result
 #include <ludi/dctl/detail/ui/cb/moves.hpp>                // list_moves, square_coor, to_move
 #include <ludi/dctl/detail/ui/cb/position.hpp>             // position, read_fen, to_position, to_state
-#include <ludi/dctl/detail/ui/cb/routes.hpp>               // routes
+#include <ludi/dctl/detail/ui/routes.hpp>                  // routes
 #include <ludi/dctl/detail/ui/cb/squares.hpp>              // renumber, to_number
 #include <ludi/dctl/detail/ui/hub/limits.hpp>              // limits, max_time, read_number, time_per_action
 #include <ludi/dctl/detail/ui/version.hpp>                 // version
@@ -315,7 +315,7 @@ public:
                 // Where the goals have ended the game, there is no line, and any action will do.
                 auto const best = found.actions.empty() ? actions[0] : found.actions[0];
 
-                for (auto const& r : routes(*s)) {
+                for (auto const& r : dctl::detail::routes(*s)) {
                         if (r.action == best) {
                                 m = cb::to_move<G>(*s, r);
                                 break;
@@ -361,7 +361,7 @@ public:
                 if (not s) {
                         return false;
                 }
-                auto const all = routes(*s);
+                auto const all = dctl::detail::routes(*s);
                 auto const r   = std::ranges::find_if(all, [&](auto const& x) -> bool { return number(x.action.from()) == from and number(x.action.dest()) == dest; });
                 if (r == all.end()) {
                         return false;

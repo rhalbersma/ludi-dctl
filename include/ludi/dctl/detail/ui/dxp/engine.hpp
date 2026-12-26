@@ -68,6 +68,17 @@ struct tally
         [[nodiscard]] friend auto operator==(tally const&, tally const&) -> bool = default;
 };
 
+// A game that is over.
+template<class State, class Action>
+struct played_game
+{
+        State start;
+        std::vector<Action> actions;
+        dctl::color side;         // that this program had
+        std::string other_name;   // of the other program
+        std::optional<int> value; // to this side: +1, 0 or -1, or nullopt where the game is not finished
+};
+
 // Plays games of one variant with another program, over version 1 of the DamExchange protocol, as the one that asks for them or
 // as the one that follows. The two have to agree on the variant beforehand, as no message says which it is. On boards other than
 // that of 10x10, a position has as many squares as the board.
@@ -79,6 +90,10 @@ class engine
         using transition  = basic_successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using action_type = transition::action_type;
 
+public:
+        using game_type = played_game<state_type, action_type>;
+
+private:
         Connection* m_connection;
         std::string m_name;
         std::function<void(std::string_view)> m_log;
@@ -98,6 +113,8 @@ class engine
         clock::duration m_elapsed{}; // in the last search
 
         tally m_tally;
+        std::string m_other_name;
+        std::function<void(game_type const&)> m_on_game;
 
         void send(message const& m)
         {
@@ -251,6 +268,12 @@ class engine
 
         void count(reason_code r)
         {
+                if (m_on_game) {
+                        auto const value = r == reason_code::i_win ? std::optional(+1) : r == reason_code::i_give_up ? std::optional(-1)
+                                                                                 : r == reason_code::draw            ? std::optional(0)
+                                                                                                                     : std::nullopt;
+                        m_on_game({.start = m_start, .actions = m_actions, .side = m_side, .other_name = m_other_name, .value = value});
+                }
                 switch (r) {
                         case reason_code::i_win:
                                 ++m_tally.wins;
@@ -416,6 +439,7 @@ class engine
                 if (not s) {
                         return reply(acceptance_code::not_this_game);
                 }
+                m_other_name = r.initiator_name;
                 start(*s, r.follower_color == color::white ? dctl::color::white : dctl::color::black, r.thinking_time, r.number_of_moves);
                 return reply(m_verdict ? acceptance_code::not_this_game : acceptance_code::accepted);
         }
@@ -427,6 +451,7 @@ class engine
                 send(r);
                 while (auto const m = receive()) {
                         if (auto const* const a = std::get_if<gameacc>(&*m)) {
+                                m_other_name = a->follower_name;
                                 m_log(std::format("{} is the follower", a->follower_name));
                                 return a->acceptance;
                         }
@@ -448,6 +473,12 @@ public:
                 , m_game(m_start, V.draws)
         {
                 m_search.resize_hash(dctl::detail::search::num_sets(mebibytes));
+        }
+
+        // Has a function get every game once it is over.
+        void on_game(std::function<void(game_type const&)> f)
+        {
+                m_on_game = std::move(f);
         }
 
         // Plays every game that the other side asks for, until there are no more.

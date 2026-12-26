@@ -21,8 +21,16 @@ numbers are this repository's pull requests.
   CheckerBoard, the command `set ponder 0` turns that off, for
   `example/dxp.cpp` the option `ponder=false`, and over Hub the parameter `ponder`. Over Hub they only do so in games on
   the clock, not with a limit on depth or nodes.
+- `<ludi/dctl/ui/pdn.hpp>` has whole games, by the [PDN 3.0 standard](https://wiegerw.github.io/pdn/pdf/pdn_standard.pdf).
+  `pdn::read_games` reads a file with its tags, comments and variations, and `pdn::write_game` writes a game. `pdn::read_line`
+  plays the actions of a game by the rules of a variant, and `pdn::to_game` turns them into one. `pdn::read_action` and
+  `pdn::write_action` do so for a single action, with the squares in between where a capture is ambiguous.
+- `dxp::engine` hands over every game that is over with `on_game`, and `example/dxp.cpp` saves them with `pdn=FILE`.
 
 ### Changed
+
+- `pdn::read` throws `std::invalid_argument` for a position with two pieces on a square, or with a pawn where it promotes,
+  which it left to an assertion.
 
 - The messages of the DamExchange protocol are plain structs, under its own names for their fields and with its own codes.
   `dxp::read_message` returns nothing for a text that is no message, where the constructors and `dxp::factory` threw, or
@@ -30,6 +38,7 @@ numbers are this repository's pull requests.
 
 ### Fixed
 
+- `rules::czech` writes a capture with an `x`, by articles 8 and 9 of its rulebook, not with a colon.
 - `draws::pool` gives three kings 13 moves against one, or 5 when that is on the main diagonal, by rules 27 and 28. The 30
   moves of rule 26 are those of each side, not of both together.
 

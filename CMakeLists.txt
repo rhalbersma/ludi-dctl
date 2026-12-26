@@ -192,7 +192,6 @@ target_sources(
         include/ludi/dctl/detail/ui/cb/interface.hpp
         include/ludi/dctl/detail/ui/cb/moves.hpp
         include/ludi/dctl/detail/ui/cb/position.hpp
-        include/ludi/dctl/detail/ui/cb/routes.hpp
         include/ludi/dctl/detail/ui/cb/squares.hpp
         include/ludi/dctl/detail/ui/color.hpp
         include/ludi/dctl/detail/ui/diagram.hpp
@@ -208,7 +207,12 @@ target_sources(
         include/ludi/dctl/detail/ui/hub/limits.hpp
         include/ludi/dctl/detail/ui/hub/line.hpp
         include/ludi/dctl/detail/ui/hub/player.hpp
+        include/ludi/dctl/detail/ui/pdn/action.hpp
+        include/ludi/dctl/detail/ui/pdn/game.hpp
+        include/ludi/dctl/detail/ui/pdn/game_type.hpp
+        include/ludi/dctl/detail/ui/pdn/line.hpp
         include/ludi/dctl/detail/ui/pdn/state.hpp
+        include/ludi/dctl/detail/ui/routes.hpp
         include/ludi/dctl/detail/ui/scanner.hpp
         include/ludi/dctl/detail/ui/squares.hpp
         include/ludi/dctl/detail/ui/version.hpp

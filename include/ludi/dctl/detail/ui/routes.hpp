@@ -3,8 +3,8 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef LUDI_DCTL_DETAIL_UI_CB_ROUTES_HPP
-#define LUDI_DCTL_DETAIL_UI_CB_ROUTES_HPP
+#ifndef LUDI_DCTL_DETAIL_UI_ROUTES_HPP
+#define LUDI_DCTL_DETAIL_UI_ROUTES_HPP
 
 #include <ludi/dctl/detail/action/basic_action.hpp>        // basic_action
 #include <ludi/dctl/detail/rules/type_traits.hpp>          // keep_duplicates_tag
@@ -17,24 +17,24 @@
 #include <ludi/dctl/detail/util/type_traits.hpp>           // board_t, rules_t, square_t
 #include <vector>                                          // vector
 
-namespace ludi::dctl::cb {
+namespace ludi::dctl::detail {
 
 // An action with the squares of the pieces that it captures in the order in which it does so. An action itself has them as a
 // set, and several routes may lead to the same one.
 template<class Action>
 struct route
 {
+        using action_type = Action;
+
         Action action;
         std::vector<square_t<Action>> captured;
 };
 
-namespace detail {
-
 // Builds captures as the move generator has it, and remembers the order of each one that is kept.
 template<class Side, class State, class Action>
-class tracer : public dctl::detail::builder<Side, keep_duplicates_tag, State, std::vector<Action>>
+class tracer : public builder<Side, keep_duplicates_tag, State, std::vector<Action>>
 {
-        using base = dctl::detail::builder<Side, keep_duplicates_tag, State, std::vector<Action>>;
+        using base = builder<Side, keep_duplicates_tag, State, std::vector<Action>>;
 
         std::vector<Action>* m_actions;
         std::vector<route<Action>>* m_routes;
@@ -86,8 +86,6 @@ public:
         }
 };
 
-} // namespace detail
-
 // Every route of every action of a state.
 template<class State>
 [[nodiscard]] auto routes(State const& s)
@@ -99,9 +97,9 @@ template<class State>
         auto actions        = std::vector<action_type>();
         auto result         = std::vector<route<action_type>>();
         auto const generate = [&]<color Side>(color_<Side>) -> void {
-                auto t = detail::tracer<color_<Side>, State, action_type>(s, actions, result);
-                dctl::detail::king_jumps<rules_type, board_type, color_<Side>>::generate(t);
-                dctl::detail::pawn_jumps<rules_type, board_type, color_<Side>>::generate(t);
+                auto t = tracer<color_<Side>, State, action_type>(s, actions, result);
+                king_jumps<rules_type, board_type, color_<Side>>::generate(t);
+                pawn_jumps<rules_type, board_type, color_<Side>>::generate(t);
         };
         if (s.to_move() == color::black) {
                 generate(black_c);
@@ -109,13 +107,13 @@ template<class State>
                 generate(white_c);
         }
         if (result.empty()) {
-                for (auto const& a : dctl::detail::successor<State, keep_duplicates_tag>::actions(s)) {
+                for (auto const& a : successor<State, keep_duplicates_tag>::actions(s)) {
                         result.push_back({.action = a, .captured = {}});
                 }
         }
         return result;
 }
 
-} // namespace ludi::dctl::cb
+} // namespace ludi::dctl::detail
 
-#endif // LUDI_DCTL_DETAIL_UI_CB_ROUTES_HPP
+#endif // LUDI_DCTL_DETAIL_UI_ROUTES_HPP

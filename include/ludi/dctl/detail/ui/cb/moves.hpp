@@ -12,7 +12,7 @@
 #include <ludi/dctl/detail/ui/cb/game.hpp>        // game
 #include <ludi/dctl/detail/ui/cb/interface.hpp>   // black, coor, king, man, max_jumps, move, reply_size, white
 #include <ludi/dctl/detail/ui/cb/position.hpp>    // read_fen, to_state
-#include <ludi/dctl/detail/ui/cb/routes.hpp>      // routes
+#include <ludi/dctl/detail/ui/routes.hpp>         // routes
 #include <ludi/dctl/detail/ui/cb/squares.hpp>     // renumber, to_coor, to_number
 #include <ludi/geom/labels/numeric.hpp>           // to_numeric
 #include <ludi/geom/point.hpp>                    // point
@@ -100,7 +100,7 @@ template<game G>
         -> std::vector<move>
 {
         auto result = std::vector<move>();
-        for (auto const& r : routes(s)) {
+        for (auto const& r : dctl::detail::routes(s)) {
                 result.push_back(to_move<G>(s, r));
         }
         return result;
