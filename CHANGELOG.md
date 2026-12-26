@@ -11,6 +11,16 @@ numbers are this repository's pull requests.
 - `<ludi/dctl/ui/cb.hpp>` is an engine for [CheckerBoard](https://github.com/eygilbert/CheckerBoard), over version 2 of its
   API: `cb::engine<G>` for each of the 8x8 games in `cb::games`, checkers, suicide, kingscourt, italian, pool, spanish,
   russian, brazilian, czech and thai. `example/cb` makes a library `ludi_<game>.dll` of each.
+- `dxp::engine` in `<ludi/dctl/ui/dxp.hpp>` plays matches over the DamExchange protocol, as the initiator with `initiate` or
+  as the follower with `follow`. It takes any `dxp::connection`, which sends and receives texts, such as the `socket` of
+  `example/dxp.cpp` on Boost.Asio. The connection and the messages are in the inline namespaces `dxp::layer1` and
+  `dxp::layer2`, after the layers of the protocol.
+
+### Changed
+
+- The messages of the DamExchange protocol are plain structs, under its own names for their fields and with its own codes.
+  `dxp::read_message` returns nothing for a text that is no message, where the constructors and `dxp::factory` threw, or
+  accepted it. `dxp::write_message` takes the place of `str()`, and keeps to the size of each field.
 
 ### Fixed
 

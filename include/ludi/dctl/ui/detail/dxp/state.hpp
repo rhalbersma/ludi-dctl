@@ -39,7 +39,7 @@ struct read
                 using mask_type = basic_mask<Board>;
                 using set_type  = set_t<mask_type>;
                 std::array<std::array<set_type, 2>, 2> by_color_piece{};
-                auto p_side = color::black;
+                auto p_side = dctl::color::black;
 
                 assert(by_color_piece[0][0].empty());
                 assert(by_color_piece[0][1].empty());
@@ -51,7 +51,7 @@ struct read
                         return {{by_color_piece[0][0], by_color_piece[1][0], by_color_piece[0][1], by_color_piece[1][1]}, p_side};
                 }
 
-                auto text = detail::scanner(s);
+                auto text = dctl::detail::scanner(s);
                 p_side    = read_color<Token>(text.next());
 
                 for (auto const sq : mask_type::squares) {

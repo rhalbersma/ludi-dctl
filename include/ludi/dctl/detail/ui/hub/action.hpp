@@ -6,19 +6,19 @@
 #ifndef LUDI_DCTL_DETAIL_UI_HUB_ACTION_HPP
 #define LUDI_DCTL_DETAIL_UI_HUB_ACTION_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp>       // basic_mask
-#include <ludi/dctl/detail/ui/scanner.hpp>       // scanner
-#include <ludi/dctl/detail/util/type_traits.hpp> // set_t, square_t
-#include <ludi/geom/labels/numeric.hpp>          // to_numeric
-#include <ludi/geom/point.hpp>                   // point
-#include <cstddef>                               // size_t
-#include <format>                                // format, format_to
-#include <iterator>                              // back_inserter
-#include <optional>                              // nullopt, optional
-#include <ranges>                                // range_value_t
-#include <string>                                // string
-#include <string_view>                           // string_view
-#include <type_traits>                           // remove_cvref_t
+#include <ludi/dctl/detail/ui/find_action.hpp> // find_action
+#include <ludi/dctl/detail/ui/scanner.hpp>     // scanner
+#include <ludi/geom/labels/numeric.hpp>        // to_numeric
+#include <ludi/geom/point.hpp>                 // point
+#include <cstddef>                             // size_t
+#include <format>                              // format, format_to
+#include <iterator>                            // back_inserter
+#include <optional>                            // nullopt, optional
+#include <ranges>                              // range_value_t
+#include <string>                              // string
+#include <string_view>                         // string_view
+#include <type_traits>                         // remove_cvref_t
+#include <vector>                              // vector
 
 namespace ludi::dctl::hub {
 
@@ -41,39 +41,19 @@ template<class Actions>
 [[nodiscard]] auto read_action(Actions const& actions, std::string_view text)
         -> std::optional<std::ranges::range_value_t<Actions>>
 {
-        using board_type = std::ranges::range_value_t<Actions>::board_type;
-        using mask_type  = basic_mask<board_type>;
-
-        auto scan         = detail::scanner(text);
-        auto const square = [&] -> std::optional<square_t<mask_type>> {
-                auto const n = scan.template number<std::size_t>();
-                return 1 <= n and n <= board_type::squares() ? std::optional(square_t<mask_type>(board_type::from_numeric(n))) : std::nullopt;
-        };
-
-        auto const from      = square();
+        auto scan            = detail::scanner(text);
+        auto const from      = scan.template number<std::size_t>();
         auto const separator = scan.next();
-        auto const dest      = square();
-        if (not from or not dest or (separator != '-' and separator != 'x')) {
+        auto const dest      = scan.template number<std::size_t>();
+        if (separator != '-' and separator != 'x') {
                 return std::nullopt;
         }
-        auto captured = set_t<mask_type>();
+        auto captured = std::vector<std::size_t>();
         while (separator == 'x' and scan.peek() == 'x') {
                 scan.next();
-                auto const sq = square();
-                if (not sq) {
-                        return std::nullopt;
-                }
-                captured |= *sq;
+                captured.push_back(scan.template number<std::size_t>());
         }
-        if (not scan.empty()) {
-                return std::nullopt;
-        }
-        for (auto const& a : actions) {
-                if (a.from() == *from and a.dest() == *dest and a.captured_pieces() == captured) {
-                        return a;
-                }
-        }
-        return std::nullopt;
+        return scan.empty() ? detail::find_action(actions, from, dest, captured) : std::nullopt;
 }
 
 } // namespace ludi::dctl::hub

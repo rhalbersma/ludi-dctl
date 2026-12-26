@@ -13,6 +13,11 @@ file(
 
 find_package(Threads REQUIRED)
 
+# There are no sockets that a program can listen at.
+if(EMSCRIPTEN)
+    list(REMOVE_ITEM targets dxp.cpp)
+endif()
+
 foreach(t ${targets})
     cmake_path(GET t STEM target_id)
     add_executable(example.${target_id} ${t})
@@ -23,5 +28,10 @@ foreach(t ${targets})
         Threads::Threads
     )
 endforeach()
+
+# Boost.Asio takes the sockets of Windows from its own library, which MSVC finds by itself.
+if(MINGW)
+    target_link_libraries(example.dxp PRIVATE ws2_32 mswsock)
+endif()
 
 add_subdirectory(cb)

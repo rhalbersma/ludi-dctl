@@ -196,6 +196,10 @@ target_sources(
         include/ludi/dctl/detail/ui/cb/squares.hpp
         include/ludi/dctl/detail/ui/color.hpp
         include/ludi/dctl/detail/ui/diagram.hpp
+        include/ludi/dctl/detail/ui/dxp/connection.hpp
+        include/ludi/dctl/detail/ui/dxp/engine.hpp
+        include/ludi/dctl/detail/ui/dxp/message.hpp
+        include/ludi/dctl/detail/ui/find_action.hpp
         include/ludi/dctl/detail/ui/hub/action.hpp
         include/ludi/dctl/detail/ui/hub/engine.hpp
         include/ludi/dctl/detail/ui/hub/game.hpp
@@ -264,12 +268,10 @@ target_sources(
         include/ludi/dctl/ui/basic_token_set.hpp
         include/ludi/dctl/ui/cb.hpp
         include/ludi/dctl/ui/color.hpp
-        include/ludi/dctl/ui/detail/dxp/message.hpp
         include/ludi/dctl/ui/detail/dxp/state.hpp
         include/ludi/dctl/ui/detail/string.hpp
         include/ludi/dctl/ui/diagram.hpp
         include/ludi/dctl/ui/dxp.hpp
-        include/ludi/dctl/ui/dxp/message.hpp
         include/ludi/dctl/ui/dxp/state.hpp
         include/ludi/dctl/ui/hub.hpp
         include/ludi/dctl/ui/pdn.hpp

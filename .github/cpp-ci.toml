@@ -96,4 +96,4 @@ dependency_repos: |
 """
 
 [setup]
-boost = "accumulators,algorithm,container,integer,test"
+boost = "accumulators,algorithm,asio,container,integer,test"

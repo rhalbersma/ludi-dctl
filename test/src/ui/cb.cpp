@@ -4,11 +4,11 @@
 //          http://www.boost.org/LICENSE_1_0.txt)
 
 #include <ludi/dctl/rules.hpp>      // rule
-#include <ludi/dctl/state.hpp>      // basic_state, initial_state
+#include <ludi/dctl/state.hpp>      // initial_state
 #include <ludi/dctl/transition.hpp> // basic_successor
-#include <ludi/dctl/ui/cb.hpp>      // board, coor, engine, game, game_type, games, list_moves, move, moves, position, read_fen, renumber, reply_size, result, time_for_move, to_coor, to_number, to_position, to_state
+#include <ludi/dctl/ui/cb.hpp>      // board, coor, engine, game, games, list_moves, move, moves, position, read_fen, renumber, reply_size, result, time_for_move, to_coor, to_number, to_position, to_state
 #include <ludi/dctl/variant.hpp>    // variants
-#include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_CASE_TEMPLATE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_CHECK_LE, BOOST_REQUIRE, BOOST_TEST_CONTEXT
+#include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_CASE_TEMPLATE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_REQUIRE, BOOST_TEST_CONTEXT
 #include <algorithm>                // contains, equal
 #include <array>                    // array
 #include <chrono>                   // milliseconds
@@ -17,7 +17,6 @@
 #include <random>                   // mt19937
 #include <ranges>                   // iota
 #include <set>                      // set
-#include <span>                     // span
 #include <string>                   // string
 #include <string_view>              // string_view
 #include <tuple>                    // tuple

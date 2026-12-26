@@ -7,7 +7,9 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/ui/detail/dxp/message.hpp> // IWYU pragma: export; gamereq, gameacc, move, gameend, chat, backreq, backacc, basic_parser, parser
-#include <ludi/dctl/ui/detail/dxp/state.hpp>   // IWYU pragma: export; token_set, read, write
+#include <ludi/dctl/detail/ui/dxp/connection.hpp> // IWYU pragma: export; connection
+#include <ludi/dctl/detail/ui/dxp/engine.hpp>     // IWYU pragma: export; engine, match, tally
+#include <ludi/dctl/detail/ui/dxp/message.hpp>    // IWYU pragma: export; acceptance_code, back_code, backacc, backreq, chat, color, gameacc, gameend, gamereq, message, move, read_message, reason_code, starting_position, stop_code, write_message
+#include <ludi/dctl/ui/detail/dxp/state.hpp>      // IWYU pragma: export; token_set, read, write
 
 #endif // LUDI_DCTL_UI_DXP_HPP

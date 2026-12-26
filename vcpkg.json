@@ -19,6 +19,7 @@
     "test": {
       "description": "Build the Boost.Test-based unit tests",
       "dependencies": [
+        "boost-asio",
         "boost-test"
       ]
     }

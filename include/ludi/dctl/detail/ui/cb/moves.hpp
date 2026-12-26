@@ -11,13 +11,12 @@
 #include <ludi/dctl/detail/state/piece.hpp>       // king_c, piece
 #include <ludi/dctl/detail/ui/cb/game.hpp>        // game
 #include <ludi/dctl/detail/ui/cb/interface.hpp>   // black, coor, king, man, max_jumps, move, reply_size, white
-#include <ludi/dctl/detail/ui/cb/position.hpp>    // position, read_fen, to_state
-#include <ludi/dctl/detail/ui/cb/routes.hpp>      // route, routes
+#include <ludi/dctl/detail/ui/cb/position.hpp>    // read_fen, to_state
+#include <ludi/dctl/detail/ui/cb/routes.hpp>      // routes
 #include <ludi/dctl/detail/ui/cb/squares.hpp>     // renumber, to_coor, to_number
 #include <ludi/geom/labels/numeric.hpp>           // to_numeric
 #include <ludi/geom/point.hpp>                    // point
 #include <algorithm>                              // any_of, contains, none_of
-#include <array>                                  // array
 #include <cstddef>                                // size_t
 #include <cstdlib>                                // abs
 #include <format>                                 // format, format_to

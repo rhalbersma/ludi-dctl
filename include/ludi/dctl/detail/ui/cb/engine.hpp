@@ -9,15 +9,14 @@
 #include <ludi/dctl/detail/game/record.hpp>                // record
 #include <ludi/dctl/detail/game/terminal.hpp>              // terminal
 #include <ludi/dctl/detail/game/utility.hpp>               // utility
-#include <ludi/dctl/detail/search/iteration.hpp>           // iteration
 #include <ludi/dctl/detail/search/score.hpp>               // in_men
 #include <ludi/dctl/detail/search/search.hpp>              // search
 #include <ludi/dctl/detail/search/table.hpp>               // num_sets
 #include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state
 #include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
 #include <ludi/dctl/detail/ui/cb/game.hpp>                 // game
-#include <ludi/dctl/detail/ui/cb/interface.hpp>            // board, coor, exact_time, increment_unit_mask, increment_unit_shift, move, reset_moves, result
-#include <ludi/dctl/detail/ui/cb/moves.hpp>                // list_moves, moves, square_coor, to_move
+#include <ludi/dctl/detail/ui/cb/interface.hpp>            // board, exact_time, increment_unit_mask, increment_unit_shift, move, reset_moves, result
+#include <ludi/dctl/detail/ui/cb/moves.hpp>                // list_moves, square_coor, to_move
 #include <ludi/dctl/detail/ui/cb/position.hpp>             // position, read_fen, to_position, to_state
 #include <ludi/dctl/detail/ui/cb/routes.hpp>               // routes
 #include <ludi/dctl/detail/ui/cb/squares.hpp>              // renumber, to_number

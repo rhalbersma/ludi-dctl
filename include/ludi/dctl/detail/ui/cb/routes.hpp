@@ -15,7 +15,6 @@
 #include <ludi/dctl/detail/transition/king_jumps.hpp>      // king_jumps
 #include <ludi/dctl/detail/transition/pawn_jumps.hpp>      // pawn_jumps
 #include <ludi/dctl/detail/util/type_traits.hpp>           // board_t, rules_t, square_t
-#include <cstddef>                                         // size_t
 #include <vector>                                          // vector
 
 namespace ludi::dctl::cb {

@@ -8,12 +8,16 @@
 
 #include <ludi/dctl/detail/board/mask.hpp>           // basic_mask
 #include <ludi/dctl/detail/state/basic_state.hpp>    // basic_state, variant_board
-#include <ludi/dctl/detail/state/color.hpp>          // color
+#include <ludi/dctl/detail/state/color.hpp>          // black_c, color
+#include <ludi/dctl/detail/state/piece.hpp>          // empty_c, king_c
 #include <ludi/dctl/detail/state/position/legal.hpp> // is_legal
 #include <ludi/dctl/detail/util/type_traits.hpp>     // set_t, square_t
 #include <ludi/dctl/detail/variant.hpp>              // variant
+#include <cstddef>                                   // size_t
 #include <optional>                                  // nullopt, optional
+#include <string>                                    // string
 #include <string_view>                               // string_view
+#include <type_traits>                               // remove_cvref_t
 
 namespace ludi::dctl::detail {
 
@@ -61,6 +65,30 @@ template<variant const& V, class Token>
                 return std::nullopt;
         }
         return basic_state<V>({black_pawns, white_pawns, black_kings, white_kings}, to_move); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+}
+
+// Writes a state as read_squares reads it.
+template<class Token>
+[[nodiscard]] auto write_squares(auto const& s)
+        -> std::string
+{
+        using board_type = std::remove_cvref_t<decltype(s)>::board_type;
+        using mask_type  = basic_mask<board_type>;
+
+        auto const piece_of = [&](std::size_t n) -> char {
+                auto const sq = square_t<mask_type>(board_type::from_numeric(n));
+                if (s.pieces(empty_c).contains(sq)) {
+                        return Token::empty;
+                }
+                auto const& tokens = s.pieces(king_c).contains(sq) ? Token::kings : Token::pawns;
+                return s.pieces(black_c).contains(sq) ? tokens[0] : tokens[1];
+        };
+
+        auto text = std::string(1, s.to_move() == color::black ? Token::black : Token::white);
+        for (auto n = 1UZ; n <= board_type::squares(); ++n) {
+                text += piece_of(n);
+        }
+        return text;
 }
 
 } // namespace ludi::dctl::detail
