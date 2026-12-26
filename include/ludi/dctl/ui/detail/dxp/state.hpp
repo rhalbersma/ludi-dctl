@@ -6,10 +6,9 @@
 #ifndef LUDI_DCTL_UI_DETAIL_DXP_STATE_HPP
 #define LUDI_DCTL_UI_DETAIL_DXP_STATE_HPP
 
-#include <ludi/dctl/detail/board/basic_board.hpp> // basic_board
 #include <ludi/dctl/detail/board/mask.hpp>        // basic_mask
 #include <ludi/dctl/detail/rules/basic_rules.hpp> // basic_rules
-#include <ludi/dctl/detail/state/basic_state.hpp>
+#include <ludi/dctl/detail/state/basic_state.hpp> // basic_state, variant_board
 #include <ludi/dctl/detail/state/color.hpp>
 #include <ludi/dctl/detail/ui/basic_token_set.hpp> // basic_token_set
 #include <ludi/dctl/detail/ui/color.hpp>           // read_color, write_color
@@ -32,7 +31,7 @@ template<variant const& V, class Token = token_set>
 struct read
 {
         using Rules = basic_rules<V.rules>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using Board = basic_board<V.board>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using Board = variant_board<V>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         auto operator()(std::string_view s) const
                 -> basic_state<V> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized

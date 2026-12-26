@@ -50,12 +50,12 @@ class basic_engine
         using clock = std::chrono::steady_clock;
 
         // The size of the hash table, in MiB.
-        static constexpr auto min_hash     = std::uint64_t{1};
-        static constexpr auto default_hash = std::uint64_t{64};
-        static constexpr auto max_hash     = std::uint64_t{sizeof(std::size_t) > 4 ? 65'536 : 1'024};
+        static constexpr std::uint64_t min_hash     = 1;
+        static constexpr std::uint64_t default_hash = 64;
+        static constexpr std::uint64_t max_hash     = sizeof(std::size_t) > 4 ? 65'536 : 1'024;
 
         template<game G>
-        using player_type = player<G::variant, G::objective>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using player_type = player<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         Channel* m_channel;
         std::string m_variant = std::string(std::array{std::string_view(Games::name)...}.front());
@@ -86,7 +86,7 @@ class basic_engine
                 if (m_variant != G::name) {
                         return false;
                 }
-                m_player.template emplace<player_type<G>>(hash_size, G::draws);
+                m_player.template emplace<player_type<G>>(hash_size);
                 return true;
         }
 
@@ -173,7 +173,7 @@ class basic_engine
                         auto is_pondering = l.contains("ponder");
                         auto is_stopped   = false;
                         auto const hear   = [&](std::string const& text) -> void {
-                                auto const command = line(text).command();
+                                auto const command = line(text).command;
                                 if (command == "ping") {
                                         m_channel->send("pong");
                                 } else if (command == "stop") {
@@ -199,7 +199,7 @@ class basic_engine
 
         void obey(line const& l)
         {
-                auto const command = l.command();
+                auto const command = l.command;
                 if (command == "hub") {
                         introduce();
                 } else if (command == "set-param") {

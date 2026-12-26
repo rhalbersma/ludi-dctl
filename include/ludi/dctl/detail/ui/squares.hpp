@@ -6,9 +6,8 @@
 #ifndef LUDI_DCTL_DETAIL_UI_SQUARES_HPP
 #define LUDI_DCTL_DETAIL_UI_SQUARES_HPP
 
-#include <ludi/dctl/detail/board/basic_board.hpp>    // basic_board
 #include <ludi/dctl/detail/board/mask.hpp>           // basic_mask
-#include <ludi/dctl/detail/state/basic_state.hpp>    // basic_state
+#include <ludi/dctl/detail/state/basic_state.hpp>    // basic_state, variant_board
 #include <ludi/dctl/detail/state/color.hpp>          // color
 #include <ludi/dctl/detail/state/position/legal.hpp> // is_legal
 #include <ludi/dctl/detail/util/type_traits.hpp>     // set_t, square_t
@@ -24,7 +23,7 @@ template<variant const& V, class Token>
 [[nodiscard]] auto read_squares(std::string_view text)
         -> std::optional<basic_state<V>> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 {
-        using board_type = basic_board<V.board>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using board_type = variant_board<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using mask_type  = basic_mask<board_type>;
         using set_type   = set_t<mask_type>;
 

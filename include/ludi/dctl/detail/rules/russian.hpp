@@ -7,23 +7,25 @@
 #define LUDI_DCTL_DETAIL_RULES_RUSSIAN_HPP
 
 #include <ludi/dctl/detail/rules/basic_rules.hpp> // basic_rules
-#include <ludi/dctl/detail/rules/rules.hpp>       // rules
+#include <ludi/dctl/detail/rules/rules.hpp>       // rule, rules_def
 
 namespace ludi::dctl {
-namespace rule_sets {
+
+namespace rules {
 
 // https://www.fmjd.org/downloads/64cb/Official_Rules_of_the_game_in_64_classic_draughts.pdf
-inline constexpr auto russian = rules{
-        .is_long_ranged_king   = true, // 4.3
-        .is_backward_pawn_jump = true, // 4.1
-        .is_passing_promotion  = true, // 4.14
-        .is_algebraic_notation = true,
-        .jumpsep               = ':',
+// The rules say no to passing_capture (4.11) and any precedence (4.13).
+inline constexpr auto russian = rules_def{
+        .flags   = rule::long_ranged_king |   // 3.8 and 4.3
+                   rule::backward_pawn_jump | // 4.1
+                   rule::passing_promotion |  // 4.14
+                   rule::algebraic_notation,  // 9.3
+        .jumpsep = ':',                       // 9.5.3
 };
 
-} // namespace rule_sets
+} // namespace rules
 
-using russian = basic_rules<rule_sets::russian>;
+using russian = basic_rules<rules::russian>;
 
 using shashki = russian;
 

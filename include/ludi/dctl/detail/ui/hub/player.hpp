@@ -7,12 +7,10 @@
 #define LUDI_DCTL_DETAIL_UI_HUB_PLAYER_HPP
 
 #include <ludi/dctl/detail/eval/weight.hpp>                // Weight
-#include <ludi/dctl/detail/game/draws.hpp>                 // draws
-#include <ludi/dctl/detail/game/objective.hpp>             // objective, objectives
 #include <ludi/dctl/detail/game/record.hpp>                // record
 #include <ludi/dctl/detail/search/iteration.hpp>           // iteration
 #include <ludi/dctl/detail/search/search.hpp>              // search
-#include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state
+#include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state, initial_state
 #include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
 #include <ludi/dctl/detail/ui/basic_token_set.hpp>         // basic_token_set
 #include <ludi/dctl/detail/ui/hub/action.hpp>              // read_action, write_action
@@ -35,14 +33,14 @@ namespace ludi::dctl::hub {
 using token_set = basic_token_set<'B', 'W', 'e'>;
 
 // The state of a game of one variant, and the search that chooses an action in it.
-template<variant const& V, objective O = objectives::standard>
+template<variant const& V>
 class player
 {
         using state_type  = basic_state<V>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using transition  = basic_successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using action_type = transition::action_type;
 
-        search<state_type, O> m_search;
+        search<state_type, V.goals> m_search; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         record<state_type> m_game;
 
         // A score in men. A win counts for more than any material, and the sooner it comes, the more.
@@ -77,8 +75,8 @@ class player
         }
 
 public:
-        [[nodiscard]] player(std::size_t hash_size, draws const& d)
-                : m_game(state_type::initial(), d)
+        [[nodiscard]] explicit player(std::size_t hash_size)
+                : m_game(initial_state<V>(), V.draws) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         {
                 m_search.resize_hash(hash_size);
         }
@@ -97,7 +95,7 @@ public:
                 if (not s) {
                         return std::format("illegal position {}", position);
                 }
-                auto game = record<state_type>(*s, m_game.draws());
+                auto game = record<state_type>(*s, V.draws); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 for (auto const part : std::views::split(actions, ' ')) {
                         auto const text = std::string_view(part);
                         if (text.empty()) {
@@ -127,7 +125,7 @@ public:
                         send(info(i));
                         return not ludi::tree::is_mate(i.value);
                 });
-                // Where the objective has ended the game, there is no line, and any action will do.
+                // Where the goals have ended the game, there is no line, and any action will do.
                 auto const best = found.actions.empty() ? actions[0] : found.actions[0];
                 auto answer     = std::format("done move={}", write_action(best));
                 if (found.actions.size() > 1) {

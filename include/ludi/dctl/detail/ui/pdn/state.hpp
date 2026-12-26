@@ -6,108 +6,195 @@
 #ifndef LUDI_DCTL_DETAIL_UI_PDN_STATE_HPP
 #define LUDI_DCTL_DETAIL_UI_PDN_STATE_HPP
 
-#include <ludi/dctl/detail/board/basic_board.hpp> // basic_board
-#include <ludi/dctl/detail/board/mask.hpp>        // basic_mask
-#include <ludi/dctl/detail/rules/basic_rules.hpp> // basic_rules
+#include <ludi/dctl/detail/board/mask.hpp> // basic_mask
 #include <ludi/dctl/detail/state/basic_state.hpp>
 #include <ludi/dctl/detail/state/color.hpp>
 #include <ludi/dctl/detail/state/most_recently_pushed_king.hpp> // most_recently_pushed_king
 #include <ludi/dctl/detail/state/piece.hpp>
-#include <ludi/dctl/detail/ui/basic_token_set.hpp> // basic_token_set
-#include <ludi/dctl/detail/ui/color.hpp>           // read_color, write_color
-#include <ludi/dctl/detail/ui/scanner.hpp>         // scanner
-#include <ludi/dctl/detail/util/type_traits.hpp>   // set_t
-#include <ludi/dctl/detail/variant.hpp>            // variant
-#include <ludi/geom/labels.hpp>                    // from_numeric, to_numeric
-#include <ludi/geom/point.hpp>                     // point
-#include <array>                                   // array
-#include <cassert>                                 // assert
-#include <cctype>                                  // isdigit
-#include <cstddef>                                 // size_t
-#include <format>                                  // format_to
-#include <iterator>                                // back_inserter
-#include <string>                                  // string
-#include <string_view>                             // string_view
-#include <type_traits>                             // conditional_t
-#include <utility>                                 // to_underlying
-#include <variant>                                 // monostate
+#include <ludi/dctl/detail/ui/basic_token_set.hpp>           // basic_token_set, is_letter
+#include <ludi/dctl/detail/ui/color.hpp>                     // read_color, write_color
+#include <ludi/dctl/detail/ui/scanner.hpp>                   // scanner
+#include <ludi/dctl/detail/util/type_traits.hpp>             // board_t, rules_t, set_t, square_t
+#include <ludi/dctl/detail/variant.hpp>                      // variant
+#include <ludi/geom/board.hpp>                               // contains
+#include <ludi/geom/labels.hpp>                              // from_algebraic, from_numeric, to_numeric
+#include <ludi/geom/point.hpp>                               // point
+#include <xstd/misc/type_traits/conditional_data_member.hpp> // XSTD_NO_UNIQUE_ADDRESS
+#include <array>                                             // array
+#include <cstddef>                                           // size_t
+#include <format>                                            // format_to
+#include <iterator>                                          // back_inserter
+#include <stdexcept>                                         // invalid_argument, out_of_range
+#include <string>                                            // string, to_string
+#include <string_view>                                       // string_view
+#include <type_traits>                                       // conditional_t
+#include <utility>                                           // to_underlying
+#include <variant>                                           // monostate
 
 namespace ludi::dctl::pdn {
 
 struct token_set :
         public basic_token_set<'B', 'W', '.'>
 {
-        static constexpr auto king  = 'K';
-        static constexpr auto colon = ':';
-        static constexpr auto comma = ',';
-        static constexpr auto count = '^'; // the moves in a row a king has made, after its square
+        static constexpr auto king   = 'K';
+        static constexpr auto colon  = ':';
+        static constexpr auto comma  = ',';
+        static constexpr auto hyphen = '-'; // a range of squares, from the first through the last
+        static constexpr auto dot    = '.';
+        static constexpr auto count  = '^'; // the moves in a row a king has made, after its square
 };
 
+namespace detail {
+
+// Reads a FEN along the grammar of PDN 3.0, which has the squares of a side by number, as ranges too, or by letter and digit.
+// https://wiegerw.github.io/pdn/pdf/pdn_standard.pdf, chapter 10
+template<class State, class Token>
+class fen_reader
+{
+        using rules_type  = rules_t<State>;
+        using board_type  = board_t<State>;
+        using mask_type   = basic_mask<board_type>;
+        using set_type    = set_t<mask_type>;
+        using square_type = square_t<mask_type>;
+        using pushed_king = std::conditional_t<rules_type::is_restricted_king_move, most_recently_pushed_king<rules_type, board_type>, std::monostate>;
+
+        dctl::detail::scanner m_text;
+        std::array<std::array<set_type, 2>, 2> m_pieces      = {}; // NOLINT(readability-redundant-member-init)
+        [[XSTD_NO_UNIQUE_ADDRESS]] pushed_king m_pushed_king = {}; // NOLINT(readability-redundant-member-init)
+
+        [[nodiscard]] constexpr auto accept(char ch)
+                -> bool
+        {
+                if (m_text.peek() != ch) {
+                        return false;
+                }
+                m_text.next();
+                return true;
+        }
+
+        [[nodiscard]] constexpr auto read_color()
+                -> color
+        {
+                auto const ch = m_text.next();
+                if (ch != Token::black and ch != Token::white) {
+                        throw std::invalid_argument("a FEN has a color first, and after each colon");
+                }
+                return dctl::read_color<Token>(ch);
+        }
+
+        [[nodiscard]] constexpr auto read_number()
+                -> std::size_t
+        {
+                if (not is_digit(m_text.peek())) {
+                        throw std::invalid_argument("a FEN has a square after each comma, K and hyphen");
+                }
+                return m_text.template number<std::size_t>();
+        }
+
+        [[nodiscard]] static constexpr auto is_digit(char ch) noexcept
+                -> bool
+        {
+                return '0' <= ch and ch <= '9';
+        }
+
+        // The square of a letter and a number.
+        [[nodiscard]] constexpr auto read_algebraic()
+                -> square_type
+        {
+                auto const file = std::string(1, m_text.next());
+                auto const p    = ludi::geom::from_algebraic(file + std::to_string(read_number()));
+                if (not ludi::geom::contains(board_type::spec, p)) {
+                        throw std::out_of_range("a FEN names a square that the board does not play on");
+                }
+                return square_type(p);
+        }
+
+        // One square, or a range of them, and all that is on it.
+        constexpr void read_squares(color c)
+        {
+                auto& set = m_pieces[std::to_underlying(c)][std::to_underlying(accept(Token::king) ? piece::king : piece::pawn)];
+                if (dctl::detail::is_letter(m_text.peek())) {
+                        set |= read_algebraic();
+                        return;
+                }
+                auto const to_square = [](std::size_t n) -> square_type { return square_type(ludi::geom::from_numeric(board_type::spec, n)); };
+                auto const first     = read_number();
+                auto const last      = accept(Token::hyphen) ? read_number() : first;
+                if (last < first) {
+                        throw std::invalid_argument("a FEN has the squares of a range in order");
+                }
+                for (auto n = first; n <= last; ++n) {
+                        set |= to_square(n);
+                }
+                if constexpr (rules_type::is_restricted_king_move) {
+                        if (accept(Token::count)) {
+                                m_pushed_king.set(c, to_square(first), static_cast<int>(read_number()));
+                        }
+                }
+        }
+
+        [[nodiscard]] constexpr auto is_end_of_side() const
+                -> bool
+        {
+                return m_text.empty() or m_text.peek() == Token::colon or m_text.peek() == Token::dot;
+        }
+
+        [[nodiscard]] constexpr auto make_state(color to_move) const
+                -> State
+        {
+                auto const position = typename State::position_type({m_pieces[0][0], m_pieces[1][0], m_pieces[0][1], m_pieces[1][1]});
+                if constexpr (rules_type::is_restricted_king_move) {
+                        return {position, to_move, m_pushed_king};
+                } else {
+                        return {position, to_move};
+                }
+        }
+
+public:
+        constexpr explicit fen_reader(std::string_view fen) noexcept
+                : m_text(fen)
+        {}
+
+        [[nodiscard]] constexpr auto operator()()
+                -> State
+        {
+                if (m_text.empty()) {
+                        return make_state(color::black);
+                }
+                auto const to_move = read_color();
+                while (accept(Token::colon)) {
+                        // A side without pieces has no more than its color, or not even that.
+                        if (is_end_of_side()) {
+                                continue;
+                        }
+                        auto const c = read_color();
+                        if (is_end_of_side()) {
+                                continue;
+                        }
+                        read_squares(c);
+                        while (accept(Token::comma)) {
+                                read_squares(c);
+                        }
+                }
+                static_cast<void>(accept(Token::dot));
+                if (not m_text.empty()) {
+                        throw std::invalid_argument("a FEN has nothing after its squares");
+                }
+                return make_state(to_move);
+        }
+};
+
+} // namespace detail
+
+// The state of a FEN, or an exception where it is not one: std::invalid_argument, or std::out_of_range for a square that is
+// not on the board. An empty text is an empty board.
 template<variant const& V, class Token = token_set>
 struct read
 {
-        using Rules = basic_rules<V.rules>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using Board = basic_board<V.board>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-
         constexpr auto operator()(std::string_view s) const
                 -> basic_state<V> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         {
-                using set_type      = set_t<basic_mask<Board>>;
-                auto by_color_piece = std::array<std::array<set_type, 2>, 2>{};
-                auto p_side         = color::black;
-                auto pushed_king    = std::conditional_t<Rules::is_restricted_king_move, most_recently_pushed_king<Rules, Board>, std::monostate>(); // NOLINT(misc-const-correctness): set where the rules count king moves
-
-                assert(by_color_piece[0][0].empty());
-                assert(by_color_piece[0][1].empty());
-                assert(by_color_piece[1][0].empty());
-                assert(by_color_piece[1][1].empty());
-
-                // do not attempt to parse empty strings
-                if (s.empty()) {
-                        return {{by_color_piece[0][0], by_color_piece[1][0], by_color_piece[0][1], by_color_piece[1][1]}, p_side};
-                }
-
-                auto setup_color = p_side;
-                auto setup_piece = piece::pawn;
-
-                auto text = detail::scanner(s);
-                while (not text.empty()) {
-                        auto const ch = text.peek();
-                        if (std::isdigit(static_cast<unsigned char>(ch)) == 0) {
-                                text.next();
-                        }
-                        switch (std::toupper(static_cast<unsigned char>(ch))) {
-                                case Token::black:
-                                case Token::white:
-                                        p_side = read_color<Token>(ch);
-                                        break;
-                                case Token::colon:
-                                        setup_color = read_color<Token>(text.next());
-                                        break;
-                                case Token::king: // setup king
-                                        setup_piece = piece::king;
-                                        break;
-                                default:
-                                        if (std::isdigit(static_cast<unsigned char>(ch)) != 0) {
-                                                auto const square = square_t<basic_mask<Board>>(ludi::geom::from_numeric(Board::spec, text.number<std::size_t>()));
-                                                by_color_piece[std::to_underlying(setup_color)][std::to_underlying(setup_piece)] |= square;
-                                                if constexpr (Rules::is_restricted_king_move) {
-                                                        if (text.peek() == Token::count) {
-                                                                text.next();
-                                                                pushed_king.set(setup_color, square, text.number<int>());
-                                                        }
-                                                }
-                                        }
-                                        setup_piece = piece::pawn;
-                                        break;
-                        }
-                }
-                auto const position = typename basic_state<V>::position_type({by_color_piece[0][0], by_color_piece[1][0], by_color_piece[0][1], by_color_piece[1][1]}); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                if constexpr (Rules::is_restricted_king_move) {
-                        return {position, p_side, pushed_king};
-                } else {
-                        return {position, p_side};
-                }
+                return detail::fen_reader<basic_state<V>, Token>(s)(); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         }
 };
 

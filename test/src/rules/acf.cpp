@@ -3,9 +3,9 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/game.hpp>        // draw_sets, draw_type, objectives, record, terminal
+#include <ludi/dctl/game.hpp>        // draw_type, draws, goals, record, terminal
 #include <ludi/dctl/rules.hpp>       // drop_duplicates_tag, keep_duplicates_tag
-#include <ludi/dctl/state.hpp>       // basic_state
+#include <ludi/dctl/state.hpp>       // basic_state, initial_state
 #include <ludi/dctl/state/color.hpp> // color
 #include <ludi/dctl/transition.hpp>  // basic_successor
 #include <ludi/dctl/ui/hub.hpp>      // read_action, write_action
@@ -18,7 +18,7 @@
 #include <cctype>                    // toupper
 #include <cstddef>                   // size_t
 #include <format>                    // format
-#include <random>                    // mt19937, uniform_int_distribution
+#include <random>                    // mt19937
 #include <ranges>                    // split
 #include <set>                       // set
 #include <string>                    // string
@@ -301,6 +301,12 @@ enum class temper : unsigned char
         patient,
 };
 
+// An element at random. A distribution would draw another one with each standard library.
+[[nodiscard]] auto pick(auto const& range, std::mt19937& generator)
+{
+        return range[generator() % range.size()];
+}
+
 [[nodiscard]] auto choose(referee const& r, temper t, std::mt19937& generator)
         -> referee::move
 {
@@ -316,7 +322,7 @@ enum class temper : unsigned char
                         moves = std::move(quiet);
                 }
         }
-        return moves[std::uniform_int_distribution<std::size_t>(0, moves.size() - 1)(generator)];
+        return pick(moves, generator);
 }
 
 // Whether the library and the referee agree on the position and on the moves it has.
@@ -332,7 +338,7 @@ void check_moves(state_type const& s, referee const& r, std::vector<std::string>
         -> bool
 {
         // 1.30: whoever has no move loses. That comes before a draw.
-        BOOST_REQUIRE_EQUAL(terminal<objectives::standard>()(each_move(), game.state()).has_value(), is_blocked);
+        BOOST_REQUIRE_EQUAL(terminal<goals::standard>()(each_move(), game.state()).has_value(), is_blocked);
         if (is_blocked) {
                 ++c.losses;
                 return true;
@@ -361,7 +367,7 @@ void count_jumps(std::vector<std::string> const& paths, coverage& c)
 // Plays a game to its end, with both the library and the referee.
 void play(referee r, temper t, std::mt19937& generator, coverage& c)
 {
-        auto game  = record<state_type>(pdn::read<variants::checkers>{}(r.fen()), draw_sets::checkers);
+        auto game  = record<state_type>(pdn::read<variants::checkers>{}(r.fen()), draws::checkers);
         auto paths = texts_of(r.moves());
         check_moves(game.state(), r, paths);
         ++c.states;
@@ -545,18 +551,18 @@ BOOST_AUTO_TEST_SUITE(AmericanCheckerFederation)
 
 BOOST_AUTO_TEST_CASE(RedHasSquaresOneToTwelveAndMovesFirst)
 {
-        auto const s = state_type::initial();
+        auto const s = initial_state<variants::checkers>();
         BOOST_CHECK(s == pdn::read<variants::checkers>{}(referee().fen()));
         BOOST_CHECK(s.to_move() == color::black);
-        BOOST_CHECK(basic_state<variants::pool>::initial().to_move() == color::black);
-        BOOST_CHECK(basic_state<variants::international>::initial().to_move() == color::white);
+        BOOST_CHECK(initial_state<variants::pool>().to_move() == color::black);
+        BOOST_CHECK(initial_state<variants::international>().to_move() == color::white);
 }
 
 BOOST_AUTO_TEST_CASE(EveryOpeningOfTheThreeMoveDeckCanBePlayed)
 {
         auto states = std::set<state_type>();
         for (auto const opening : three_move_deck) {
-                auto s = state_type::initial();
+                auto s = initial_state<variants::checkers>();
                 for (auto const part : std::views::split(opening, ' ')) {
                         // The deck writes a jump as any other move.
                         auto const text    = std::string_view(part);
@@ -618,7 +624,7 @@ BOOST_AUTO_TEST_CASE(TheRefereeAgreesOnRandomPositions)
         for (auto i = 0; i < num_games; ++i) {
                 auto board = std::string(num_squares, '.');
                 for (auto n = 0UZ; n < num_squares; ++n) {
-                        auto const piece = pieces[std::uniform_int_distribution<std::size_t>(0, pieces.size() - 1)(generator)];
+                        auto const piece = pick(pieces, generator);
                         if ((piece != 'r' or n < num_squares - per_row) and (piece != 'w' or n >= per_row)) { // a man on the king-row would be a king
                                 board[n] = piece;
                         }
@@ -626,7 +632,24 @@ BOOST_AUTO_TEST_CASE(TheRefereeAgreesOnRandomPositions)
                 play(referee(board, i % 2 == 0 ? 'r' : 'w'), temper::random, generator, c);
         }
         BOOST_TEST_MESSAGE(std::format("{} states, {} with jumps up to {} pieces, {} with several paths", c.states, c.jumps, c.longest_jump, c.several_paths));
-        BOOST_CHECK(c.several_paths != 0 and c.longest_jump > 5);
+        BOOST_CHECK(c.several_paths != 0 and c.longest_jump > 4);
+}
+
+// Men with an empty square on every side of them, among which a king can go around in circles.
+BOOST_AUTO_TEST_CASE(TheRefereeAgreesOnTheLongestJumps)
+{
+        constexpr auto board = std::string_view(".....www.....www.....www........");
+        auto generator       = std::mt19937(); // NOLINT(cert-msc32-c,cert-msc51-cpp,bugprone-random-generator-seed): the same games every run
+        auto c               = coverage();
+        for (auto n = 0UZ; n < board.size(); ++n) {
+                if (board[n] == '.') {
+                        auto with_king = std::string(board);
+                        with_king[n]   = 'R';
+                        play(referee(with_king, 'r'), temper::random, generator, c);
+                }
+        }
+        BOOST_TEST_MESSAGE(std::format("{} states, {} with jumps up to {} pieces, {} with several paths", c.states, c.jumps, c.longest_jump, c.several_paths));
+        BOOST_CHECK(c.several_paths != 0 and c.longest_jump > 5); // NOLINT(readability-magic-numbers)
 }
 
 BOOST_AUTO_TEST_SUITE_END()

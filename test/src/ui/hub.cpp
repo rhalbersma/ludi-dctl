@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/game.hpp>       // draw_sets, objectives, with_repetitions, without_endgames
+#include <ludi/dctl/game.hpp>       // draws, goals, repetitions
 #include <ludi/dctl/transition.hpp> // basic_successor
 #include <ludi/dctl/ui/hub.hpp>     // basic_engine, engine, limits, line, max_time, quoted, read_action, read_limits, read_seconds, time_per_action, write_action
 #include <ludi/dctl/ui/pdn.hpp>     // read
@@ -89,7 +89,7 @@ private:
 [[nodiscard]] auto count(std::vector<std::string> const& sent, std::string_view command)
         -> std::ptrdiff_t
 {
-        return std::ranges::count_if(sent, [&](std::string const& text) -> bool { return hub::line(text).command() == command; });
+        return std::ranges::count_if(sent, [&](std::string const& text) -> bool { return hub::line(text).command == command; });
 }
 
 [[nodiscard]] constexpr auto ms(int n)
@@ -108,26 +108,20 @@ private:
 
 struct russian
 {
-        static constexpr auto name           = std::string_view("russian");
-        static constexpr auto const& variant = variants::russian;
-        static constexpr auto objective      = objectives::standard;
-        static constexpr auto draws          = with_repetitions(draw_sets::none, 3);
+        static constexpr auto name    = std::string_view("russian");
+        static constexpr auto variant = variants::russian | draws::none | repetitions{3};
 };
 
 struct italian_losing
 {
-        static constexpr auto name           = std::string_view("italian-losing");
-        static constexpr auto const& variant = variants::italian;
-        static constexpr auto objective      = objectives::giveaway;
-        static constexpr auto draws          = draw_sets::italian;
+        static constexpr auto name    = std::string_view("italian-losing");
+        static constexpr auto variant = variants::italian | goals::misere;
 };
 
 struct canadian_breakthrough
 {
-        static constexpr auto name           = std::string_view("canadian-bt");
-        static constexpr auto const& variant = variants::canadian;
-        static constexpr auto objective      = objectives::breakthrough;
-        static constexpr auto draws          = without_endgames(draw_sets::international);
+        static constexpr auto name    = std::string_view("canadian-bt");
+        static constexpr auto variant = variants::canadian | goals::first_king;
 };
 
 [[nodiscard]] auto other_games(script s)
@@ -144,7 +138,7 @@ BOOST_AUTO_TEST_SUITE(Hub)
 BOOST_AUTO_TEST_CASE(ALineIsACommandWithArguments)
 {
         auto const l = hub::line(R"(  level moves=9  time=291.587 infinite pv="32-28 17-22" empty="" open="a b)");
-        BOOST_CHECK_EQUAL(l.command(), "level");
+        BOOST_CHECK_EQUAL(l.command, "level");
         BOOST_CHECK(l.find("moves") == "9");
         BOOST_CHECK(l.find("time") == "291.587");
         BOOST_CHECK(l.find("infinite") == "");
@@ -152,7 +146,7 @@ BOOST_AUTO_TEST_CASE(ALineIsACommandWithArguments)
         BOOST_CHECK(l.find("empty") == "");
         BOOST_CHECK(l.find("open") == "a b");
         BOOST_CHECK(not l.contains("depth"));
-        BOOST_CHECK_EQUAL(hub::line("").command(), "");
+        BOOST_CHECK_EQUAL(hub::line("").command, "");
 }
 
 BOOST_AUTO_TEST_CASE(AValueIsQuotedWhereItHasTo)

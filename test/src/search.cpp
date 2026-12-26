@@ -6,8 +6,8 @@
 #include <ludi/dctl.hpp>                      // the whole library beside the search
 #include <ludi/dctl/detail/search/table.hpp>  // cache, state_hash, table_ref
 #include <ludi/dctl/eval.hpp>                 // score
-#include <ludi/dctl/search.hpp>               // goal, objective, objectives, terminal_value
-#include <ludi/dctl/state.hpp>                // basic_state
+#include <ludi/dctl/search.hpp>               // goals, terminal_value
+#include <ludi/dctl/state.hpp>                // basic_state, initial_state
 #include <ludi/dctl/transition.hpp>           // basic_successor
 #include <ludi/dctl/ui/pdn/state.hpp>         // read
 #include <ludi/dctl/variant.hpp>              // international
@@ -67,7 +67,7 @@ BOOST_AUTO_TEST_CASE(TheTableTellsStatesApart)
                 read{}("W:WK31:B20"),
                 read{}("W:W31:BK20"),
                 read{}("W:W20:B31"),
-                state::initial()
+                initial_state<variants::international>()
         };
         for (auto depth = 1; auto const& s : states) {
                 BOOST_CHECK(table.find(hash(s)) == nullptr);
@@ -82,32 +82,32 @@ BOOST_AUTO_TEST_CASE(TheTableTellsStatesApart)
 
 BOOST_AUTO_TEST_CASE(TheObjectiveScoresTheEndOfPlay)
 {
-        static constexpr auto misere_breakthrough = objective{.goal = goal::first_king, .is_misere = true};
+        static constexpr auto misere_breakthrough = goals::breakthrough | goals::misere;
 
         auto const no_pieces = read{}("W:W:B20");
-        BOOST_CHECK(terminal_value<objectives::standard>(successor{}, no_pieces) == ludi::tree::loss_value(0));
-        BOOST_CHECK(terminal_value<objectives::giveaway>(successor{}, no_pieces) == ludi::tree::win_value(0));
-        BOOST_CHECK(terminal_value<objectives::breakthrough>(successor{}, no_pieces) == ludi::tree::loss_value(0));
+        BOOST_CHECK(terminal_value<goals::standard>(successor{}, no_pieces) == ludi::tree::loss_value(0));
+        BOOST_CHECK(terminal_value<goals::giveaway>(successor{}, no_pieces) == ludi::tree::win_value(0));
+        BOOST_CHECK(terminal_value<goals::breakthrough>(successor{}, no_pieces) == ludi::tree::loss_value(0));
 
         auto const black_king = read{}("W:W31:BK20");
-        BOOST_CHECK(terminal_value<objectives::standard>(successor{}, black_king) == std::nullopt);
-        BOOST_CHECK(terminal_value<objectives::breakthrough>(successor{}, black_king) == ludi::tree::loss_value(0));
+        BOOST_CHECK(terminal_value<goals::standard>(successor{}, black_king) == std::nullopt);
+        BOOST_CHECK(terminal_value<goals::breakthrough>(successor{}, black_king) == ludi::tree::loss_value(0));
         BOOST_CHECK(terminal_value<misere_breakthrough>(successor{}, black_king) == ludi::tree::win_value(0));
 
         // Nor does it matter whose turn it is.
-        BOOST_CHECK(terminal_value<objectives::breakthrough>(successor{}, read{}("B:W31:BK20")) == ludi::tree::win_value(0));
-        BOOST_CHECK(terminal_value<objectives::breakthrough>(successor{}, read{}("W:WK31:BK20")) == std::nullopt);
+        BOOST_CHECK(terminal_value<goals::breakthrough>(successor{}, read{}("B:W31:BK20")) == ludi::tree::win_value(0));
+        BOOST_CHECK(terminal_value<goals::breakthrough>(successor{}, read{}("W:WK31:BK20")) == std::nullopt);
 }
 
 BOOST_AUTO_TEST_CASE(AGiveawayIsPlayedToLosePiecesButNotGround)
 {
         auto const a_man_ahead = read{}("W:W31,32:B20");
         BOOST_CHECK_GT(eval::score(a_man_ahead), 0);
-        BOOST_CHECK_LT(eval::score<objectives::giveaway>(a_man_ahead), 0);
+        BOOST_CHECK_LT(eval::score<goals::giveaway>(a_man_ahead), 0);
 
         auto const further_ahead = read{}("W:W22:B15");
         BOOST_CHECK_GT(eval::score(further_ahead), 0);
-        BOOST_CHECK_EQUAL(eval::score<objectives::giveaway>(further_ahead), eval::score(further_ahead));
+        BOOST_CHECK_EQUAL(eval::score<goals::giveaway>(further_ahead), eval::score(further_ahead));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -3,7 +3,7 @@
 #    (See accompanying file LICENSE_1_0.txt or copy at
 #          http://www.boost.org/LICENSE_1_0.txt)
 
-cmake_minimum_required(VERSION 3.28)
+cmake_minimum_required(VERSION 4.2)
 project(
     ludi-dctl
     VERSION 0.1.0
@@ -23,56 +23,56 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # SYSTEM keeps their headers out of this project's warnings, as an installed package's already are.
 include(FetchContent)
 
-find_package(xstd-ints 0.5.1 CONFIG QUIET)
+find_package(xstd-ints 0.6.0 CONFIG QUIET)
 if(NOT xstd-ints_FOUND)
     FetchContent_Declare(
         xstd-ints
         GIT_REPOSITORY https://github.com/rhalbersma/xstd-ints.git
-        GIT_TAG 6563c57574edc72d916505d4d79721043a1df52a # v0.5.3
+        GIT_TAG adc723ddf1390599db9f1f776fab91d537ea34cc # v0.6.0
         SYSTEM
     )
     FetchContent_MakeAvailable(xstd-ints)
 endif()
 
-find_package(xstd-misc 0.3.0 CONFIG QUIET)
+find_package(xstd-misc 0.5.1 CONFIG QUIET)
 if(NOT xstd-misc_FOUND)
     FetchContent_Declare(
         xstd-misc
         GIT_REPOSITORY https://github.com/rhalbersma/xstd-misc.git
-        GIT_TAG 7cc8b62973bbbd28ef0552b08b9b134507daaab5 # XSTD_INDETERMINATE, after v0.4.1
+        GIT_TAG 04242b2617000ee1c44f873146661ebee3116210 # v0.5.1
         SYSTEM
     )
     FetchContent_MakeAvailable(xstd-misc)
 endif()
 
-find_package(xstd-bits 0.3.0 CONFIG QUIET)
+find_package(xstd-bits 0.4.0 CONFIG QUIET)
 if(NOT xstd-bits_FOUND)
     FetchContent_Declare(
         xstd-bits
         GIT_REPOSITORY https://github.com/rhalbersma/xstd-bits.git
-        GIT_TAG 5a6d5ae416c464a67bd033b7972034b356f36972 # v0.3.1
+        GIT_TAG f706448efd24771ecdb2fd1c9d70d072321e04c0 # v0.4.0
         SYSTEM
     )
     FetchContent_MakeAvailable(xstd-bits)
 endif()
 
-find_package(ludi-geom 0.5.0 CONFIG QUIET)
+find_package(ludi-geom 0.7.0 CONFIG QUIET)
 if(NOT ludi-geom_FOUND)
     FetchContent_Declare(
         ludi-geom
         GIT_REPOSITORY https://github.com/rhalbersma/ludi-geom.git
-        GIT_TAG f3fb0c4bdae7d6d735983ed4631e1f8d98e36075 # for v0.6.0
+        GIT_TAG ac1a512d8c38b7d0c3e81748f46b86ebaa8bcc69 # v0.7.0
         SYSTEM
     )
     FetchContent_MakeAvailable(ludi-geom)
 endif()
 
-find_package(ludi-tree 0.1.0 CONFIG QUIET)
+find_package(ludi-tree 0.3.0 CONFIG QUIET)
 if(NOT ludi-tree_FOUND)
     FetchContent_Declare(
         ludi-tree
         GIT_REPOSITORY https://github.com/rhalbersma/ludi-tree.git
-        GIT_TAG a2f014654d6764de89c18d4e00b76632b7c13370 # v0.2.0
+        GIT_TAG 67d05c37d0d737c4e4a116c45727696ca0dc2db1 # v0.3.0
         SYSTEM
     )
     FetchContent_MakeAvailable(ludi-tree)
@@ -135,9 +135,9 @@ target_sources(
         include/ludi/dctl/detail/eval/weight.hpp
         include/ludi/dctl/detail/game/draw.hpp
         include/ludi/dctl/detail/game/draws.hpp
-        include/ludi/dctl/detail/game/objective.hpp
-        include/ludi/dctl/detail/game/official_draws.hpp
+        include/ludi/dctl/detail/game/goals.hpp
         include/ludi/dctl/detail/game/record.hpp
+        include/ludi/dctl/detail/game/setup.hpp
         include/ludi/dctl/detail/game/terminal.hpp
         include/ludi/dctl/detail/game/utility.hpp
         include/ludi/dctl/detail/perft/report.hpp
@@ -147,7 +147,6 @@ target_sources(
         include/ludi/dctl/detail/rules/frisian.hpp
         include/ludi/dctl/detail/rules/international.hpp
         include/ludi/dctl/detail/rules/italian.hpp
-        include/ludi/dctl/detail/rules/killer.hpp
         include/ludi/dctl/detail/rules/pool.hpp
         include/ludi/dctl/detail/rules/rules.hpp
         include/ludi/dctl/detail/rules/russian.hpp
@@ -213,9 +212,9 @@ target_sources(
         include/ludi/dctl/game.hpp
         include/ludi/dctl/game/basic_game.hpp
         include/ludi/dctl/game/draws.hpp
-        include/ludi/dctl/game/objective.hpp
-        include/ludi/dctl/game/official_draws.hpp
+        include/ludi/dctl/game/goals.hpp
         include/ludi/dctl/game/record.hpp
+        include/ludi/dctl/game/setup.hpp
         include/ludi/dctl/game/terminal.hpp
         include/ludi/dctl/game/utility.hpp
         include/ludi/dctl/perft.hpp
@@ -226,7 +225,6 @@ target_sources(
         include/ludi/dctl/rules/frisian.hpp
         include/ludi/dctl/rules/international.hpp
         include/ludi/dctl/rules/italian.hpp
-        include/ludi/dctl/rules/killer.hpp
         include/ludi/dctl/rules/pool.hpp
         include/ludi/dctl/rules/rules.hpp
         include/ludi/dctl/rules/russian.hpp

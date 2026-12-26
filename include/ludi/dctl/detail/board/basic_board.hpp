@@ -10,21 +10,30 @@
 #include <ludi/geom/board.hpp>              // contains, size
 #include <ludi/geom/embedding.hpp>          // least
 #include <ludi/geom/labels/numeric.hpp>     // from_numeric
+#include <ludi/geom/padded.hpp>             // padded
 #include <ludi/geom/played.hpp>             // played
 #include <ludi/geom/point.hpp>              // point
 #include <ludi/geom/square.hpp>             // square
 #include <cstddef>                          // size_t
 
 namespace ludi::dctl {
+
+// The columns of padding beside a board: no fewer than the rules need, and as many as leave a chequer's padded width odd.
+[[nodiscard]] constexpr auto padding(board const& b, int needed = 1) noexcept
+        -> int
+{
+        return needed + ((b.region.bounding_rect().width() + needed) % 2 == 0 ? 1 : 0);
+}
+
 namespace block_adl {
 
 // A board embedded in its narrowest orientation: ludi-geom numbers, names and indexes its squares.
-template<board B>
+template<board B, int Padding = padding(B)>
 class basic_board
 {
 public:
         static constexpr auto spec      = B;
-        static constexpr auto embedding = ludi::geom::least(B, B.padded);
+        static constexpr auto embedding = ludi::geom::least(B, ludi::geom::padded{.right = Padding});
 
         using type        = basic_board;
         using point_type  = ludi::geom::point;
@@ -42,7 +51,7 @@ public:
         }
 
         // The places of padding beside each embedded row, whichever way it runs; an orthogonal jump needs two.
-        static constexpr auto padding_width = B.padded.left + B.padded.right;
+        static constexpr auto padding_width = Padding;
 
         // The number of squares, which square numbers count from 1.
         static constexpr auto squares() noexcept

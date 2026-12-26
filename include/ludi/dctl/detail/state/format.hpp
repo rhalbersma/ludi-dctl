@@ -6,17 +6,16 @@
 #ifndef LUDI_DCTL_DETAIL_STATE_FORMAT_HPP
 #define LUDI_DCTL_DETAIL_STATE_FORMAT_HPP
 
-#include <ludi/dctl/detail/state/basic_state.hpp> // basic_state
+#include <ludi/dctl/detail/state/basic_state.hpp> // state
 #include <ludi/dctl/detail/ui/diagram.hpp>        // diagram
 #include <ludi/dctl/detail/ui/pdn/state.hpp>      // token_set, write
-#include <ludi/dctl/detail/variant.hpp>           // variant
 #include <ludi/geom/bit_board/format.hpp>         // IWYU pragma: keep; formatter
 #include <format>                                 // format_error, format_to, formatter
 
 // A state renders as a diagram of its board, the letter d saying so, and with the letter f as its FEN.
-template<ludi::dctl::variant const& V>
+template<class Rules, class Board>
 // NOLINTNEXTLINE(bugprone-std-namespace-modification): permitted by [namespace.std]/2 for a program-defined type
-struct std::formatter<ludi::dctl::basic_state<V>> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+struct std::formatter<ludi::dctl::detail::state<Rules, Board>>
 {
         char spec = 'd';
 
@@ -39,7 +38,7 @@ struct std::formatter<ludi::dctl::basic_state<V>> // NOLINT(readability-redundan
                 return it;
         }
 
-        auto format(ludi::dctl::basic_state<V> const& s, auto& ctx) const // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        auto format(ludi::dctl::detail::state<Rules, Board> const& s, auto& ctx) const
         {
                 switch (spec) {
                         case 'f':

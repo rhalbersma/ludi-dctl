@@ -6,8 +6,10 @@
 #ifndef LUDI_DCTL_DETAIL_STATE_BASIC_STATE_HPP
 #define LUDI_DCTL_DETAIL_STATE_BASIC_STATE_HPP
 
-#include <ludi/dctl/detail/board/basic_board.hpp> // basic_board
+#include <ludi/dctl/detail/board/basic_board.hpp> // basic_board, padding
+#include <ludi/dctl/detail/game/setup.hpp>        // setup
 #include <ludi/dctl/detail/rules/basic_rules.hpp> // basic_rules
+#include <ludi/dctl/detail/rules/rules.hpp>       // contains, rule
 #include <ludi/dctl/detail/state/color.hpp>
 #include <ludi/dctl/detail/state/most_recently_pushed_king.hpp> // most_recently_pushed_king
 #include <ludi/dctl/detail/state/piece.hpp>
@@ -26,17 +28,17 @@ struct nullmove_t
 
 inline constexpr auto nullmove = nullmove_t{};
 
-template<variant const& V>
-class basic_state
-{
-        using Rules = basic_rules<V.rules>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using Board = basic_board<V.board>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+namespace detail {
 
+template<class Rules, class Board>
+class state
+{
         // An orthogonal jump from the edge wraps onto the next row of a board padded by one column, such as the international one.
         static_assert(not Rules::is_orthogonal_jumps or Board::padding_width >= 2);
 
 public:
-        static constexpr auto const& spec = V; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        // The rules and the board of every variant that has these states.
+        static constexpr auto spec = variant{.rules = Rules::spec, .board = Board::spec};
 
         using rules_type    = Rules;
         using board_type    = Board;
@@ -64,9 +66,9 @@ private:
         }
 
 public:
-        basic_state() = default;
+        state() = default;
 
-        [[nodiscard]] constexpr basic_state(position_type const& p, color c) noexcept
+        [[nodiscard]] constexpr state(position_type const& p, color c) noexcept
                 : m_position(p)
                 , m_mrpk()
                 , m_color(c)
@@ -74,7 +76,7 @@ public:
                 assert_invariants();
         }
 
-        [[nodiscard]] constexpr basic_state(position_type const& p, color c, most_recently_pushed_king<Rules, Board> const& k) noexcept
+        [[nodiscard]] constexpr state(position_type const& p, color c, most_recently_pushed_king<Rules, Board> const& k) noexcept
                 requires Rules::is_restricted_king_move
                 : m_position(p)
                 , m_mrpk(k)
@@ -83,25 +85,26 @@ public:
                 assert_invariants();
         }
 
-        auto operator==(basic_state const&) const -> bool                  = default;
-        auto operator<=>(basic_state const&) const -> std::strong_ordering = default;
+        auto operator==(state const&) const -> bool                  = default;
+        auto operator<=>(state const&) const -> std::strong_ordering = default;
 
-        [[nodiscard]] static constexpr auto initial(int separation = Rules::initial_position_gap + (Board::height % 2)) noexcept
-                -> basic_state
+        [[nodiscard]] static constexpr auto initial(setup const& s) noexcept
+                -> state
         {
+                auto const separation = s.num_empty_rows + (Board::height % 2);
                 return {
                         {mask_type::initial(black_c, separation),
                          mask_type::initial(white_c, separation)},
-                        Rules::first_to_move
+                        s.first_to_move
                 };
         }
 
         // What an action changes, laid out as a state: the bits that differ between the states before and after it. Any hash
         // that is linear in a state's bits, such as xstd::hash2_zobrist, takes a delta to the change of the hash.
         [[nodiscard]] constexpr auto delta(auto const& a) const noexcept
-                -> basic_state
+                -> state
         {
-                auto d       = basic_state();
+                auto d       = state();
                 d.m_position = m_position.delta(m_color, a);
                 if constexpr (Rules::is_restricted_king_move) {
                         auto after = m_position;
@@ -115,8 +118,8 @@ public:
         }
 
         // Makes the action of a delta, or takes it back.
-        constexpr auto operator^=(basic_state const& d) noexcept
-                -> basic_state&
+        constexpr auto operator^=(state const& d) noexcept
+                -> state&
         {
                 m_position ^= d.m_position;
                 if constexpr (Rules::is_restricted_king_move) {
@@ -203,6 +206,24 @@ public:
                 return m_color;
         }
 };
+
+} // namespace detail
+
+// The board of a variant, with the padding that its rules need: an orthogonal jump steps over two columns at a time.
+template<variant const& V>
+using variant_board = basic_board<V.board, padding(V.board, contains(V.rules.flags, rule::orthogonal_jumps) ? 2 : 1)>;
+
+// The states of a variant, which it shares with every other one that has the same rules and board.
+template<variant const& V>
+using basic_state = detail::state<basic_rules<V.rules>, variant_board<V>>;
+
+// The state that a game of a variant starts from.
+template<variant const& V>
+[[nodiscard]] constexpr auto initial_state() noexcept
+        -> basic_state<V> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+{
+        return basic_state<V>::initial(V.setup); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+}
 
 } // namespace ludi::dctl
 

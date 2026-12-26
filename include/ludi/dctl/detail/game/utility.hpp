@@ -6,15 +6,15 @@
 #ifndef LUDI_DCTL_DETAIL_GAME_UTILITY_HPP
 #define LUDI_DCTL_DETAIL_GAME_UTILITY_HPP
 
-#include <ludi/dctl/detail/game/objective.hpp> // objective
-#include <ludi/dctl/detail/game/terminal.hpp>  // terminal_type
-#include <ludi/dctl/detail/state/color.hpp>    // color
-#include <ludi/dctl/detail/state/piece.hpp>    // king_c
+#include <ludi/dctl/detail/game/goals.hpp>    // contains, goals
+#include <ludi/dctl/detail/game/terminal.hpp> // terminal_type
+#include <ludi/dctl/detail/state/color.hpp>   // color
+#include <ludi/dctl/detail/state/piece.hpp>   // king_c
 
 namespace ludi::dctl {
 
-// What an end of play is worth to a player under an objective: -1 or +1.
-template<objective O>
+// What an end of play is worth to a player under the goals of a game: -1 or +1.
+template<goals G>
 struct utility
 {
         template<class State>
@@ -22,7 +22,7 @@ struct utility
                 -> int
         {
                 auto const has_won = t == terminal_type::first_king ? s.num_pieces(p, king_c) > s.num_pieces(not p, king_c) : p != s.to_move();
-                return has_won != O.is_misere ? +1 : -1;
+                return has_won != contains(G, goals::misere) ? +1 : -1;
         }
 };
 

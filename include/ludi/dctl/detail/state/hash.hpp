@@ -6,12 +6,10 @@
 #ifndef LUDI_DCTL_DETAIL_STATE_HASH_HPP
 #define LUDI_DCTL_DETAIL_STATE_HASH_HPP
 
-#include <ludi/dctl/detail/state/basic_state.hpp>               // basic_state
+#include <ludi/dctl/detail/state/basic_state.hpp>               // state
 #include <ludi/dctl/detail/state/color.hpp>                     // black_c, color, white_c
 #include <ludi/dctl/detail/state/most_recently_pushed_king.hpp> // most_recently_pushed_king
 #include <ludi/dctl/detail/state/piece.hpp>                     // king_c
-#include <ludi/dctl/detail/util/type_traits.hpp>                // rules_t
-#include <ludi/dctl/detail/variant.hpp>                         // variant
 #include <boost/hash2/hash_append.hpp>                          // hash_append, hash_append_tag
 #include <array>                                                // array
 #include <cstddef>                                              // size_t
@@ -66,12 +64,12 @@ constexpr auto tag_invoke(boost::hash2::hash_append_tag const& /* tag */, Provid
         pr.hash_append(h, f, std::array{narrow(v->square(color::black)), narrow(v->square(color::white)), narrow(v->count(color::black)), narrow(v->count(color::white))});
 }
 
-template<class Provider, class Hash, class Flavor, variant const& V>
-constexpr auto tag_invoke(boost::hash2::hash_append_tag const& /* tag */, Provider const& pr, Hash& h, Flavor const& f, basic_state<V> const* v) noexcept // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+template<class Provider, class Hash, class Flavor, class Rules, class Board>
+constexpr auto tag_invoke(boost::hash2::hash_append_tag const& /* tag */, Provider const& pr, Hash& h, Flavor const& f, detail::state<Rules, Board> const* v) noexcept
         -> void
 {
         pr.hash_append(h, f, v->position());
-        if constexpr (rules_t<basic_state<V>>::is_restricted_king_move) { // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        if constexpr (Rules::is_restricted_king_move) {
                 pr.hash_append(h, f, v->pushed_king());
         }
         pr.hash_append(h, f, v->to_move());

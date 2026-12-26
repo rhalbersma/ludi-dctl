@@ -17,7 +17,7 @@ BOOST_AUTO_TEST_SUITE(SearchInitialInternational)
 
 BOOST_FIXTURE_TEST_CASE(I, F)
 {
-        auto const s         = basic_state<variants::international>::initial();
+        auto const s         = initial_state<variants::international>();
         constexpr auto plies = 15;
         m_search.analyze(basic_successor<variants::international>{}, s, plies);
 }

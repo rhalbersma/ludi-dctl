@@ -4,7 +4,7 @@
 //          http://www.boost.org/LICENSE_1_0.txt)
 
 #include <ludi/dctl/detail/game/draw.hpp> // is_endgame, max_balance_moves, max_reversible_moves
-#include <ludi/dctl/game.hpp>             // draw_sets, draw_type, draws, objectives, official_draws, record, with_repetitions, without_endgames
+#include <ludi/dctl/game.hpp>             // draw_type, draws, draws_def, endgames, record, repetitions
 #include <ludi/dctl/search.hpp>           // search
 #include <ludi/dctl/state.hpp>            // basic_state
 #include <ludi/dctl/transition.hpp>       // basic_successor
@@ -25,17 +25,17 @@ using namespace ludi::dctl;
 constexpr auto hash_size = 1UZ << 12U; // NOLINT(readability-magic-numbers)
 
 // A game with certain draws, that takes its actions as text.
-template<variant const& V, draws D>
+template<variant const& V, draws_def D>
 class played
 {
-        using transition = basic_successor<V>;
-        using state_type = basic_state<V>;
+        using transition = basic_successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using state_type = basic_state<V>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
 public:
         record<state_type> game;
 
         explicit played(std::string_view fen)
-                : game(pdn::read<V>{}(fen), D)
+                : game(pdn::read<V>{}(fen), D) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         {}
 
         auto make(std::initializer_list<std::string_view> actions)
@@ -67,15 +67,15 @@ public:
         }
 };
 
-using international = played<variants::international, draw_sets::international>;
-using undrawn       = played<variants::international, draw_sets::none>;
-using frisian       = played<variants::frisian, draw_sets::frisian>;
-using italian       = played<variants::italian, draw_sets::italian>;
-using czech         = played<variants::czech, draw_sets::czech>;
-using russian       = played<variants::russian, draw_sets::russian>;
-using spanish       = played<variants::spanish, draw_sets::spanish>;
+using international = played<variants::international, draws::international>;
+using undrawn       = played<variants::international, draws::none>;
+using frisian       = played<variants::frisian, draws::frisian>;
+using italian       = played<variants::italian, draws::italian>;
+using czech         = played<variants::czech, draws::czech>;
+using russian       = played<variants::russian, draws::russian>;
+using spanish       = played<variants::spanish, draws::spanish>;
 
-[[nodiscard]] auto max_moves(draws const& d, auto const& s)
+[[nodiscard]] auto max_moves(draws_def const& d, auto const& s)
         -> int
 {
         auto result = 0;
@@ -110,7 +110,7 @@ BOOST_AUTO_TEST_CASE(TheThirdOccurrenceIsADrawInItalianDraughts)
         BOOST_CHECK(not g.draw());
         g.make({"5-1"});
         BOOST_CHECK(g.draw() == draw_type::repetition);
-        static_assert(official_draws(variants::italian, objectives::standard) == draw_sets::italian);
+        static_assert(variants::italian.draws == draws::italian);
 }
 
 BOOST_AUTO_TEST_CASE(AGameHasTheDrawsThatItWasGiven)
@@ -125,16 +125,16 @@ BOOST_AUTO_TEST_CASE(AGameHasTheDrawsThatItWasGiven)
         BOOST_CHECK(g.draw() == std::nullopt);
         BOOST_CHECK_GT(g.score(3), 0);
 
-        static_assert(official_draws(variants::international, objectives::standard) == draw_sets::international);
-        static_assert(official_draws(variants::frisian, objectives::standard) == draw_sets::frisian);
-        static_assert(official_draws(variants::frisian, objectives::giveaway) == std::nullopt);
-        static_assert(with_repetitions(draw_sets::frisian, 3).max_repetitions == 3);
-        static_assert(without_endgames(draw_sets::frisian) == draw_sets::none);
+        static_assert(variants::international.draws == draws::international);
+        static_assert(variants::frisian.draws == draws::frisian);
+        static_assert(variants::kingscourt.draws == draws::none and variants::breakthrough.draws == draws::none);
+        static_assert((draws::frisian | repetitions{3}).max_repetitions == 3);
+        static_assert(draws::frisian - endgames == draws::none);
 }
 
 BOOST_AUTO_TEST_CASE(TwentyFiveKingMovesEachAreADraw)
 {
-        auto g                = played<variants::international, with_repetitions(draw_sets::international, 0)>("W:WK47,K48,31:BK5,16");
+        auto g                = played<variants::international, (draws::international | repetitions{0})>("W:WK47,K48,31:BK5,16");
         constexpr auto rounds = 12;
         for (auto i = 0; i < rounds; ++i) {
                 g.make({"48-25", "5-10", "25-48", "10-5"});
@@ -158,16 +158,16 @@ BOOST_AUTO_TEST_CASE(AMoveByAPawnLeavesNothingToRepeat)
 BOOST_AUTO_TEST_CASE(TheEndgamesAgainstALoneKingHaveALimit)
 {
         // Three pieces have sixteen moves, and two have five.
-        BOOST_CHECK_EQUAL(max_moves(draw_sets::international, international("W:WK45,K47,31:BK6").game.state()), 32);
-        BOOST_CHECK_EQUAL(max_moves(draw_sets::international, international("W:WK45,K47,31:BK5").game.state()), 10); // on the main diagonal
-        BOOST_CHECK_EQUAL(max_moves(draw_sets::international, international("W:WK5:BK46,K47").game.state()), 10);
-        BOOST_CHECK_EQUAL(max_moves(draw_sets::international, international("W:WK5:BK46").game.state()), 10);
-        BOOST_CHECK_EQUAL(max_moves(draw_sets::international, international("W:W31,32:BK5").game.state()), 0);
-        BOOST_CHECK_EQUAL(max_moves(draw_sets::international, international("W:WK46,K47,K48,K49:BK5").game.state()), 0);
-        BOOST_CHECK_EQUAL(max_moves(without_endgames(draw_sets::international), international("W:WK46,K47:BK5").game.state()), 0);
+        BOOST_CHECK_EQUAL(max_moves(draws::international, international("W:WK45,K47,31:BK6").game.state()), 32);
+        BOOST_CHECK_EQUAL(max_moves(draws::international, international("W:WK45,K47,31:BK5").game.state()), 10); // on the main diagonal
+        BOOST_CHECK_EQUAL(max_moves(draws::international, international("W:WK5:BK46,K47").game.state()), 10);
+        BOOST_CHECK_EQUAL(max_moves(draws::international, international("W:WK5:BK46").game.state()), 10);
+        BOOST_CHECK_EQUAL(max_moves(draws::international, international("W:W31,32:BK5").game.state()), 0);
+        BOOST_CHECK_EQUAL(max_moves(draws::international, international("W:WK46,K47,K48,K49:BK5").game.state()), 0);
+        BOOST_CHECK_EQUAL(max_moves(draws::international - endgames, international("W:WK46,K47:BK5").game.state()), 0);
 
-        BOOST_CHECK_EQUAL(max_moves(draw_sets::frisian, frisian("W:WK46,K47:BK5").game.state()), 14);
-        BOOST_CHECK_EQUAL(max_moves(draw_sets::frisian, frisian("W:WK46,31:BK5").game.state()), 0);
+        BOOST_CHECK_EQUAL(max_moves(draws::frisian, frisian("W:WK46,K47:BK5").game.state()), 14);
+        BOOST_CHECK_EQUAL(max_moves(draws::frisian, frisian("W:WK46,31:BK5").game.state()), 0);
 
         auto g = international("W:WK47,K48:BK5");
         g.make({"48-25", "5-10", "25-48", "10-5", "48-43", "5-10", "43-48", "10-4", "48-25"});
@@ -198,7 +198,7 @@ BOOST_AUTO_TEST_CASE(TheSixteenMovesGoOnWhereverTheLoneKingIs)
 // The main diagonal goes from a1, which is 29, by way of d4, which is 18, to h8, which is 4.
 BOOST_AUTO_TEST_CASE(ThreeCzechKingsHaveLessTimeAgainstOneOnTheMainDiagonal)
 {
-        auto const limit = [](std::string_view fen) -> int { return max_moves(draw_sets::czech, czech(fen).game.state()); };
+        auto const limit = [](std::string_view fen) -> int { return max_moves(draws::czech, czech(fen).game.state()); };
         BOOST_CHECK_EQUAL(limit("W:WK21,K30,K31:BK29"), 10);
         BOOST_CHECK_EQUAL(limit("W:WK21,K30,K31:BK18"), 10);
         BOOST_CHECK_EQUAL(limit("W:WK21,K30,K31:BK4"), 10);
@@ -212,7 +212,7 @@ BOOST_AUTO_TEST_CASE(ThreeCzechKingsHaveLessTimeAgainstOneOnTheMainDiagonal)
         BOOST_CHECK_EQUAL(limit("W:WK21,22:BK1"), 10);
         BOOST_CHECK_EQUAL(limit("W:WK21:BK1"), 10);
         BOOST_CHECK_EQUAL(limit("W:W21,22:BK1"), 0);
-        static_assert(official_draws(variants::czech, objectives::standard) == draw_sets::czech);
+        static_assert(variants::czech.draws == draws::czech);
 }
 
 BOOST_AUTO_TEST_CASE(ALoneCzechKingThatLeavesTheMainDiagonalStartsTheCountAgain)
@@ -238,18 +238,18 @@ BOOST_AUTO_TEST_CASE(ACaptureByALoneCzechKingStartsTheCountAgain)
         g.make({"28-24"});
         BOOST_CHECK_EQUAL(g.game.endgame_moves(1), 1);
         g.make({"4x18x15"});
-        BOOST_CHECK_EQUAL(max_moves(draw_sets::czech, g.game.state()), 10);
+        BOOST_CHECK_EQUAL(max_moves(draws::czech, g.game.state()), 10);
         BOOST_CHECK_EQUAL(g.game.endgame_moves(1), 0);
 }
 
 BOOST_AUTO_TEST_CASE(TheRussianAndBrazilianRulebookIsTheSame)
 {
-        static_assert(official_draws(variants::russian, objectives::standard) == draw_sets::russian);
-        static_assert(official_draws(variants::brazilian, objectives::standard) == draw_sets::russian);
-        static_assert(official_draws(variants::spanish, objectives::standard) == draw_sets::spanish);
+        static_assert(variants::russian.draws == draws::russian);
+        static_assert(variants::brazilian.draws == draws::russian);
+        static_assert(variants::spanish.draws == draws::spanish);
 
         // Unlike in Czech draughts, pawns may be among the three pieces against a king on the main diagonal.
-        auto const limit = [](std::string_view fen) -> int { return max_moves(draw_sets::russian, russian(fen).game.state()); };
+        auto const limit = [](std::string_view fen) -> int { return max_moves(draws::russian, russian(fen).game.state()); };
         BOOST_CHECK_EQUAL(limit("W:WK21,30,31:BK4"), 10);
         BOOST_CHECK_EQUAL(limit("W:WK21,30,31:BK1"), 0);
         BOOST_CHECK_EQUAL(limit("W:WK21,30:BK1"), 10);
@@ -257,7 +257,7 @@ BOOST_AUTO_TEST_CASE(TheRussianAndBrazilianRulebookIsTheSame)
 
 BOOST_AUTO_TEST_CASE(TheMaterialOfARussianEndgameMayNotStayTheSameForever)
 {
-        auto const limit = [](std::string_view fen) -> int { return detail::max_balance_moves(draw_sets::russian, russian(fen).game.state()); };
+        auto const limit = [](std::string_view fen) -> int { return detail::max_balance_moves(draws::russian, russian(fen).game.state()); };
         BOOST_CHECK_EQUAL(limit("W:WK29,30:BK1,2"), 60);
         BOOST_CHECK_EQUAL(limit("W:WK29,30,31:BK1,2"), 60);
         BOOST_CHECK_EQUAL(limit("W:WK29,30,31:BK1,2,3"), 120);
@@ -278,7 +278,7 @@ BOOST_AUTO_TEST_CASE(ThreeSpanishKingsOnTheRiverHaveTwelveMoves)
 {
         auto const limits = [](std::string_view fen) -> std::pair<int, int> {
                 auto const g = spanish(fen);
-                return {max_moves(draw_sets::spanish, g.game.state()), detail::max_reversible_moves(draw_sets::spanish, g.game.state())};
+                return {max_moves(draws::spanish, g.game.state()), detail::max_reversible_moves(draws::spanish, g.game.state())};
         };
         BOOST_CHECK(limits("W:WK1,K2,K3:BK31") == std::pair(24, 0));
         BOOST_CHECK(limits("W:WK2,K3,K4:BK31") == std::pair(0, 40));

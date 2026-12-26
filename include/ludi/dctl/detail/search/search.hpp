@@ -7,7 +7,7 @@
 #define LUDI_DCTL_DETAIL_SEARCH_SEARCH_HPP
 
 #include <ludi/dctl/detail/eval/score.hpp>            // score
-#include <ludi/dctl/detail/game/objective.hpp>        // objective, objectives
+#include <ludi/dctl/detail/game/goals.hpp>            // goals
 #include <ludi/dctl/detail/game/record.hpp>           // record
 #include <ludi/dctl/detail/search/draw.hpp>           // is_draw
 #include <ludi/dctl/detail/search/iteration.hpp>      // depth_range, iteration
@@ -25,6 +25,7 @@
 #include <cassert>                                    // assert
 #include <concepts>                                   // predicate
 #include <cstddef>                                    // size_t
+#include <exception>                                  // exception
 #include <iterator>                                   // distance
 #include <optional>                                   // optional
 #include <type_traits>                                // remove_cvref_t
@@ -33,7 +34,7 @@
 namespace ludi::dctl {
 
 // Searches states by ever greater depths, and remembers what it found out from one search to the next.
-template<class State, objective O = objectives::standard>
+template<class State, goals G = goals::standard>
 class search
 {
         detail::search::cache m_cache;
@@ -45,7 +46,7 @@ public:
                 return deepen(transition, game.state(), depths, stop, on_iteration, [&](auto const& n) -> bool { return detail::search::is_draw(transition, game, n); });
         }
 
-        // Searches a state on its own, where only the objective ends play, however long it takes.
+        // Searches a state on its own, where only the goals end play, however long it takes.
         auto deepen(auto const& transition, State const& s, depth_range depths, std::predicate<std::size_t> auto stop, auto on_iteration)
         {
                 return deepen(transition, s, depths, stop, on_iteration, [](auto const&) -> bool { return false; });
@@ -59,7 +60,7 @@ private:
         auto deepen(auto const& transition, State const& s, depth_range depths, std::predicate<std::size_t> auto stop, auto on_iteration, auto is_draw)
                 -> iteration<typename std::remove_cvref_t<decltype(transition)>::action_type>
         {
-                class stopped
+                class stopped : public std::exception
                 {};
 
                 using action_type = std::remove_cvref_t<decltype(transition)>::action_type;
@@ -71,7 +72,7 @@ private:
                 auto can_stop   = false;
                 auto pvs        = ludi::tree::principal_variation_search(
                         transition,
-                        [](State const& leaf) -> int { return eval::score<O>(leaf); },
+                        [](State const& leaf) -> int { return eval::score<G>(leaf); },
                         [&](auto const& n) -> std::optional<int> {
                                 // An exception is what leaves a recursion as deep as this one, and it leaves the table as it is.
                                 ++visited;
@@ -79,7 +80,7 @@ private:
                                         throw stopped();
                                 }
                                 statistics.collect(static_cast<int>(n.ply()));
-                                if (auto const value = terminal_value<O>(transition, n.state()); value or not is_draw(n)) {
+                                if (auto const value = terminal_value<G>(transition, n.state()); value or not is_draw(n)) {
                                         return value;
                                 }
                                 return ludi::tree::draw_value();

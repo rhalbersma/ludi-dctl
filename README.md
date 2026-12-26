@@ -55,7 +55,7 @@ The library has an engine that a graphical interface can play against: `example/
 
 ## Requirements
 
-These header-only libraries depend on the C++ Standard Library, [Boost](http://boost.org), and five sibling libraries: [xstd-ints](https://github.com/rhalbersma/xstd-ints), [xstd-misc](https://github.com/rhalbersma/xstd-misc), [xstd-bits](https://github.com/rhalbersma/xstd-bits), [ludi-geom](https://github.com/rhalbersma/ludi-geom), which supplies the board geometry, and [ludi-tree](https://github.com/rhalbersma/ludi-tree), which supplies the game tree's algorithms. They require C++23 and CMake 3.28 or later.
+These header-only libraries depend on the C++ Standard Library, [Boost](http://boost.org), and five sibling libraries: [xstd-ints](https://github.com/rhalbersma/xstd-ints), [xstd-misc](https://github.com/rhalbersma/xstd-misc), [xstd-bits](https://github.com/rhalbersma/xstd-bits), [ludi-geom](https://github.com/rhalbersma/ludi-geom), which supplies the board geometry, and [ludi-tree](https://github.com/rhalbersma/ludi-tree), which supplies the game tree's algorithms. They require C++23 and CMake 4.2 or later.
 
 ### Continuously tested toolchains
 

@@ -3,9 +3,9 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef LUDI_DCTL_RULES_KILLER_HPP
-#define LUDI_DCTL_RULES_KILLER_HPP
+#ifndef LUDI_DCTL_GAME_GOALS_HPP
+#define LUDI_DCTL_GAME_GOALS_HPP
 
-#include <ludi/dctl/detail/rules/killer.hpp> // IWYU pragma: export
+#include <ludi/dctl/detail/game/goals.hpp> // IWYU pragma: export
 
-#endif // LUDI_DCTL_RULES_KILLER_HPP
+#endif // LUDI_DCTL_GAME_GOALS_HPP

@@ -7,7 +7,7 @@
 #define LUDI_DCTL_DETAIL_GAME_DRAW_HPP
 
 #include <ludi/dctl/detail/board/mask.hpp>  // basic_mask
-#include <ludi/dctl/detail/game/draws.hpp>  // draws, endgame, main_diagonal
+#include <ludi/dctl/detail/game/draws.hpp>  // draws_def, endgame, main_diagonal
 #include <ludi/dctl/detail/state/color.hpp> // black_c, white_c
 #include <ludi/dctl/detail/state/piece.hpp> // king_c
 #include <algorithm>                        // all_of, any_of, find_if, max
@@ -49,7 +49,7 @@ inline constexpr auto repetition_moves_step = 2;
 }
 
 // How many reversible moves in a row may lead to a state, or 0 where there is no limit.
-[[nodiscard]] constexpr auto max_reversible_moves(draws const& d, auto const& s) noexcept
+[[nodiscard]] constexpr auto max_reversible_moves(draws_def const& d, auto const& s) noexcept
         -> int
 {
         if (d.max_side_pieces != 0 and std::max(s.num_pieces(black_c), s.num_pieces(white_c)) > static_cast<decltype(s.num_pieces(black_c))>(d.max_side_pieces)) {
@@ -60,7 +60,7 @@ inline constexpr auto repetition_moves_step = 2;
 }
 
 // How many moves in a row may lead to a state without a change of the material, or 0 where there is no limit.
-[[nodiscard]] constexpr auto max_balance_moves(draws const& d, auto const& s) noexcept
+[[nodiscard]] constexpr auto max_balance_moves(draws_def const& d, auto const& s) noexcept
         -> int
 {
         if (d.balances.front().num_pieces == 0 or s.num_pieces(black_c, king_c) == 0 or s.num_pieces(white_c, king_c) == 0) {
@@ -80,7 +80,7 @@ inline constexpr auto repetition_moves_step = 2;
 }
 
 // Whether both sides have one king left, and neither can capture the other's now or is sure to after the next action.
-[[nodiscard]] constexpr auto is_lone_kings_draw(draws const& d, auto const& transition, auto const& s)
+[[nodiscard]] constexpr auto is_lone_kings_draw(draws_def const& d, auto const& transition, auto const& s)
         -> bool
 {
         if (not d.is_lone_kings_draw or s.num_pieces(black_c) != 1 or s.num_pieces(white_c) != 1 or s.num_pieces(black_c, king_c) != 1 or s.num_pieces(white_c, king_c) != 1) {

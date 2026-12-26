@@ -45,9 +45,9 @@ struct balance
 
 inline constexpr auto max_endgames = 3UZ;
 
-// When a game ends undecided. That is a choice of its own, next to the board, the rules and the objective: a tournament may
+// When a game ends undecided. That is a choice of its own, next to the rules, the board, the setup and the goals: a tournament may
 // have other draws than the rulebook. Left at 0, a number is no limit.
-struct draws
+struct draws_def
 {
         int max_repetitions      = 0;     // how often the same state may occur, the last time ending the game
         int max_reversible_moves = 0;     // of both sides together, by kings and without a capture
@@ -59,15 +59,16 @@ struct draws
         // By the number of pieces, the fewest first.
         std::array<balance, 2> balances = {}; // NOLINT(readability-redundant-member-init)
 
-        [[nodiscard]] friend auto operator==(draws const&, draws const&) -> bool = default;
+        [[nodiscard]] friend auto operator==(draws_def const&, draws_def const&) -> bool = default;
 };
 
-namespace draw_sets {
+// Those of the rulebooks, and none at all.
+namespace draws {
 
-inline constexpr auto none = draws();
+inline constexpr auto none = draws_def{};
 
 // Annex 1 of https://www.fmjd.org/downloads/FMJD_Annexes_2024_8-sig.pdf
-inline constexpr auto international = draws{
+inline constexpr auto international = draws_def{
         .max_repetitions      = 3,  // 6.1
         .max_reversible_moves = 50, // 6.2
         .endgames             = {
@@ -79,25 +80,25 @@ inline constexpr auto international = draws{
 
 // It says nothing of repetition.
 // https://www.frisiandraughts.com/spagina/104/7/rules-of-the-game.html
-inline constexpr auto frisian = draws{
+inline constexpr auto frisian = draws_def{
         .is_lone_kings_draw = true,
         .endgames           = {endgame{.num_pieces = 2, .min_kings = 2, .max_moves = 14}},
 };
 
 // http://www.usacheckers.com/rulesofcheckers.php
 // Each side counts its own previous 40 moves, so both have to have made them.
-inline constexpr auto checkers = draws{.max_repetitions = 3, .max_reversible_moves = 80}; // 1.32.1, 1.32.2
+inline constexpr auto checkers = draws_def{.max_repetitions = 3, .max_reversible_moves = 80}; // 1.32.1, 1.32.2
 
 // The edition of January 2025; that of 2008 asked for a fourth repetition. The 40 moves of each side also ask for a king on
 // each side, which there is when both have moved nothing but kings.
 // https://www.federdama.org/cms/index.php/federazione-1/statuti-e-regolamenti/regolamento-tecnico
-inline constexpr auto italian = draws{.max_repetitions = 3, .max_reversible_moves = 80}; // 1.1.9.3, 1.1.10.4
+inline constexpr auto italian = draws_def{.max_repetitions = 3, .max_reversible_moves = 80}; // 1.1.9.3, 1.1.10.4
 
 // Article 6, paragraph by paragraph. The second does not say whose 15 moves it counts. We take them to be of each side, as in
 // the other two: else those would never be reached. The third gives three kings 15 moves each against a lone king off the main
 // diagonal, which come to an end no sooner than those of the second.
 // http://www.damweb.cz/pravidla/cdfull.html
-inline constexpr auto czech = draws{
+inline constexpr auto czech = draws_def{
         .max_repetitions      = 3,  // 6.1
         .max_reversible_moves = 30, // 6.2, 6.3
         .endgames             = {
@@ -108,7 +109,7 @@ inline constexpr auto czech = draws{
 
 // The 15 moves of three kings against one, 8.3, come to an end no sooner than those of 8.4.
 // https://www.fmjd.org/downloads/64cb/Official_Rules_of_the_game_in_64_classic_draughts.pdf
-inline constexpr auto russian = draws{
+inline constexpr auto russian = draws_def{
         .max_repetitions      = 3,  // 8.2
         .max_reversible_moves = 30, // 8.3, 8.4
         .endgames             = {
@@ -127,7 +128,7 @@ inline constexpr auto brazilian = russian;
 // The edition of April 2026, for Portuguese draughts, which it says are also Spanish. Three kings of which one holds the main
 // diagonal, the "river", have 12 moves to capture the lone king, and the limit of 20 moves does not hold meanwhile.
 // https://www.fmjd.org/sections/pt/Portuguese%20-%20Spanish%20Draughts_Rules_2026_EN%20.pdf
-inline constexpr auto spanish = draws{
+inline constexpr auto spanish = draws_def{
         .max_repetitions      = 3,                                                                                                                       // 5.3, 9.7
         .max_reversible_moves = 40,                                                                                                                      // 3.8(b)
         .max_side_pieces      = 4,                                                                                                                       // 3.8(b)
@@ -135,25 +136,35 @@ inline constexpr auto spanish = draws{
 };
 
 // http://americanpoolcheckers.us/americanpoolcheckers/index.php/history/apca-tournament-rules-of-play
-inline constexpr auto pool = draws{.max_repetitions = 3, .max_reversible_moves = 30}; // 26
+inline constexpr auto pool = draws_def{.max_repetitions = 3, .max_reversible_moves = 30}; // 26
 
-} // namespace draw_sets
+} // namespace draws
 
-// The parent draws, with a game ending where a state occurs so many times.
-[[nodiscard]] constexpr auto with_repetitions(draws parent, int max_repetitions) noexcept
-        -> draws
+// How often a state may occur, for draws | repetitions{3}. With 0 there is no limit.
+struct repetitions
 {
-        parent.max_repetitions = max_repetitions;
-        return parent;
+        int max_repetitions = 0;
+};
+
+[[nodiscard]] constexpr auto operator|(draws_def d, repetitions r) noexcept
+        -> draws_def
+{
+        d.max_repetitions = r.max_repetitions;
+        return d;
 }
 
-// The parent draws, without any against a lone king. It is no disadvantage where a side wants to lose its pieces.
-[[nodiscard]] constexpr auto without_endgames(draws parent) noexcept
-        -> draws
+struct endgames_t
+{};
+
+// The draws against a lone king, for draws - endgames. They are no disadvantage where a side wants to lose its pieces.
+inline constexpr auto endgames = endgames_t{};
+
+[[nodiscard]] constexpr auto operator-(draws_def d, endgames_t /* tag */) noexcept
+        -> draws_def
 {
-        parent.is_lone_kings_draw = false;
-        parent.endgames           = {};
-        return parent;
+        d.is_lone_kings_draw = false;
+        d.endgames           = {};
+        return d;
 }
 
 } // namespace ludi::dctl

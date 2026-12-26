@@ -7,7 +7,7 @@
 #define LUDI_DCTL_DETAIL_GAME_RECORD_HPP
 
 #include <ludi/dctl/detail/game/draw.hpp>  // is_endgame, is_lone_kings_draw, is_reversible, is_same_balance, max_balance_moves, max_reversible_moves, min_repetition_moves, repetition_moves_step
-#include <ludi/dctl/detail/game/draws.hpp> // draws, max_endgames
+#include <ludi/dctl/detail/game/draws.hpp> // draws_def, max_endgames
 #include <array>                           // array
 #include <algorithm>                       // max
 #include <cassert>                         // assert
@@ -30,7 +30,7 @@ enum class draw_type : std::uint8_t
 };
 
 // The states of a game so far, which tell of the draws that its present state alone does not. Who wins is up to the
-// objective, which comes first where a state ends the game both ways.
+// goals, which come first where a state ends the game both ways.
 template<class State>
 class record
 {
@@ -43,17 +43,17 @@ class record
                 std::array<int, max_endgames> endgame_moves = {}; // up to this state, in each kind of endgame // NOLINT(readability-redundant-member-init)
         };
 
-        dctl::draws m_draws;
+        draws_def m_draws;
         std::vector<entry> m_entries;
 
 public:
-        [[nodiscard]] record(State const& s, dctl::draws const& d)
+        [[nodiscard]] record(State const& s, draws_def const& d)
                 : m_draws(d)
                 , m_entries(1, {.state = s})
         {}
 
         [[nodiscard]] auto draws() const noexcept
-                -> dctl::draws const&
+                -> draws_def const&
         {
                 return m_draws;
         }

@@ -5,7 +5,7 @@
 
 #include <ludi/dctl/board.hpp>               // basic_board, boards
 #include <ludi/dctl/detail/search/table.hpp> // state_hash
-#include <ludi/dctl/state/basic_state.hpp>   // basic_state, nullmove
+#include <ludi/dctl/state/basic_state.hpp>   // basic_state, initial_state, nullmove
 #include <ludi/dctl/state/hash.hpp>          // IWYU pragma: keep; tag_invoke
 #include <ludi/dctl/state/position.hpp>      // position
 #include <ludi/dctl/transition.hpp>          // basic_successor
@@ -97,7 +97,7 @@ BOOST_AUTO_TEST_CASE(CountedKingMovesCount)
 BOOST_AUTO_TEST_CASE(DistinctStatesHaveDistinctHashes)
 {
         constexpr auto plies = 5;
-        check_distinct(basic_state<variants::international>::initial(), plies);
+        check_distinct(initial_state<variants::international>(), plies);
         check_distinct(pdn::read<variants::frisian>{}("W:B7,K43:W28,K46"), 3);
 }
 
@@ -131,10 +131,10 @@ BOOST_AUTO_TEST_CASE(AnyHashAlgorithmAppendsAState)
                 boost::hash2::hash_append(h, {}, s);
                 return h.result();
         };
-        auto const s = basic_state<variants::international>::initial();
+        auto const s = initial_state<variants::international>();
         auto t       = s;
         t.make(nullmove);
-        BOOST_CHECK_EQUAL(digest(s), digest(basic_state<variants::international>::initial()));
+        BOOST_CHECK_EQUAL(digest(s), digest(initial_state<variants::international>()));
         BOOST_CHECK(digest(s) != digest(t));
 }
 
@@ -142,7 +142,7 @@ BOOST_AUTO_TEST_CASE(AStateHashesAtCompileTime)
 {
         auto const digest = [] -> std::uint64_t {
                 auto h = boost::hash2::xxhash_64();
-                boost::hash2::hash_append(h, {}, basic_state<variants::frisian>::initial());
+                boost::hash2::hash_append(h, {}, initial_state<variants::frisian>());
                 return h.result();
         };
         constexpr auto at_compile_time = digest();
@@ -173,7 +173,7 @@ BOOST_AUTO_TEST_CASE(SpreadsStatesOverATable)
         using transition          = basic_successor<variants::international>;
         constexpr auto num_sets   = 1024UZ;
         constexpr auto num_states = num_sets * 16;
-        auto states               = std::vector{state_type::initial()};
+        auto states               = std::vector{initial_state<variants::international>()};
         for (auto i = 0UZ; states.size() < num_states; ++i) {
                 auto const s = states[i];
                 for (auto const& a : transition::actions(s)) {

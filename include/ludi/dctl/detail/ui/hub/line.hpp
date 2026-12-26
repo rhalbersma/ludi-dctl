@@ -20,7 +20,6 @@ namespace ludi::dctl::hub {
 // https://github.com/rhalbersma/hub/blob/master/protocol.txt
 class line
 {
-        std::string_view m_command;
         std::vector<std::pair<std::string_view, std::string_view>> m_arguments;
 
         static constexpr auto space = std::string_view(" \t\r\n");
@@ -52,10 +51,12 @@ class line
         }
 
 public:
+        std::string_view command;
+
         [[nodiscard]] constexpr explicit line(std::string_view text)
         {
                 skip_space(text);
-                m_command = take_until(text, space);
+                command = take_until(text, space);
                 for (skip_space(text); not text.empty(); skip_space(text)) {
                         auto const name = take_until(text, " \t\r\n=");
                         auto value      = std::string_view();
@@ -65,12 +66,6 @@ public:
                         }
                         m_arguments.emplace_back(name, value);
                 }
-        }
-
-        [[nodiscard]] constexpr auto command() const noexcept
-                -> std::string_view
-        {
-                return m_command;
         }
 
         // The value of the first argument of a name.

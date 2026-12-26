@@ -6,7 +6,7 @@
 #ifndef CORE_BOARD_SEQUENCE_HPP
 #define CORE_BOARD_SEQUENCE_HPP
 
-#include <ludi/dctl/board.hpp>  // basic_board, board, boards
+#include <ludi/dctl/board.hpp>  // basic_board, board, boards, padding
 #include <ludi/geom/region.hpp> // rect
 #include <tuple>                // tuple
 
@@ -22,7 +22,7 @@ using BoardSequence = std::tuple<
         basic_board<board{.region = ludi::geom::rect(10, 9)}>,
         basic_board<board{.region = ludi::geom::rect(11, 9)}>,
         basic_board<boards::international>,
-        basic_board<boards::frisian>,
+        basic_board<boards::frisian, padding(boards::frisian, 2)>,
         basic_board<boards::ktar(10, 11)>,
         basic_board<boards::ktar(10, 12)>,
         basic_board<board{.region = ludi::geom::rect(12, 10)}>,

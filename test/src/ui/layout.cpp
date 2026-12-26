@@ -5,9 +5,9 @@
 
 #include <board/sequence.hpp>
 #include <ludi/dctl/action.hpp>
-#include <ludi/dctl/board.hpp> // basic_board
+#include <ludi/dctl/board.hpp> // basic_mask
 #include <ludi/dctl/rules.hpp>
-#include <ludi/dctl/state.hpp>
+#include <ludi/dctl/state.hpp>            // initial_state, variant_board
 #include <ludi/dctl/state/color.hpp>      // color
 #include <ludi/dctl/state/piece.hpp>      // piece
 #include <ludi/dctl/util/type_traits.hpp> // board_t, set_t
@@ -29,7 +29,7 @@ struct variant_c
 };
 
 template<class Board>
-inline constexpr auto international_on = variant{.rules = rule_sets::international, .board = Board::spec};
+inline constexpr auto international_on = variant{.rules = rules::international, .board = Board::spec};
 
 using VSequence = std::tuple<
         variant_c<variants::checkers>,
@@ -44,7 +44,7 @@ using VSequence = std::tuple<
 
 BOOST_AUTO_TEST_CASE_TEMPLATE(initial, T, BoardSequence)
 {
-        auto const s = basic_state<international_on<T>>::initial();
+        auto const s = initial_state<international_on<T>>();
         std::print("{}", s);
         std::print("W = {}, H = {}, P = {}, squares = {}\n\n", T::width, T::height, T::parity(), T::squares());
 }
@@ -52,10 +52,10 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(initial, T, BoardSequence)
 BOOST_AUTO_TEST_CASE_TEMPLATE(ActionSize, V, VSequence)
 {
         using T = basic_rules<V::value.rules>;
-        using A = basic_action<T, basic_board<V::value.board>>;
+        using A = basic_action<T, variant_board<V::value>>;
         std::println("sizeof(Action) = {}", sizeof(A));
         if constexpr (not T::tracks_num_captured_kings and not T::tracks_piece_order) {
-                using mask = basic_mask<basic_board<V::value.board>>;
+                using mask = basic_mask<variant_board<V::value>>;
                 // Both precedence members absent: their two empty types take no room beside the members held.
                 auto const held = sizeof(set_t<mask>) + (2 * sizeof(square_t<mask>)) + (2 * sizeof(piece));
                 BOOST_CHECK_EQUAL(sizeof(A), (held + alignof(A) - 1) / alignof(A) * alignof(A));
