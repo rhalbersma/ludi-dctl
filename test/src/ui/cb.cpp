@@ -219,6 +219,10 @@ BOOST_AUTO_TEST_CASE(KnowsItsCommands)
         BOOST_CHECK_EQUAL(ask(e, "get hashsize"), "8");
         BOOST_CHECK_EQUAL(ask(e, "set hashsize 0"), "hashsize set to 1");
         BOOST_CHECK_EQUAL(ask(e, "set hashsize x"), "?");
+        BOOST_CHECK_EQUAL(ask(e, "get ponder"), "1");
+        BOOST_CHECK_EQUAL(ask(e, "set ponder 0"), "ponder set to 0");
+        BOOST_CHECK_EQUAL(ask(e, "get ponder"), "0");
+        BOOST_CHECK_EQUAL(ask(e, "set ponder x"), "?");
         BOOST_CHECK_EQUAL(ask(e, "set gamehist B:WK32:BK1"), "gamehist set");
         BOOST_CHECK_EQUAL(ask(e, "set gamehist B:WK32:BK1 1-5 32-28"), "gamehist set");
         BOOST_CHECK_EQUAL(ask(e, "set gamehist B:WK32:BK1 1-9"), "?");
@@ -343,6 +347,43 @@ BOOST_AUTO_TEST_CASE(StopsAtOnceWhenToldToPlay)
         static_cast<void>(ask(e, "set hashsize 1"));
         BOOST_CHECK(e.get_move(p.squares, p.to_move, 1'000, status, play_now, 0, 0, m) == cb::result::unknown);
         BOOST_CHECK_EQUAL(m.oldpiece, cb::white | cb::man);
+}
+
+// How often an engine asks whether to stop pondering, up to a number, after its answer to a position.
+template<cb::game G>
+[[nodiscard]] auto num_asked(std::string_view fen, std::string_view command)
+        -> int
+{
+        constexpr auto max_asked = 10;
+
+        auto e = cb::engine<G>();
+        static_cast<void>(ask(e, "set hashsize 1"));
+        BOOST_CHECK_EQUAL(ask(e, command), std::string(command).insert(command.rfind(' '), " set to").substr(4));
+        auto n          = 0;
+        auto const stop = [&] -> bool { return ++n == max_asked; };
+        e.ponder(stop);
+        BOOST_CHECK_EQUAL(n, 0); // before any search
+
+        auto p        = cb::read_fen<G>(fen).value_or(cb::position());
+        auto status   = std::array<char, cb::reply_size>();
+        auto play_now = 0;
+        auto m        = cb::move();
+        static_cast<void>(e.get_move(p.squares, p.to_move, 0.01, status, play_now, 0, 0, m)); // NOLINT(readability-magic-numbers): seconds
+        e.ponder(stop);
+        auto const result = n;
+        e.ponder(stop);
+        BOOST_CHECK_EQUAL(n, result); // only once
+        return result;
+}
+
+BOOST_AUTO_TEST_CASE(PondersWhatIsNotCertain)
+{
+        using cb::games::checkers;
+
+        constexpr auto start = std::string_view("B:W21,22,23,24,25,26,27,28,29,30,31,32:B1,2,3,4,5,6,7,8,9,10,11,12");
+        BOOST_CHECK_EQUAL(num_asked<checkers>(start, "set ponder 1"), 10);
+        BOOST_CHECK_EQUAL(num_asked<checkers>(start, "set ponder 0"), 0);
+        BOOST_CHECK_EQUAL(num_asked<checkers>("W:W18:B14", "set ponder 1"), 0); // a win
 }
 
 BOOST_AUTO_TEST_CASE(LeavesWhatIsNoPositionAsItIs)

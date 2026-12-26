@@ -27,6 +27,7 @@
 #include <atomic>                                          // atomic_ref, memory_order_relaxed
 #include <array>                                           // array
 #include <chrono>                                          // duration, milliseconds, steady_clock
+#include <concepts>                                        // predicate
 #include <cstddef>                                         // size_t
 #include <cstdint>                                         // uint64_t
 #include <format>                                          // format
@@ -89,6 +90,7 @@ class engine
         struct settings
         {
                 std::uint64_t hash = default_hash;
+                bool can_ponder    = true;
                 std::optional<record<state_type>> game;
         };
 
@@ -97,6 +99,7 @@ class engine
         std::mutex m_search_mutex;                     // of what follows
         search<state_type, G::variant.goals> m_search; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         std::uint64_t m_hash = 0;                      // the size that the search has, or none yet
+        std::optional<record<state_type>> m_next;      // the game after its own action, to ponder
 
         [[nodiscard]] static auto number(auto sq)
                 -> int
@@ -149,6 +152,13 @@ class engine
                                 }
                         }
                 }
+        }
+
+        [[nodiscard]] auto can_ponder()
+                -> bool
+        {
+                auto const lock = std::scoped_lock(m_mutex);
+                return m_settings.can_ponder;
         }
 
         // Has the search take over the settings, and returns the game that leads to a state, as far as it is known.
@@ -233,6 +243,10 @@ class engine
                         auto const lock = std::scoped_lock(m_mutex);
                         return std::format("{}", m_settings.hash);
                 }
+                if (name == "ponder") {
+                        auto const lock = std::scoped_lock(m_mutex);
+                        return m_settings.can_ponder ? "1" : "0";
+                }
                 return std::nullopt;
         }
 
@@ -247,6 +261,11 @@ class engine
                         auto const lock = std::scoped_lock(m_mutex);
                         m_settings.hash = std::clamp(*n, min_hash, max_hash);
                         return std::format("hashsize set to {}", m_settings.hash);
+                }
+                if (name == "ponder" and (value == "0" or value == "1")) {
+                        auto const lock       = std::scoped_lock(m_mutex);
+                        m_settings.can_ponder = value == "1";
+                        return std::format("ponder set to {}", value);
                 }
                 if (name == "gamehist") {
                         auto game       = read_game(value);
@@ -266,6 +285,7 @@ public:
                 auto const lock  = std::scoped_lock(m_search_mutex);
                 auto const start = clock::now();
                 m                = {};
+                m_next.reset();
 
                 auto const s = to_state<G>({.squares = squares, .to_move = to_move});
                 if (not s) {
@@ -302,8 +322,26 @@ public:
                         }
                 }
                 game.make(transition(), best);
-                squares = to_position<G>(game.state()).squares;
-                return end ? (lost < 0 ? result::loss : result::win) : outcome(found.value, game);
+                squares      = to_position<G>(game.state()).squares;
+                auto const r = end ? (lost < 0 ? result::loss : result::win) : outcome(found.value, game);
+                if (r == result::unknown) {
+                        m_next = std::move(game);
+                }
+                return r;
+        }
+
+        // Searches what get_move has left, in the time of the other side and whatever it may play, until stop says so. CheckerBoard
+        // knows nothing of this, so another thread than the one of get_move has to call it. What it finds stays in the hash table,
+        // for the search that follows. There is nothing to do once the result is certain, or when a command has said not to.
+        void ponder(std::predicate auto stop)
+        {
+                auto const lock = std::scoped_lock(m_search_mutex);
+                // One that is told to stop before it could start leaves the game to the next.
+                if (not m_next or not can_ponder() or stop()) {
+                        return;
+                }
+                auto const game = std::exchange(m_next, std::nullopt).value(); // NOLINT(bugprone-unchecked-optional-access): it was asked before
+                static_cast<void>(m_search.deepen(transition(), game, {.first = 1, .last = hub::limits::max_depth}, [&](std::size_t) -> bool { return stop(); }, [](auto const& i) -> bool { return not ludi::tree::is_mate(i.value); }));
         }
 
         // Obeys a command, and says whether it knew it.

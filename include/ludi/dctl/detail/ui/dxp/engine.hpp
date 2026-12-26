@@ -82,6 +82,7 @@ class engine
         Connection* m_connection;
         std::string m_name;
         std::function<void(std::string_view)> m_log;
+        bool m_can_ponder;
         search<state_type, V.goals> m_search; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         std::optional<message> m_pending; // one that came during a search, and ended it
@@ -208,6 +209,24 @@ class engine
                 return found.actions.empty() ? actions[0] : found.actions[0];
         }
 
+        // Searches in the time of the other side, whatever it may play, until there is a message. What it finds stays in the hash
+        // table, for the search that follows.
+        void ponder()
+        {
+                auto const stop = [&](std::size_t) -> bool {
+                        poll();
+                        return m_pending.has_value() or m_connection->is_closed();
+                };
+                static_cast<void>(m_search.deepen(transition(), m_game, {.first = 1, .last = hub::limits::max_depth}, stop, [](auto const& i) -> bool { return not ludi::tree::is_mate(i.value); }));
+        }
+
+        // Whether the game is over, but for the one to move to say so.
+        [[nodiscard]] auto is_over() const
+                -> bool
+        {
+                return m_verdict or (m_max_plies != 0 and static_cast<int>(m_actions.size()) >= m_max_plies);
+        }
+
         // Has a message ready that came in the meantime, unless it is a chat, which is heard at once.
         void poll()
         {
@@ -326,7 +345,7 @@ class engine
         [[nodiscard]] auto take_turn(bool is_last)
                 -> std::optional<bool>
         {
-                if (m_verdict or (m_max_plies != 0 and static_cast<int>(m_actions.size()) >= m_max_plies)) {
+                if (is_over()) {
                         return end(m_verdict.value_or(reason_code::unknown), is_last);
                 }
                 if (auto const a = choose(); a) {
@@ -367,6 +386,9 @@ class engine
                 -> bool
         {
                 while (true) {
+                        if (m_can_ponder and not is_own_turn() and not m_pending and not is_over()) {
+                                ponder();
+                        }
                         auto over = std::optional<bool>();
                         if (is_own_turn() and not m_pending) {
                                 over = take_turn(is_last);
@@ -421,11 +443,12 @@ class engine
         }
 
 public:
-        // The hash table has a size in MiB. The log gets what the other side has to say, and what goes wrong.
-        [[nodiscard]] engine(Connection* c, std::string_view name, std::uint64_t mebibytes, std::function<void(std::string_view)> log)
+        // In the time of the other side it searches the position before it, unless it cannot ponder. The hash table has a size in MiB. The log gets what the other side has to say, and what goes wrong.
+        [[nodiscard]] engine(Connection* c, std::string_view name, std::uint64_t mebibytes, std::function<void(std::string_view)> log, bool can_ponder = true)
                 : m_connection(c)
                 , m_name(name)
                 , m_log(std::move(log))
+                , m_can_ponder(can_ponder)
                 , m_start(initial_state<V>()) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 , m_game(m_start, V.draws)
         {

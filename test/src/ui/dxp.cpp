@@ -34,6 +34,10 @@ class script
         std::deque<std::string> m_lines;
 
 public:
+        static constexpr auto max_polls = 10;
+
+        bool is_open  = false;
+        int num_polls = 0;
         std::vector<std::string> sent;
 
         script(std::initializer_list<std::string> lines)
@@ -51,10 +55,19 @@ public:
                 return text;
         }
 
-        [[nodiscard]] static auto poll()
+        // While open, it has an answer only once it was asked so many times.
+        [[nodiscard]] auto poll()
                 -> std::optional<std::string>
         {
-                return std::nullopt;
+                ++num_polls;
+                return is_open and num_polls >= max_polls ? receive() : std::nullopt;
+        }
+
+        // There will be nothing but what it has, which it need not say.
+        [[nodiscard]] auto is_closed() const
+                -> bool
+        {
+                return not is_open;
         }
 
         void send(std::string_view text)
@@ -98,6 +111,13 @@ public:
         {
                 auto const lock = std::scoped_lock(m_mutex);
                 return pop();
+        }
+
+        [[nodiscard]] auto is_closed()
+                -> bool
+        {
+                auto const lock = std::scoped_lock(m_mutex);
+                return m_is_closed and m_lines.empty();
         }
 
         void push(std::string_view text)
@@ -301,6 +321,17 @@ BOOST_AUTO_TEST_CASE(AFollowerGoesBack)
         // Where black starts, its first move is number 1, and that of white after it number 2.
         auto const black = international({request(dxp::color::white, dxp::color::black, {{46, 'w'}, {5, 'z'}}), "M0000051000", "B001Z", "M0000051000"});
         BOOST_CHECK(black.connection.sent == (std::vector<std::string>{accepted, "M0000464100", "K0", "M0000464100"}));
+}
+
+BOOST_AUTO_TEST_CASE(AnEnginePondersUntilThereIsAMessage)
+{
+        for (auto const can_ponder : {true, false}) {
+                auto connection    = script({dxp::write_message(dxp::gamereq{.initiator_name = "Test", .follower_color = dxp::color::black, .thinking_time = std::chrono::minutes(0)}), "E01"});
+                connection.is_open = true;
+                auto e             = dxp::engine<variants::international, script>(&connection, "Ludi", hash_size, ignore, can_ponder);
+                BOOST_CHECK(e.follow() == dxp::tally{.unfinished = 1});
+                BOOST_CHECK_EQUAL(connection.num_polls, can_ponder ? script::max_polls : 0);
+        }
 }
 
 BOOST_AUTO_TEST_CASE(AnInitiatorAsksForItsGames)

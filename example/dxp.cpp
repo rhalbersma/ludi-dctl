@@ -180,6 +180,12 @@ public:
                 return m_inbox.poll();
         }
 
+        [[nodiscard]] auto is_closed()
+                -> bool
+        {
+                return m_inbox.is_closed();
+        }
+
         void send(std::string_view text)
         {
                 m_outbox.push(std::string(text));
@@ -244,6 +250,7 @@ struct options
         int minutes                       = 1;
         int moves                         = dxp::default_num_actions;
         bool is_white                     = true;
+        bool can_ponder                   = true;
         std::vector<std::string> openings = {}; // NOLINT(readability-redundant-member-init)
 };
 
@@ -278,6 +285,8 @@ void set(options& o, std::string_view name, std::string_view value)
                 o.moves = number<int>(value);
         } else if (name == "color" and (value == "white" or value == "black")) {
                 o.is_white = value == "white";
+        } else if (name == "ponder" and (value == "true" or value == "false")) {
+                o.can_ponder = value == "true";
         } else if (name == "opening") {
                 o.openings.emplace_back(value);
         } else {
@@ -289,7 +298,7 @@ void set(options& o, std::string_view name, std::string_view value)
         -> options
 {
         if (args.size() < 2 or (std::string_view(args[1]) != "follow" and std::string_view(args[1]) != "initiate")) {
-                throw std::invalid_argument("usage: dxp follow|initiate [variant=normal] [host=127.0.0.1] [port=27531] [serial=DEVICE] [hash=64] [games=2] [minutes=1] [moves=75] [color=white] [opening=FEN]...");
+                throw std::invalid_argument("usage: dxp follow|initiate [variant=normal] [host=127.0.0.1] [port=27531] [serial=DEVICE] [hash=64] [games=2] [minutes=1] [moves=75] [color=white] [ponder=true] [opening=FEN]...");
         }
         auto o = options{.is_initiator = std::string_view(args[1]) == "initiate"};
         for (auto const* const arg : args.subspan(2)) {
@@ -320,7 +329,7 @@ void play(layer1::connection& c, options const& o)
         for (auto const& fen : o.openings) {
                 games.openings.push_back(ludi::dctl::pdn::read<Game::variant>()(fen)); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         }
-        auto e         = dxp::engine<Game::variant, layer1::connection>(&c, "Ludi", o.hash, report); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        auto e         = dxp::engine<Game::variant, layer1::connection>(&c, "Ludi", o.hash, report, o.can_ponder); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         auto const sum = o.is_initiator ? e.initiate(games) : e.follow();
         report(std::format("{} won, {} drawn, {} lost, {} unfinished", sum.wins, sum.draws, sum.losses, sum.unfinished));
 }

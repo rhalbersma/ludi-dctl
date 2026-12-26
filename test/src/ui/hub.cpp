@@ -228,12 +228,12 @@ BOOST_AUTO_TEST_CASE(AnEngineIntroducesItself)
 {
         auto const sent = run({{"hub", "set-param name=variant value=frisian", "set-param name=hash value=1", "init", "ping", "quit", "ping"}, {}});
         BOOST_CHECK_EQUAL(count(sent, "id"), 1);
-        BOOST_CHECK_EQUAL(count(sent, "param"), 2);
+        BOOST_CHECK_EQUAL(count(sent, "param"), 3);
         BOOST_CHECK_EQUAL(count(sent, "pong"), 1);
         BOOST_CHECK_EQUAL(count(sent, "error"), 0);
-        BOOST_REQUIRE_EQUAL(sent.size(), 6U);
-        BOOST_CHECK_EQUAL(sent[3], "wait");
-        BOOST_CHECK_EQUAL(sent[4], "ready");
+        BOOST_REQUIRE_EQUAL(sent.size(), 7U);
+        BOOST_CHECK_EQUAL(sent[4], "wait");
+        BOOST_CHECK_EQUAL(sent[5], "ready");
 }
 
 BOOST_AUTO_TEST_CASE(EveryVariantPlays)
@@ -282,10 +282,25 @@ BOOST_AUTO_TEST_CASE(ASearchHearsWhatIsSaid)
 // The engine's own time begins with the hit: until then, a level without any time does not stop it.
 BOOST_AUTO_TEST_CASE(ThePonderHitStartsTheClock)
 {
-        auto const sent = run({{"init", initial, "level move-time=0", "go ponder"}, {"ping", "ponder-hit"}, 5});
+        auto const sent = run({{"set-param name=ponder value=false", "init", initial, "level move-time=0", "go ponder"}, {"ping", "ponder-hit"}, 5});
         BOOST_CHECK_EQUAL(count(sent, "pong"), 1);
         BOOST_CHECK_EQUAL(count(sent, "done"), 1);
         BOOST_CHECK_GT(count(sent, "info"), 1);
+}
+
+// After its answer the engine goes on by itself, and still hears a ping, until there is something else to do.
+BOOST_AUTO_TEST_CASE(AnEnginePondersInTheTimeOfTheOtherSide)
+{
+        auto const pongs = [](std::string const& value, std::string const& level, std::string const& go) -> std::ptrdiff_t {
+                auto const sent = run({{"set-param name=hash value=1", "set-param name=ponder value=" + value, "init", initial, level, go}, {"ping", "hub"}, 5});
+                BOOST_CHECK_EQUAL(count(sent, "done"), 1);
+                BOOST_CHECK_EQUAL(count(sent, "id"), count(sent, "pong")); // the line that ended it was obeyed
+                return count(sent, "pong");
+        };
+        BOOST_CHECK_EQUAL(pongs("true", "level move-time=0", "go think"), 1);
+        BOOST_CHECK_EQUAL(pongs("false", "level move-time=0", "go think"), 0);
+        BOOST_CHECK_EQUAL(pongs("true", "level depth=1", "go think"), 0);
+        BOOST_CHECK_EQUAL(pongs("true", "level move-time=0", "go analyze"), 0);
 }
 
 BOOST_AUTO_TEST_CASE(QuittingEndsASearch)
@@ -300,7 +315,7 @@ BOOST_AUTO_TEST_CASE(NodesAndTimeEndASearch)
         for (auto const* const level : {"level nodes=10000", "level move-time=0.05", "level moves=1 time=0.05"}) {
                 BOOST_TEST_CONTEXT(level)
                 {
-                        BOOST_CHECK_EQUAL(count(run({{"init", initial, level, "go think"}, {}}), "done"), 1);
+                        BOOST_CHECK_EQUAL(count(run({{"set-param name=ponder value=false", "init", initial, level, "go think"}, {}}), "done"), 1);
                 }
         }
 }
@@ -312,6 +327,7 @@ BOOST_AUTO_TEST_CASE(MistakesAreErrors)
                      std::initializer_list<std::string>{initial},
                      std::initializer_list<std::string>{"set-param name=variant value=chess", "init"},
                      std::initializer_list<std::string>{"set-param name=hash value=big"},
+                     std::initializer_list<std::string>{"set-param name=ponder value=maybe"},
                      std::initializer_list<std::string>{"level depth=deep"},
                      std::initializer_list<std::string>{"init", "go think"},
                      std::initializer_list<std::string>{"init", "pos"},

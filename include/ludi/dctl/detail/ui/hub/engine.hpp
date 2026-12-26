@@ -61,8 +61,10 @@ class basic_engine
         std::uint64_t m_hash  = default_hash;
         std::variant<std::monostate, player_type<Games>...> m_player;
         limits m_limits;
-        bool m_is_ready = false; // whether there is a state to search
-        bool m_has_quit = false;
+        bool m_is_ready   = false; // whether there is a state to search
+        bool m_has_quit   = false;
+        bool m_can_ponder = true;             // in the time of the other side, without being asked
+        std::optional<std::string> m_pending; // a line that came while it did
 
         void send_error(std::string_view message)
         {
@@ -94,6 +96,7 @@ class basic_engine
                 m_channel->send(std::format(R"(id name=Ludi version={} author="Rein Halbersma" country=Netherlands)", detail::version));
                 m_channel->send(std::format("param name=variant value={} type=enum values={}", m_variant, hub::quoted(names())));
                 m_channel->send(std::format("param name=hash value={} type=int min={} max={}", m_hash, min_hash, max_hash));
+                m_channel->send(std::format("param name=ponder value={} type=bool", m_can_ponder));
                 m_channel->send("wait");
         }
 
@@ -108,6 +111,12 @@ class basic_engine
                                 m_hash = std::clamp(*n, min_hash, max_hash);
                         } else {
                                 send_error(std::format("hash is not {}", value));
+                        }
+                } else if (name == "ponder") {
+                        if (value == "true" or value == "false") {
+                                m_can_ponder = value == "true";
+                        } else {
+                                send_error(std::format("ponder is not {}", value));
                         }
                 }
         }
@@ -160,6 +169,24 @@ class basic_engine
                 }
         }
 
+        // Whether there is something to obey, or nothing more to come. A ping is answered at once.
+        [[nodiscard]] auto has_news()
+                -> bool
+        {
+                while (not m_pending) {
+                        auto text = m_channel->poll();
+                        if (not text) {
+                                return m_channel->is_closed();
+                        }
+                        if (line(*text).command == "ping") {
+                                m_channel->send("pong");
+                        } else {
+                                m_pending = std::move(text);
+                        }
+                }
+                return true;
+        }
+
         void go(line const& l)
         {
                 with_player([&](auto& p) -> void {
@@ -192,6 +219,11 @@ class basic_engine
                                        (not is_pondering and (nodes >= m_limits.nodes or clock::now() - start >= m_limits.time));
                         };
                         m_channel->send(p.go(m_limits, l.contains("think"), stop, [&](std::string_view text) -> void { m_channel->send(text); }));
+
+                        // Without a clock there is no time of the other side, and the limits are to mean what they say.
+                        if (m_can_ponder and not l.contains("analyze") and not is_pondering and not is_stopped and not m_has_quit and m_limits.time != max_time) {
+                                p.ponder([&](std::size_t) -> bool { return has_news(); });
+                        }
                 });
         }
 
@@ -229,7 +261,7 @@ public:
         void run()
         {
                 while (not m_has_quit) {
-                        auto const text = m_channel->receive();
+                        auto const text = m_pending ? std::exchange(m_pending, std::nullopt) : m_channel->receive();
                         if (not text) {
                                 break;
                         }

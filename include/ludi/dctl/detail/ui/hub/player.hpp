@@ -41,6 +41,7 @@ class player
 
         search<state_type, V.goals> m_search; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         record<state_type> m_game;
+        std::optional<action_type> m_best; // that the last search has found
 
         [[nodiscard]] static auto info(iteration<action_type> const& i)
                 -> std::string
@@ -93,6 +94,7 @@ public:
                         game.make(transition(), *a);
                 }
                 m_game = std::move(game);
+                m_best.reset();
                 return std::nullopt;
         }
 
@@ -112,11 +114,24 @@ public:
                 });
                 // Where the goals have ended the game, there is no line, and any action will do.
                 auto const best = found.actions.empty() ? actions[0] : found.actions[0];
+                m_best          = best;
                 auto answer     = std::format("done move={}", write_action(best));
                 if (found.actions.size() > 1) {
                         answer += std::format(" ponder={}", write_action(found.actions[1]));
                 }
                 return answer;
+        }
+
+        // Searches the state after the action that it has found, whatever the other side may play there, until stop says so. What
+        // it finds stays in the hash table, for the search that follows.
+        void ponder(auto stop)
+        {
+                if (not m_best) {
+                        return;
+                }
+                auto game = m_game;
+                game.make(transition(), *m_best);
+                static_cast<void>(m_search.deepen(transition(), game, {.first = 1, .last = limits::max_depth}, stop, [](auto const& i) -> bool { return not ludi::tree::is_mate(i.value); }));
         }
 };
 

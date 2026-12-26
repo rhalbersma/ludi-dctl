@@ -17,6 +17,10 @@ numbers are this repository's pull requests.
   `dxp::layer2`, after the layers of the protocol.
 - `dxp::tcp_socket` and `dxp::null_modem` are each one end of the two protocols of layer 1, without the line itself.
   `example/dxp.cpp` has a line for both: a socket, or with `serial=DEVICE` a serial port.
+- The engines ponder: in the time of the other side they search the position before them, whatever it may play. For
+  CheckerBoard, the command `set ponder 0` turns that off, for
+  `example/dxp.cpp` the option `ponder=false`, and over Hub the parameter `ponder`. Over Hub they only do so in games on
+  the clock, not with a limit on depth or nodes.
 
 ### Changed
 
