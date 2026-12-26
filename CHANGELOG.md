@@ -12,11 +12,11 @@ numbers are this repository's pull requests.
   API: `cb::engine<G>` for each of the 8x8 games in `cb::games`, checkers, suicide, kingscourt, italian, pool, spanish,
   russian, brazilian, czech and thai. `example/cb` makes a library `ludi_<game>.dll` of each.
 - `dxp::engine` in `<ludi/dctl/ui/dxp.hpp>` plays matches over the DamExchange protocol, as the initiator with `initiate` or
-  as the follower with `follow`. It takes any `dxp::connection`, which sends and receives texts, such as the `socket` of
+  as the follower with `follow`. It takes any `dxp::connection`, which sends and receives texts, such as the one of
   `example/dxp.cpp` on Boost.Asio. The connection and the messages are in the inline namespaces `dxp::layer1` and
   `dxp::layer2`, after the layers of the protocol.
-- `dxp::nulmodem_protocol` is one end of the NULMODEM protocol for a serial line, without the line itself. `example/dxp.cpp` has
-  one with `serial=DEVICE`.
+- `dxp::tcp_socket` and `dxp::null_modem` are each one end of the two protocols of layer 1, without the line itself.
+  `example/dxp.cpp` has a line for both: a socket, or with `serial=DEVICE` a serial port.
 
 ### Changed
 

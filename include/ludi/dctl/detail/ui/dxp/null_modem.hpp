@@ -3,8 +3,8 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef LUDI_DCTL_DETAIL_UI_DXP_NULMODEM_HPP
-#define LUDI_DCTL_DETAIL_UI_DXP_NULMODEM_HPP
+#ifndef LUDI_DCTL_DETAIL_UI_DXP_NULL_MODEM_HPP
+#define LUDI_DCTL_DETAIL_UI_DXP_NULL_MODEM_HPP
 
 #include <ludi/dctl/detail/ui/dxp/message.hpp> // max_size
 #include <chrono>                              // milliseconds, seconds, steady_clock
@@ -24,7 +24,7 @@ namespace ludi::dctl::dxp::inline layer1 {
 // The protocol does not say what happens when both sides start at once, and take the other's characters for echoes. Here a side
 // that reads a wrong echo first waits until the line is quiet, one side longer than the other. If the other side then turns out
 // to be starting a message, that one goes first. Only if both send the same text at once does neither side notice.
-class nulmodem_protocol
+class null_modem
 {
 public:
         using time_point = std::chrono::steady_clock::time_point;
@@ -136,7 +136,7 @@ private:
 
 public:
         // The two sides should differ in which of them waits longer.
-        [[nodiscard]] explicit nulmodem_protocol(bool waits_longer)
+        [[nodiscard]] explicit null_modem(bool waits_longer)
                 : m_quiet_time(waits_longer ? 2 * quiet_time : quiet_time)
         {}
 
@@ -201,4 +201,4 @@ public:
 
 } // namespace ludi::dctl::dxp::inline layer1
 
-#endif // LUDI_DCTL_DETAIL_UI_DXP_NULMODEM_HPP
+#endif // LUDI_DCTL_DETAIL_UI_DXP_NULL_MODEM_HPP

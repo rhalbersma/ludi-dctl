@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/ui/dxp.hpp>     // nulmodem_protocol
+#include <ludi/dctl/ui/dxp.hpp>     // null_modem
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_CHECK_LT, BOOST_TEST_CONTEXT
 #include <algorithm>                // equal
 #include <chrono>                   // hours, milliseconds, minutes
@@ -21,11 +21,11 @@
 
 namespace {
 
-using ludi::dctl::dxp::nulmodem_protocol;
-using time_point = nulmodem_protocol::time_point;
+using ludi::dctl::dxp::null_modem;
+using time_point = null_modem::time_point;
 
-constexpr auto start_mark = nulmodem_protocol::start_mark;
-constexpr auto end_mark   = nulmodem_protocol::end_mark;
+constexpr auto start_mark = null_modem::start_mark;
+constexpr auto end_mark   = null_modem::end_mark;
 
 // The other side as in the pseudocode of the protocol: it starts over at once, and echoes whatever it reads.
 // http://www.mesander.nl/damexchange/pseudnul.htm
@@ -44,7 +44,7 @@ class plain_protocol
         {
                 m_is_sending = true;
                 m_num_echoed = 0;
-                m_deadline   = now + nulmodem_protocol::max_echo_time;
+                m_deadline   = now + null_modem::max_echo_time;
                 return start_mark;
         }
 
@@ -72,7 +72,7 @@ public:
                                 m_outgoing.clear();
                                 return std::nullopt;
                         }
-                        m_deadline = now + nulmodem_protocol::max_echo_time;
+                        m_deadline = now + null_modem::max_echo_time;
                         return m_outgoing[m_num_echoed];
                 }
                 if (c == start_mark) {
@@ -170,13 +170,13 @@ template<class L, class R>
         return std::ranges::equal(received, sent);
 }
 
-BOOST_AUTO_TEST_SUITE(DamExchangeNulmodem)
+BOOST_AUTO_TEST_SUITE(DamExchangeNullModem)
 
 BOOST_AUTO_TEST_CASE(EveryCharacterIsEchoed)
 {
         auto const now = time_point();
-        auto sender    = nulmodem_protocol(false);
-        auto receiver  = nulmodem_protocol(true);
+        auto sender    = null_modem(false);
+        auto receiver  = null_modem(true);
 
         BOOST_CHECK(not sender.wait(now));
         sender.send("E00");
@@ -198,7 +198,7 @@ BOOST_AUTO_TEST_CASE(EveryCharacterIsEchoed)
 BOOST_AUTO_TEST_CASE(NothingIsReadOutsideOfTheMarks)
 {
         auto const now = time_point();
-        auto receiver  = nulmodem_protocol(true);
+        auto receiver  = null_modem(true);
         BOOST_CHECK(not receiver.read('E', now));
         BOOST_CHECK(not receiver.read(end_mark, now));
         BOOST_CHECK(not receiver.receive());
@@ -215,19 +215,19 @@ BOOST_AUTO_TEST_CASE(NothingIsReadOutsideOfTheMarks)
 BOOST_AUTO_TEST_CASE(WithoutAnEchoItStartsOver)
 {
         auto const now = time_point();
-        auto sender    = nulmodem_protocol(false);
+        auto sender    = null_modem(false);
         sender.send("E00");
         BOOST_CHECK(sender.wait(now) == start_mark);
         BOOST_CHECK(sender.read(start_mark, now) == 'E');
-        BOOST_CHECK(not sender.wait(now + nulmodem_protocol::max_echo_time / 2));
-        BOOST_CHECK(sender.wait(now + nulmodem_protocol::max_echo_time) == start_mark);
+        BOOST_CHECK(not sender.wait(now + null_modem::max_echo_time / 2));
+        BOOST_CHECK(sender.wait(now + null_modem::max_echo_time) == start_mark);
 }
 
 // Whoever misses the last echo sends the whole message again.
 BOOST_AUTO_TEST_CASE(ARepeatedMessageCountsOnce)
 {
         auto const now  = time_point();
-        auto receiver   = nulmodem_protocol(true);
+        auto receiver   = null_modem(true);
         auto const read = [&](std::string_view text) -> std::optional<std::string> {
                 for (auto const c : std::format("{}{}{}", start_mark, text, end_mark)) {
                         BOOST_CHECK(receiver.read(c, now) == c);
@@ -250,13 +250,13 @@ BOOST_AUTO_TEST_CASE(ARepeatedMessageCountsOnce)
 BOOST_AUTO_TEST_CASE(TwoSidesDoNotEchoEachOthersMarkForever)
 {
         auto const now = time_point();
-        auto receiver  = nulmodem_protocol(true);
+        auto receiver  = null_modem(true);
         BOOST_CHECK(receiver.read(start_mark, now) == start_mark);
         BOOST_CHECK(not receiver.read(start_mark, now));
 
         // The other side does start over after a while.
-        auto const later = now + nulmodem_protocol::max_echo_time;
-        BOOST_CHECK(not receiver.wait(now + nulmodem_protocol::quiet_time));
+        auto const later = now + null_modem::max_echo_time;
+        BOOST_CHECK(not receiver.wait(now + null_modem::quiet_time));
         BOOST_CHECK(not receiver.wait(later));
         BOOST_CHECK(receiver.read(start_mark, later) == start_mark);
         BOOST_CHECK(receiver.read('C', later) == 'C');
@@ -267,8 +267,8 @@ BOOST_AUTO_TEST_CASE(BothSidesMayStartAtOnce)
 {
         auto const from_left  = numbered('C', 20); // NOLINT(readability-magic-numbers)
         auto const from_right = numbered('K', 20); // NOLINT(readability-magic-numbers)
-        auto left             = side{.protocol = nulmodem_protocol(false), .to_send = from_left};
-        auto right            = side{.protocol = nulmodem_protocol(true), .to_send = from_right};
+        auto left             = side{.protocol = null_modem(false), .to_send = from_left};
+        auto right            = side{.protocol = null_modem(true), .to_send = from_right};
         BOOST_CHECK_LT(run(left, right, no_noise), std::chrono::minutes(1));
         BOOST_CHECK(is_all_of(left.received, from_right));
         BOOST_CHECK(is_all_of(right.received, from_left));
@@ -279,7 +279,7 @@ BOOST_AUTO_TEST_CASE(ItAlsoWorksWithAProgramThatFollowsThePseudocode)
         for (auto const waits_longer : {false, true}) {
                 auto const from_left  = numbered('C', 20); // NOLINT(readability-magic-numbers)
                 auto const from_right = numbered('K', 20); // NOLINT(readability-magic-numbers)
-                auto left             = side{.protocol = nulmodem_protocol(waits_longer), .to_send = from_left};
+                auto left             = side{.protocol = null_modem(waits_longer), .to_send = from_left};
                 auto right            = side{.protocol = plain_protocol(), .to_send = from_right};
                 BOOST_CHECK_LT(run(left, right, no_noise), std::chrono::minutes(5));
                 BOOST_CHECK(is_all_of(left.received, from_right));
@@ -307,8 +307,8 @@ BOOST_AUTO_TEST_CASE(ItSurvivesABadLine)
                         };
                         auto const from_left  = numbered('C', 20); // NOLINT(readability-magic-numbers)
                         auto const from_right = numbered('K', 20); // NOLINT(readability-magic-numbers)
-                        auto left             = side{.protocol = nulmodem_protocol(false), .to_send = from_left};
-                        auto right            = side{.protocol = nulmodem_protocol(true), .to_send = from_right};
+                        auto left             = side{.protocol = null_modem(false), .to_send = from_left};
+                        auto right            = side{.protocol = null_modem(true), .to_send = from_right};
                         BOOST_CHECK_LT(run(left, right, noisy), std::chrono::minutes(30));
                         BOOST_CHECK(is_all_of(left.received, from_right));
                         BOOST_CHECK(is_all_of(right.received, from_left));
