@@ -195,6 +195,38 @@ BOOST_AUTO_TEST_CASE(EveryCharacterIsEchoed)
         BOOST_CHECK(not receiver.receive());
 }
 
+BOOST_AUTO_TEST_CASE(ItSaysWhenToAskAgain)
+{
+        using std::chrono::milliseconds;
+
+        constexpr auto never = time_point::max();
+
+        auto const now = time_point();
+        auto sender    = null_modem(false);
+        BOOST_CHECK(sender.deadline() == never);
+
+        // It starts over after the time for an echo, which is new with each of them, and is done after the last.
+        sender.send("E");
+        BOOST_CHECK(sender.wait(now) == start_mark);
+        BOOST_CHECK(sender.deadline() == now + null_modem::max_echo_time);
+        BOOST_CHECK(not sender.wait(sender.deadline() - milliseconds(1)));
+        BOOST_CHECK(sender.wait(sender.deadline()) == start_mark);
+        auto const later = now + null_modem::max_echo_time + milliseconds(1);
+        for (auto const c : {start_mark, 'E'}) {
+                BOOST_CHECK(sender.read(c, later).has_value());
+                BOOST_CHECK(sender.deadline() == later + null_modem::max_echo_time);
+        }
+        BOOST_CHECK(not sender.read(end_mark, later));
+        BOOST_CHECK(sender.deadline() == never);
+
+        // After a wrong echo it waits until the line is quiet.
+        sender.send("E");
+        BOOST_CHECK(sender.wait(later) == start_mark);
+        BOOST_CHECK(not sender.read('x', later));
+        BOOST_CHECK(sender.deadline() == later + null_modem::quiet_time);
+        BOOST_CHECK(sender.wait(sender.deadline()) == start_mark);
+}
+
 BOOST_AUTO_TEST_CASE(NothingIsReadOutsideOfTheMarks)
 {
         auto const now = time_point();

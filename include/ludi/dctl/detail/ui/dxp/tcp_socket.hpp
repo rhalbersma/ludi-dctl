@@ -38,6 +38,13 @@ public:
                 return not m_outgoing.has_value();
         }
 
+        // When to ask again what there is to write, if no character was read before that: never.
+        [[nodiscard]] static constexpr auto deadline() noexcept
+                -> time_point
+        {
+                return time_point::max();
+        }
+
         // Only when ready.
         void send(std::string_view text)
         {

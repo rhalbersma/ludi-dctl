@@ -43,6 +43,7 @@ BOOST_AUTO_TEST_CASE(ANullCharacterEndsEachMessage)
         BOOST_CHECK(not protocol.wait(now));
         protocol.send("E00");
         BOOST_CHECK(not protocol.is_ready());
+        BOOST_CHECK(protocol.deadline() == tcp_socket::time_point::max());
         BOOST_CHECK(protocol.wait(now) == "E00\0"sv);
         BOOST_CHECK(protocol.is_ready());
         BOOST_CHECK(not protocol.wait(now));

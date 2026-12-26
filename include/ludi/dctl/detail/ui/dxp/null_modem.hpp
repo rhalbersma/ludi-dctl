@@ -147,6 +147,13 @@ public:
                 return m_outgoing.empty();
         }
 
+        // When to ask again what there is to write, if no character was read before that.
+        [[nodiscard]] auto deadline() const noexcept
+                -> time_point
+        {
+                return m_state == state::idle ? time_point::max() : m_deadline;
+        }
+
         // Only when ready.
         void send(std::string_view text)
         {

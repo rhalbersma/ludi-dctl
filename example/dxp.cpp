@@ -20,13 +20,15 @@
 #include <boost/asio/io_context.hpp>                       // io_context
 #include <boost/asio/ip/address.hpp>                       // make_address
 #include <boost/asio/ip/tcp.hpp>                           // tcp
+#include <boost/asio/post.hpp>                             // post
 #include <boost/asio/read.hpp>                             // async_read
 #include <boost/asio/serial_port.hpp>                      // serial_port
 #include <boost/asio/steady_timer.hpp>                     // steady_timer
 #include <boost/asio/use_awaitable.hpp>                    // use_awaitable
 #include <boost/asio/write.hpp>                            // async_write
 #include <boost/system/error_code.hpp>                     // error_code
-#include <chrono>                                          // milliseconds, minutes, seconds, steady_clock
+#include <algorithm>                                       // min
+#include <chrono>                                          // minutes, seconds, steady_clock
 #include <cstddef>                                         // size_t
 #include <cstdint>                                         // uint16_t, uint64_t
 #include <cstdio>                                          // fflush, stderr, stdout
@@ -37,7 +39,7 @@
 #include <print>                                           // println
 #include <span>                                            // span
 #include <stdexcept>                                       // invalid_argument
-#include <stop_token>                                      // stop_token
+#include <stop_token>                                      // stop_callback, stop_token
 #include <string>                                          // string, to_string
 #include <string_view>                                     // string_view
 #include <thread>                                          // jthread
@@ -111,28 +113,42 @@ class connection
         boost::asio::io_context m_context;
         mailbox m_inbox;
         mailbox m_outbox;
+        boost::asio::steady_timer m_timer = boost::asio::steady_timer(m_context); // for the worker only, like the next one
+        bool m_has_news                   = false;
         std::jthread m_worker;
 
-        // Until the line is closed, or for some time after the end: the other side may be gone.
+        // For another thread, to have the loop below look again at what there is to do. The function runs in the thread of the loop.
+        void wake_up()
+        {
+                boost::asio::post(m_context, [this] -> void {
+                        m_has_news = true;
+                        m_timer.expires_at(clock::time_point::min());
+                });
+        }
+
+        // Until the line is closed, or for some time after the end: the other side may be gone. It sleeps until there is something
+        // to read or to send, or until the protocol has something to write after a while.
         [[nodiscard]] auto run(auto line, auto protocol, std::stop_token ending)
                 -> boost::asio::awaitable<void>
         {
                 using namespace boost::asio::experimental::awaitable_operators;
-                constexpr auto max_wait      = std::chrono::milliseconds(10); // for something to read, before there may be something to send
                 constexpr auto max_last_time = std::chrono::seconds(15);
 
-                auto timer     = boost::asio::steady_timer(m_context);
-                auto buffer    = std::string();
-                auto last_time = clock::now() + max_last_time;
+                auto const on_ending = std::stop_callback(ending, [this] -> void { wake_up(); });
+                auto buffer          = std::string();
+                auto last_time       = clock::time_point::max();
                 while (clock::now() < last_time) {
+                        // Before it looks, so that no news after that gets lost.
+                        m_has_news = false;
                         // Asked first, so that all there is to send at the end has been sent.
                         auto const is_ending = ending.stop_requested();
-                        if (not is_ending) {
+                        if (is_ending and last_time == clock::time_point::max()) {
                                 last_time = clock::now() + max_last_time;
                         }
                         if (protocol.is_ready()) {
                                 if (auto const text = m_outbox.poll()) {
                                         protocol.send(*text);
+                                        m_has_news = true; // there may be more
                                 } else if (is_ending and not closes(line)) {
                                         break;
                                 }
@@ -142,8 +158,8 @@ class connection
                         }
 
                         // Whichever comes first, what was read is in the buffer.
-                        timer.expires_after(max_wait);
-                        auto const first = co_await (boost::asio::async_read(line, boost::asio::dynamic_buffer(buffer), boost::asio::transfer_at_least(1), token) || timer.async_wait(token));
+                        m_timer.expires_at(m_has_news ? clock::time_point::min() : std::min(last_time, protocol.deadline()));
+                        auto const first = co_await (boost::asio::async_read(line, boost::asio::dynamic_buffer(buffer), boost::asio::transfer_at_least(1), token) || m_timer.async_wait(token));
                         for (auto const c : std::exchange(buffer, {})) {
                                 if (not co_await write(line, protocol.read(c, clock::now()))) {
                                         break;
@@ -189,6 +205,7 @@ public:
         void send(std::string_view text)
         {
                 m_outbox.push(std::string(text));
+                wake_up();
         }
 };
 
