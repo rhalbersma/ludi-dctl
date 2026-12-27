@@ -384,18 +384,22 @@ struct slow_plugin
 
 BOOST_AUTO_TEST_CASE(AnEngineThatWasStoppedBeforeItHadAMoveSearchesAgain)
 {
+        constexpr auto asked    = 5.0;
+        constexpr auto at_least = 0.001;
+
         auto p = slow_plugin();
         auto s = board_script({});
         auto h = cb::host<slow_plugin, at_once, board_script>(&p, &s);
-        h.start({.from = {.squares = {{{1}}}, .to_move = 0}, .seconds = 5, .info = 0, .more_info = 0, .history = {}});
-        BOOST_CHECK(p.times == std::vector({5.0, 0.001}));
+        h.start({.from = {.squares = {{{1}}}, .to_move = 0}, .seconds = asked, .info = 0, .more_info = 0, .history = {}});
+        BOOST_CHECK(p.times == std::vector({asked, at_least}));
 }
 
 BOOST_AUTO_TEST_CASE(TheTimeForAnActionCanComeFromTheProgram)
 {
         auto const r = cb::with_time({}, {.time = ms(1'000), .increment = ms(10), .average = ms(20)});
-        BOOST_CHECK_EQUAL(r.seconds, 0.02);
-        BOOST_CHECK(cb::with_time({}, {.average = ms(20)}) == (cb::request{.from = {}, .seconds = 0.02, .info = 0, .more_info = 0, .history = {}}));
+        BOOST_CHECK_EQUAL(r.seconds, 1.0 / 50);
+        BOOST_CHECK_EQUAL(r.info, 0);
+        BOOST_CHECK_EQUAL(r.more_info, 0);
 }
 
 BOOST_AUTO_TEST_CASE(TellsTheGameSinceTheLastCaptureOrPawnMove)

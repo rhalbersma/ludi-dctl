@@ -139,8 +139,8 @@ class host
                 // Some engines have no such command, and see fewer draws without it.
                 static_cast<void>(ask("set gamehist " + r.history));
 
-                auto result = response{.squares = r.from.squares, .status = {}, .value = {}};
-                auto once   = [&](double seconds) -> void {
+                auto result     = response{.squares = r.from.squares, .status = {}, .value = {}};
+                auto const once = [&](double seconds) -> void {
                         auto status    = std::array<char, reply_size + 1>();
                         auto m         = move();
                         result.squares = r.from.squares;
