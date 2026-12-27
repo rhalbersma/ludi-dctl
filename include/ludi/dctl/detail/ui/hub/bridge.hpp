@@ -182,10 +182,10 @@ class bridge
         void set_match(table<G>& t, line const& l)
         {
                 auto found = read_match<G::variant>(l.find("pos").value_or(""), l.find("moves").value_or("")); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                t.match.reset();
                 if (found) {
-                        t.match = *std::move(found);
+                        t.match.emplace(*std::move(found));
                 } else {
+                        t.match.reset();
                         send_error(found.error());
                 }
         }
