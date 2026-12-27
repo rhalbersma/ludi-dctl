@@ -248,6 +248,15 @@ BOOST_AUTO_TEST_CASE(NumbersTheActionsFromTheSideThatBegins)
         );
 }
 
+BOOST_AUTO_TEST_CASE(NumbersTheSpanishBoardFromTheSideOfWhite)
+{
+        // https://www.fmjd.org/sections/pt/Portuguese%20-%20Spanish%20Draughts_Rules_2026_EN%20.pdf (2.2, A.3 no. 81)
+        auto const start = std::string_view("W:W1,2,3,4,5,6,7,8,9,10,11,12:B21,22,23,24,25,26,27,28,29,30,31,32");
+        BOOST_CHECK(pdn::read<variants::spanish>()(start) == initial_state<variants::spanish>());
+        BOOST_CHECK(written<variants::spanish>(start) == (std::set<std::string>{"9-13", "10-13", "10-14", "11-14", "11-15", "12-15", "12-16"}));
+        BOOST_CHECK(written<variants::spanish>("W:W1,2,3,4,5,6,7,8,9,11,12,14:B18,22,23,24,25,26,27,28,29,30,31,32") == (std::set<std::string>{"14x21"}));
+}
+
 BOOST_AUTO_TEST_CASE(HasTheGameTypesOfTheStandard)
 {
         BOOST_CHECK(pdn::game_type(variants::international) == "20,W,10,10,N2,0");
@@ -259,8 +268,7 @@ BOOST_AUTO_TEST_CASE(HasTheGameTypesOfTheStandard)
         BOOST_CHECK(pdn::game_type(variants::canadian) == "27,W,12,12,N2,0");
         BOOST_CHECK(pdn::game_type(variants::czech) == "29,W,8,8,A0,0");
         BOOST_CHECK(pdn::game_type(variants::frisian) == "40,W,10,10,N2,0");
-        // The standard counts the squares of the Spanish board from the bottom right.
-        BOOST_CHECK(pdn::game_type(variants::spanish) == "24,W,8,8,N2,1");
+        BOOST_CHECK(pdn::game_type(variants::spanish) == "24,W,8,8,N1,1");
 }
 
 BOOST_AUTO_TEST_CASE(HasTheResultsOfTheStandard)

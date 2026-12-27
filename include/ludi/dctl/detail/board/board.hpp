@@ -14,7 +14,7 @@
 
 namespace ludi::dctl {
 
-// A draughts board: its playable squares, numbered from the top left.
+// A draughts board: its playable squares, numbered from the top left unless its origin says otherwise.
 struct board
 {
         ludi::geom::region region;
@@ -39,7 +39,10 @@ inline constexpr auto thai     = checkers;
 
 inline constexpr auto latin   = board{.region = ludi::geom::rect(8, 8), .played = ludi::geom::played::odd};
 inline constexpr auto italian = latin;
-inline constexpr auto spanish = latin;
+
+// The rules number the squares from the lower right, on the side of white.
+// https://www.fmjd.org/sections/pt/Portuguese%20-%20Spanish%20Draughts_Rules_2026_EN%20.pdf (2.2)
+inline constexpr auto spanish = board{.region = ludi::geom::rect(8, 8), .played = ludi::geom::played::odd, .origin = ludi::geom::origin::bottom_right};
 
 inline constexpr auto international = board{.region = ludi::geom::rect(10, 10)};
 inline constexpr auto frisian       = international;
