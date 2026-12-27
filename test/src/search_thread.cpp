@@ -99,7 +99,7 @@ BOOST_AUTO_TEST_CASE(AStopperStopsAtItsLimits)
 
         auto none = stopper(ending.get_token(), {});
         BOOST_CHECK(not none(look));
-        ending.request_stop();
+        std::stop_source(ending).request_stop(); // which shares its state, as the one here is const
         BOOST_CHECK(none(1));
 }
 

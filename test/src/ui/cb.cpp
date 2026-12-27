@@ -389,7 +389,7 @@ template<cb::game G>
 
         // One that was told to stop before it began does nothing.
         static_cast<void>(e.get_move(p.squares, p.to_move, 0.01, status, play_now, 0, 0, m)); // NOLINT(readability-magic-numbers): seconds
-        ending.request_stop();
+        std::stop_source(ending).request_stop();                                              // which shares its state, as the one here is const
         BOOST_CHECK(not e.ponder(ending.get_token(), time));
         return result;
 }
