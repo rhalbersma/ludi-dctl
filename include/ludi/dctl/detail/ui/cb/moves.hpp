@@ -72,8 +72,8 @@ template<game G>
 
         auto m = move{
                 .jumps    = static_cast<int>(r.captured.size()),
-                .newpiece = own | kind(r.action.into()),
-                .oldpiece = own | kind(r.action.with()),
+                .newpiece = piece_of(own, kind(r.action.into())),
+                .oldpiece = piece_of(own, kind(r.action.with())),
                 .from     = detail::square_coor<G>(r.action.from()),
                 .to       = detail::square_coor<G>(r.action.dest()),
                 .path     = {},
@@ -82,7 +82,7 @@ template<game G>
         };
         for (auto i = 0UZ; i < r.captured.size(); ++i) {
                 m.del.at(i)      = detail::square_coor<G>(r.captured[i]);
-                m.delpiece.at(i) = other | (s.pieces(king_c).contains(r.captured[i]) ? king : man);
+                m.delpiece.at(i) = piece_of(other, s.pieces(king_c).contains(r.captured[i]) ? king : man);
         }
         // The place of the last landing, where the array has it, is that of the action.
         m.path.front() = m.from;
@@ -131,11 +131,10 @@ template<game G>
         auto const number = [](coor c) -> int { return renumber(G::type, to_number(G::variant.board, c)); };
 
         auto text = std::format("movelist {}", all.size());
-        auto out  = std::back_inserter(text);
         for (auto const& m : all) {
-                std::format_to(out, "{}{},{},{},{},{}", text.ends_with(';') ? "" : ",", m.jumps, m.oldpiece, m.newpiece, number(m.from), number(m.to));
+                std::format_to(std::back_inserter(text), "{}{},{},{},{},{}", text.ends_with(';') ? "" : ",", m.jumps, m.oldpiece, m.newpiece, number(m.from), number(m.to));
                 for (auto const i : std::views::iota(0UZ, static_cast<std::size_t>(m.jumps))) {
-                        std::format_to(out, ",{},{},{}", number(m.path.at(i + 1)), number(m.del.at(i)), m.delpiece.at(i));
+                        std::format_to(std::back_inserter(text), ",{},{},{}", number(m.path.at(i + 1)), number(m.del.at(i)), m.delpiece.at(i));
                 }
                 text += ';';
         }
@@ -153,7 +152,7 @@ template<game G>
                 return std::nullopt;
         }
         // CheckerBoard asks for a side without pieces, in a position that no game has, to see if there is an answer.
-        if (std::ranges::none_of(p->squares, [&](auto const& file) -> bool { return std::ranges::any_of(file, [&](int square) -> bool { return (square & p->to_move) != 0; }); })) {
+        if (std::ranges::none_of(p->squares, [&](auto const& file) -> bool { return std::ranges::any_of(file, [&](int square) -> bool { return is_of(square, p->to_move); }); })) {
                 return write_moves<G>({});
         }
         auto const s = to_state<G>(*p);

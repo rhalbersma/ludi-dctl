@@ -5,6 +5,7 @@
 
 #include <ludi/dctl/ui/dxp.hpp>     // tcp_socket
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK
+#include <format>                   // format
 #include <string>                   // string
 #include <string_view>              // string_view
 #include <vector>                   // vector
@@ -56,7 +57,7 @@ BOOST_AUTO_TEST_CASE(AMessageHasAtMost127Characters)
         auto const too_long     = std::string(max_size + 1, 'C');
         auto const end          = std::string(1, '\0');
         BOOST_CHECK(receive(longest + end) == std::vector{longest});
-        BOOST_CHECK(receive(too_long + end + "E00" + end) == std::vector<std::string>{"E00"});
+        BOOST_CHECK(receive(std::format("{}{}E00{}", too_long, end, end)) == std::vector<std::string>{"E00"});
 }
 
 BOOST_AUTO_TEST_SUITE_END()

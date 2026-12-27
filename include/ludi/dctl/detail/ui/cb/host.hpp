@@ -28,7 +28,7 @@
 #include <string>                                          // string
 #include <string_view>                                     // string_view
 #include <type_traits>                                     // type_identity
-#include <utility>                                         // exchange, move
+#include <utility>                                         // exchange, move, to_underlying
 #include <vector>                                          // vector
 
 // The other side of the API: what CheckerBoard does with an engine.
@@ -71,20 +71,22 @@ struct response
         constexpr auto half        = 16U;
         constexpr auto max_seconds = 1e6; // which any engine can still count in milliseconds
 
+        auto info = static_cast<unsigned>(r.info);
         r.seconds = std::min(std::chrono::duration<double>(hub::to_limits(l).time).count(), max_seconds);
         if (l.move_time) {
-                r.info |= static_cast<int>(exact_time);
+                info |= exact_time;
         } else if (has_increments and l.time and not l.moves) {
                 auto const increment = l.increment.value_or(std::chrono::milliseconds::zero());
                 for (auto i = 0UZ; i < units.size(); ++i) {
                         auto const unit = std::chrono::milliseconds(units.at(i));
                         if (std::max(*l.time, increment) <= max_number * unit) {
-                                r.info |= static_cast<int>((i + 1) << increment_unit_shift);
+                                info |= static_cast<unsigned>(i + 1) << increment_unit_shift;
                                 r.more_info = static_cast<int>((static_cast<unsigned>(*l.time / unit) << half) | static_cast<unsigned>(increment / unit));
                                 break;
                         }
                 }
         }
+        r.info = static_cast<int>(info);
         return r;
 }
 
@@ -145,7 +147,7 @@ public:
         [[nodiscard]] auto plays(std::type_identity<G> /* game */) const
                 -> bool
         {
-                return m_type.value_or(static_cast<int>(game_type::english)) == static_cast<int>(G::type);
+                return m_type.value_or(std::to_underlying(game_type::english)) == std::to_underlying(G::type);
         }
 
         // Whether the engine gets to see the clock and its increment.

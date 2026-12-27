@@ -389,7 +389,7 @@ struct writer
                                 return std::nullopt;
                 }
         };
-        auto result = read();
+        auto const result = read();
         return f.is_valid() ? result : std::nullopt;
 }
 

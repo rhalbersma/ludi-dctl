@@ -25,7 +25,7 @@ using namespace ludi::dctl;
 template<variant const& V>
 struct variant_c
 {
-        static constexpr auto const& value = V;
+        static constexpr auto const& value = V; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 };
 
 using all_variants = std::tuple<

@@ -82,8 +82,8 @@ BOOST_AUTO_TEST_CASE(AStopperStopsAtItsLimits)
         constexpr auto max_nodes = 10UZ;
         constexpr auto look      = 1024UZ; // at the clock
 
-        auto ending = std::stop_source();
-        auto nodes  = stopper(ending.get_token(), {.nodes = max_nodes});
+        auto const ending = std::stop_source();
+        auto nodes        = stopper(ending.get_token(), {.nodes = max_nodes});
         BOOST_CHECK(not nodes(max_nodes - 1));
         BOOST_CHECK(nodes(max_nodes));
 

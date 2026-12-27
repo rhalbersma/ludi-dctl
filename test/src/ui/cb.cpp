@@ -203,8 +203,8 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(StartsWhereCheckerBoardDoes, G, all_games)
         BOOST_CHECK_EQUAL(ask(e, "get gametype"), std::to_string(static_cast<int>(G::type)));
 
         auto const p = cb::to_position<G>(initial_state<G::variant>()); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        BOOST_CHECK_EQUAL(p.squares[0][0], cb::black | cb::man);
-        BOOST_CHECK_EQUAL(p.squares[7][7], cb::white | cb::man);
+        BOOST_CHECK_EQUAL(p.squares[0][0], cb::piece_of(cb::black, cb::man));
+        BOOST_CHECK_EQUAL(p.squares[7][7], cb::piece_of(cb::white, cb::man));
         BOOST_CHECK_EQUAL(p.squares[1][0], cb::nothing);
 }
 
@@ -242,13 +242,13 @@ BOOST_AUTO_TEST_CASE(ReadsTheTimeForAMove)
 {
         using std::chrono::milliseconds;
         constexpr auto seconds = 2.5;
-        constexpr auto half    = 16;
+        constexpr auto half    = 0x1'0000; // of an int
         BOOST_CHECK(cb::time_for_move(seconds, 0, 0) == milliseconds(2'500));
         BOOST_CHECK(cb::time_for_move(seconds, 2, 0) == milliseconds(2'500));
         BOOST_CHECK(cb::time_for_move(-1, 0, 0) == milliseconds(0));
 
         // Sixty seconds are left, and one is added for each move, in each of the units.
-        auto const packed = [](int left, int increment) -> int { return (left << half) | increment; };
+        auto const packed = [](int left, int increment) -> int { return (left * half) + increment; };
         BOOST_CHECK(cb::time_for_move(9, 1 << 2, packed(60'000 / 2, 1'000)) == milliseconds((30'000 + (29 * 1'000)) / 30));
         BOOST_CHECK(cb::time_for_move(9, 2 << 2, packed(6'000, 100)) == milliseconds((60'000 + (29 * 1'000)) / 30));
         BOOST_CHECK(cb::time_for_move(9, 3 << 2, packed(600, 10)) == milliseconds((60'000 + (29 * 1'000)) / 30));
@@ -347,7 +347,7 @@ BOOST_AUTO_TEST_CASE(StopsAtOnceWhenToldToPlay)
         auto m        = cb::move();
         static_cast<void>(ask(e, "set hashsize 1"));
         BOOST_CHECK(e.get_move(p.squares, p.to_move, 1'000, status, play_now, 0, 0, m) == cb::result::unknown);
-        BOOST_CHECK_EQUAL(m.oldpiece, cb::white | cb::man);
+        BOOST_CHECK_EQUAL(m.oldpiece, cb::piece_of(cb::white, cb::man));
 }
 
 // Whether an engine ponders after its answer to a position.
@@ -360,7 +360,7 @@ template<cb::game G>
         auto e = cb::engine<G>();
         static_cast<void>(ask(e, "set hashsize 1"));
         BOOST_CHECK_EQUAL(ask(e, command), std::string(command).insert(command.rfind(' '), " set to").substr(4));
-        auto ending = std::stop_source();
+        auto const ending = std::stop_source();
         BOOST_CHECK(not e.ponder(ending.get_token(), time)); // before any search
 
         auto p        = cb::read_fen<G>(fen).value_or(cb::position());
@@ -392,8 +392,8 @@ BOOST_AUTO_TEST_CASE(LeavesWhatIsNoPositionAsItIs)
 {
         auto e            = cb::engine<cb::games::checkers>();
         auto squares      = cb::board();
-        squares[0][0]     = cb::white | cb::man; // which would be a king there
-        squares[1][1]     = cb::black | cb::man;
+        squares[0][0]     = cb::piece_of(cb::white, cb::man); // which would be a king there
+        squares[1][1]     = cb::piece_of(cb::black, cb::man);
         auto const before = squares;
         auto status       = std::array<char, cb::reply_size>();
         auto play_now     = 0;

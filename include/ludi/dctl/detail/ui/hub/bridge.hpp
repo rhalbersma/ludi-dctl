@@ -44,7 +44,7 @@ struct parameter
 template<class T>
 concept foreign_engine = requires (T& t, std::string_view text) {
         typename T::event;
-        { t.name() } -> std::convertible_to<std::string>;
+        { t.name() } -> std::convertible_to<std::string_view>;
         { t.parameters() } -> std::same_as<std::vector<parameter>>;
         { t.set(text, text) } -> std::same_as<bool>;
 };

@@ -350,7 +350,7 @@ public:
                 -> bool
         {
                 auto const found = answer(text);
-                write(reply, found.value_or("?"));
+                write(reply, found ? std::string_view(*found) : "?");
                 return found.has_value();
         }
 

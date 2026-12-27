@@ -144,11 +144,11 @@ private:
         [[nodiscard]] auto read(std::string_view text)
                 -> message
         {
-                auto m = read_message(text);
-                if (not m) {
-                        m_log(std::format("unreadable message: {}", text));
+                if (auto const m = read_message(text); m) {
+                        return *m;
                 }
-                return m.value_or(move());
+                m_log(std::format("unreadable message: {}", text));
+                return move();
         }
 
         [[nodiscard]] auto is_own_turn() const
@@ -185,7 +185,7 @@ private:
                 m_start = s;
                 m_side  = side;
                 m_left  = time;
-                m_game  = record<state_type>(s, V.draws);
+                m_game  = record<state_type>(s, V.draws); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 m_actions.clear();
                 m_verdict   = judge(m_game);
                 m_max_plies = 2 * num_actions;
@@ -197,7 +197,7 @@ private:
         {
                 auto const actions = std::vector(m_actions.begin(), m_actions.begin() + static_cast<std::ptrdiff_t>(num_plies));
                 m_actions.clear();
-                m_game    = record<state_type>(m_start, V.draws);
+                m_game    = record<state_type>(m_start, V.draws); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 m_verdict = judge(m_game);
                 for (auto const& a : actions) {
                         make(a);
@@ -407,8 +407,8 @@ private:
                         return reply(acceptance_code::other_version);
                 }
                 auto const s = r.start == starting_position::normal
-                                       ? std::optional(initial_state<V>()) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                                       : dctl::detail::read_squares<V, dctl::detail::dxp_token_set>(std::to_underlying(r.color_to_move_first) + r.position);
+                                       ? std::optional(initial_state<V>())                                                                                   // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                                       : dctl::detail::read_squares<V, dctl::detail::dxp_token_set>(std::to_underlying(r.color_to_move_first) + r.position); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 if (not s) {
                         return reply(acceptance_code::not_this_game);
                 }
@@ -440,7 +440,7 @@ public:
                 , m_log(std::move(log))
                 , m_can_ponder(can_ponder)
                 , m_start(initial_state<V>()) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                , m_game(m_start, V.draws)
+                , m_game(m_start, V.draws)    // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         {
                 m_search.resize_hash(dctl::detail::search::num_sets(mebibytes));
         }

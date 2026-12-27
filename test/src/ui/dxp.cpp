@@ -320,7 +320,7 @@ BOOST_AUTO_TEST_CASE(AnInitiatorAsksForItsGames)
         BOOST_CHECK_EQUAL(sent[0], "R01" + name + "W000001A");
         BOOST_CHECK_EQUAL(sent[1], "E00");
         BOOST_CHECK_EQUAL(sent[2], "R01" + name + "Z000001A");
-        BOOST_CHECK(sent[3].starts_with("M"));
+        BOOST_CHECK(sent[3].starts_with('M'));
         BOOST_CHECK_EQUAL(sent[4], "E01");
         BOOST_CHECK(sum == dxp::tally{.unfinished = 2});
 
@@ -363,7 +363,7 @@ template<variant const& V>
 BOOST_AUTO_TEST_CASE(BothSidesAgreeOnAMatch)
 {
         auto const check = []<variant const & V>(std::string_view fen) -> void {
-                auto const [a, b] = play_match<V>({.num_games = 4, .time = std::chrono::minutes::zero(), .num_actions = 0, .openings = {pdn::read<V>()(fen)}});
+                auto const [a, b] = play_match<V>({.num_games = 4, .time = std::chrono::minutes::zero(), .num_actions = 0, .openings = {pdn::read<V>()(fen)}}); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 BOOST_CHECK_EQUAL(a.wins + a.draws + a.losses, 4);
                 BOOST_CHECK_EQUAL(a.unfinished, 0);
                 BOOST_CHECK(b == (dxp::tally{.wins = a.losses, .draws = a.draws, .losses = a.wins}));

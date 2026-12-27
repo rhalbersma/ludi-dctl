@@ -20,6 +20,20 @@ inline constexpr auto black   = 2;
 inline constexpr auto man     = 4;
 inline constexpr auto king    = 8;
 
+// What a square has with a piece of that side and kind on it.
+[[nodiscard]] constexpr auto piece_of(int side, int kind) noexcept
+        -> int
+{
+        return side + kind;
+}
+
+// Whether what a square has is of that side, or of that kind.
+[[nodiscard]] constexpr auto is_of(int square, int side_or_kind) noexcept
+        -> bool
+{
+        return (static_cast<unsigned>(square) & static_cast<unsigned>(side_or_kind)) != 0;
+}
+
 inline constexpr auto board_size = 8UZ;
 
 // By x and then y. Black starts in the rows from y = 0 up, white in those from y = 7 down.

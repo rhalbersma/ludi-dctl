@@ -61,16 +61,16 @@ template<game G>
         for (auto n = 1; n <= num_squares; ++n) {
                 auto const sq = square_t<mask_type>(board_type::from_numeric(static_cast<std::size_t>(n)));
                 switch (at(p.squares, G::variant.board, n)) {
-                        case black | man:
+                        case piece_of(black, man):
                                 black_pawns |= sq;
                                 break;
-                        case white | man:
+                        case piece_of(white, man):
                                 white_pawns |= sq;
                                 break;
-                        case black | king:
+                        case piece_of(black, king):
                                 black_kings |= sq;
                                 break;
-                        case white | king:
+                        case piece_of(white, king):
                                 white_kings |= sq;
                                 break;
                         case nothing:
@@ -97,13 +97,13 @@ template<game G>
                 auto const sq = square_t<mask_type>(board_type::from_numeric(static_cast<std::size_t>(n)));
                 auto& square  = at(result.squares, G::variant.board, n);
                 if (s.pieces(black_c, pawn_c).contains(sq)) {
-                        square = black | man;
+                        square = piece_of(black, man);
                 } else if (s.pieces(white_c, pawn_c).contains(sq)) {
-                        square = white | man;
+                        square = piece_of(white, man);
                 } else if (s.pieces(black_c, king_c).contains(sq)) {
-                        square = black | king;
+                        square = piece_of(black, king);
                 } else if (s.pieces(white_c, king_c).contains(sq)) {
-                        square = white | king;
+                        square = piece_of(white, king);
                 }
         }
         return result;
@@ -138,7 +138,7 @@ template<game G>
                 if (number < 1 or num_squares < number) {
                         return false;
                 }
-                at(squares, G::variant.board, renumber(G::type, number)) = side | (is_king ? king : man);
+                at(squares, G::variant.board, renumber(G::type, number)) = piece_of(side, is_king ? king : man);
                 if (scan.peek() == ',') {
                         scan.next();
                 }
@@ -182,8 +182,8 @@ template<game G>
                 auto text = std::string();
                 for (auto n = 1; n <= num_squares; ++n) {
                         auto const square = at(p.squares, G::variant.board, renumber(G::type, n));
-                        if ((square & side) != 0) {
-                                text += std::format("{}{}{}", text.empty() ? "" : ",", (square & king) != 0 ? "K" : "", n);
+                        if (is_of(square, side)) {
+                                text += std::format("{}{}{}", text.empty() ? "" : ",", is_of(square, king) ? "K" : "", n);
                         }
                 }
                 return text;

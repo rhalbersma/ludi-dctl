@@ -82,7 +82,7 @@ struct engine
         std::vector<std::string> calls;
 
         [[nodiscard]] static auto name()
-                -> std::string
+                -> std::string_view
         {
                 return "An Engine";
         }
@@ -247,7 +247,7 @@ BOOST_AUTO_TEST_SUITE(CheckerBoardHost)
 BOOST_AUTO_TEST_CASE(TheTimeGoesIntoTheArgumentsOfTheApi)
 {
         constexpr auto unit = [](unsigned n) -> int { return static_cast<int>(n << cb::increment_unit_shift); };
-        constexpr auto pack = [](int left, int increment) -> int { return (left << 16) | increment; }; // NOLINT(hicpp-signed-bitwise,readability-magic-numbers)
+        constexpr auto pack = [](int left, int increment) -> int { return (left * 0x1'0000) + increment; }; // NOLINT(readability-magic-numbers)
 
         auto const exact = cb::with_time({}, {.move_time = ms(250)});
         BOOST_CHECK_EQUAL(exact.seconds, 1.0 / 4);
@@ -272,7 +272,7 @@ BOOST_AUTO_TEST_CASE(TheTimeGoesIntoTheArgumentsOfTheApi)
         }
 
         // What the arguments say already stays.
-        BOOST_CHECK_EQUAL(cb::with_time({.from = {}, .info = static_cast<int>(cb::reset_moves), .history = {}}, {.time = ms(1)}).info, unit(1) | static_cast<int>(cb::reset_moves));
+        BOOST_CHECK_EQUAL(cb::with_time({.from = {}, .info = static_cast<int>(cb::reset_moves), .history = {}}, {.time = ms(1)}).info, unit(1) + static_cast<int>(cb::reset_moves));
 }
 
 using fen_games = std::tuple<cb::games::checkers, cb::games::italian, cb::games::russian, cb::games::czech>;
@@ -413,7 +413,7 @@ BOOST_AUTO_TEST_CASE(AsksForAGameAndThenTellsTheMovesOnly)
         BOOST_CHECK(sent == lines({"ready", "done move=32-28", "done move=28x19x23"}));
         BOOST_REQUIRE(wired.size() == 2);
         BOOST_CHECK_EQUAL(wired[0], std::format("R01{:<32}W005000BWzzzzzzzzzzzzzzzzzzzzeeeeeeeeeewwwwwwwwwwwwwwwwwwww", "Ludi"));
-        BOOST_CHECK(wired[1].starts_with("M") and wired[1].ends_with("192300"));
+        BOOST_CHECK(wired[1].starts_with('M') and wired[1].ends_with("192300"));
 }
 
 BOOST_AUTO_TEST_CASE(HasAnotherGameWhereThePositionIsNotTheNext)

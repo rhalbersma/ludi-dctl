@@ -24,7 +24,7 @@ namespace ludi::dctl::pdn {
 template<variant const& V>
 struct line
 {
-        static constexpr auto const& variant = V;
+        static constexpr auto const& variant = V; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         using state_type  = basic_state<V>;                  // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using action_type = basic_successor<V>::action_type; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized

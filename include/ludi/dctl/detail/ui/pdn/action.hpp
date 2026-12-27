@@ -273,9 +273,9 @@ template<variant const& V>
         auto text = std::string();
         for (auto const sq : squares) {
                 if (not text.empty()) {
-                        text += a.is_jump() ? capture_separator(V) : '-';
+                        text += a.is_jump() ? capture_separator(V) : '-'; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 }
-                text += is_algebraic(V) ? ludi::geom::to_algebraic(sq) : std::to_string(ludi::geom::to_numeric(board_type::spec, sq));
+                text += is_algebraic(V) ? ludi::geom::to_algebraic(sq) : std::to_string(ludi::geom::to_numeric(board_type::spec, sq)); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         }
         return text;
 }

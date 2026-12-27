@@ -60,8 +60,8 @@ public:
         {}
 
         // It only has a name once there is a game.
-        [[nodiscard]] static auto name()
-                -> std::string
+        [[nodiscard]] static auto name() noexcept
+                -> std::string_view
         {
                 return "DamExchange engine";
         }
