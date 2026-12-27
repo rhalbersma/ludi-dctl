@@ -16,16 +16,15 @@
 #include <ludi/dctl/detail/state/format.hpp>               // IWYU pragma: keep; formatter
 #include <ludi/dctl/detail/state/color.hpp>                // color
 #include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
+#include <ludi/dctl/detail/ui/dxp/action.hpp>              // to_move
 #include <ludi/dctl/detail/ui/dxp/connection.hpp>          // connection
 #include <ludi/dctl/detail/ui/dxp/message.hpp>             // acceptance_code, back_code, backacc, backreq, chat, color, gameacc, gameend, gamereq, message, move, protocol_version, read_message, reason_code, starting_position, stop_code, write_message
 #include <ludi/dctl/detail/ui/find_action.hpp>             // find_action
 #include <ludi/dctl/detail/ui/hub/limits.hpp>              // limits, time_per_action
 #include <ludi/dctl/detail/ui/squares.hpp>                 // dxp_token_set, read_squares
 #include <ludi/dctl/detail/variant.hpp>                    // variant
-#include <ludi/geom/labels/numeric.hpp>                    // to_numeric
-#include <ludi/geom/point.hpp>                             // point
 #include <ludi/tree/search/score.hpp>                      // is_mate
-#include <chrono>                                          // duration_cast, milliseconds, minutes, round, seconds, steady_clock
+#include <chrono>                                          // duration_cast, milliseconds, minutes, steady_clock
 #include <cstddef>                                         // size_t
 #include <cstdint>                                         // uint64_t
 #include <format>                                          // format
@@ -255,13 +254,7 @@ private:
 
         void send_action(action_type const& a)
         {
-                auto const number = [](auto sq) -> std::size_t { return ludi::geom::to_numeric(action_type::board_type::spec, static_cast<ludi::geom::point>(sq)); };
-
-                auto m = move{.time = std::chrono::round<std::chrono::seconds>(m_elapsed), .from_field = number(a.from()), .to_field = number(a.dest())};
-                for (auto const sq : a.captured_pieces()) {
-                        m.captured_pieces.push_back(number(sq));
-                }
-                send(m);
+                send(to_move(a, m_elapsed));
         }
 
         void count(reason_code r)

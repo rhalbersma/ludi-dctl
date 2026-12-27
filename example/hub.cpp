@@ -18,7 +18,7 @@ namespace {
 // The standard input and output, of which a thread of its own reads the former.
 class console
 {
-        mailbox m_inbox;
+        mailbox<std::string> m_inbox;
         std::jthread m_reader;
 
         void read()

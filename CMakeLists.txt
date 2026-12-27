@@ -189,23 +189,28 @@ target_sources(
         include/ludi/dctl/detail/ui/basic_token_set.hpp
         include/ludi/dctl/detail/ui/cb/engine.hpp
         include/ludi/dctl/detail/ui/cb/game.hpp
+        include/ludi/dctl/detail/ui/cb/host.hpp
         include/ludi/dctl/detail/ui/cb/interface.hpp
         include/ludi/dctl/detail/ui/cb/moves.hpp
         include/ludi/dctl/detail/ui/cb/position.hpp
         include/ludi/dctl/detail/ui/cb/squares.hpp
         include/ludi/dctl/detail/ui/color.hpp
         include/ludi/dctl/detail/ui/diagram.hpp
+        include/ludi/dctl/detail/ui/dxp/action.hpp
         include/ludi/dctl/detail/ui/dxp/connection.hpp
         include/ludi/dctl/detail/ui/dxp/engine.hpp
+        include/ludi/dctl/detail/ui/dxp/host.hpp
         include/ludi/dctl/detail/ui/dxp/message.hpp
         include/ludi/dctl/detail/ui/dxp/null_modem.hpp
         include/ludi/dctl/detail/ui/dxp/tcp_socket.hpp
         include/ludi/dctl/detail/ui/find_action.hpp
         include/ludi/dctl/detail/ui/hub/action.hpp
+        include/ludi/dctl/detail/ui/hub/bridge.hpp
         include/ludi/dctl/detail/ui/hub/engine.hpp
         include/ludi/dctl/detail/ui/hub/game.hpp
         include/ludi/dctl/detail/ui/hub/limits.hpp
         include/ludi/dctl/detail/ui/hub/line.hpp
+        include/ludi/dctl/detail/ui/hub/match.hpp
         include/ludi/dctl/detail/ui/hub/player.hpp
         include/ludi/dctl/detail/ui/pdn/action.hpp
         include/ludi/dctl/detail/ui/pdn/format.hpp

@@ -13,9 +13,9 @@ file(
 
 find_package(Threads REQUIRED)
 
-# There are no sockets that a program can listen at.
+# There are no sockets, and no libraries to load.
 if(EMSCRIPTEN)
-    list(REMOVE_ITEM targets dxp.cpp)
+    list(REMOVE_ITEM targets cb_bridge.cpp dxp.cpp dxp_bridge.cpp)
 endif()
 
 foreach(t ${targets})
@@ -36,6 +36,11 @@ endforeach()
 # Boost.Asio takes the sockets of Windows from its own library, which MSVC finds by itself.
 if(MINGW)
     target_link_libraries(example.dxp PRIVATE ws2_32 mswsock)
+    target_link_libraries(example.dxp_bridge PRIVATE ws2_32 mswsock)
+    target_link_options(example.cb_bridge PRIVATE -static)
+endif()
+if(TARGET example.cb_bridge)
+    target_link_libraries(example.cb_bridge PRIVATE ${CMAKE_DL_LIBS})
 endif()
 
 add_subdirectory(cb)

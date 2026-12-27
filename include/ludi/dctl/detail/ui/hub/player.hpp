@@ -13,16 +13,14 @@
 #include <ludi/dctl/detail/search/search.hpp>              // search
 #include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state, initial_state
 #include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/ui/hub/action.hpp>              // read_action
 #include <ludi/dctl/detail/ui/hub/limits.hpp>              // limits
-#include <ludi/dctl/detail/ui/squares.hpp>                 // hub_token_set, read_squares
+#include <ludi/dctl/detail/ui/hub/match.hpp>               // read_match
 #include <ludi/dctl/detail/variant.hpp>                    // variant
 #include <ludi/tree/search/score.hpp>                      // is_mate
 #include <chrono>                                          // duration
 #include <cstddef>                                         // size_t
 #include <format>                                          // format
 #include <optional>                                        // optional
-#include <ranges>                                          // split
 #include <string>                                          // string
 #include <string_view>                                     // string_view
 #include <utility>                                         // move
@@ -75,23 +73,11 @@ public:
         [[nodiscard]] auto set_state(std::string_view position, std::string_view actions)
                 -> std::optional<std::string>
         {
-                auto const s = detail::read_squares<V, detail::hub_token_set>(position); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                if (not s) {
-                        return std::format("illegal position {}", position);
+                auto m = read_match<V>(position, actions); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                if (not m) {
+                        return std::move(m).error();
                 }
-                auto game = record<state_type>(*s, V.draws); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                for (auto const part : std::views::split(actions, ' ')) {
-                        auto const text = std::string_view(part);
-                        if (text.empty()) {
-                                continue;
-                        }
-                        auto const a = read_action(transition::actions(game.state()), text);
-                        if (not a) {
-                                return std::format("illegal move {}", text);
-                        }
-                        game.make(transition(), *a);
-                }
-                m_game = std::move(game);
+                m_game = std::move(m)->record;
                 m_best.reset();
                 return std::nullopt;
         }

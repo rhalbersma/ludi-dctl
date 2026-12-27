@@ -28,6 +28,12 @@ numbers are this repository's pull requests.
 - `std::format` with `{:bayeselo}` writes the players and the result of a game alone, as PGN for BayesElo to make ratings from, and
   `example/results.cpp` does so for whole files.
 - `dxp::engine` hands over every game that is over with `on_game`, and `example/dxp.cpp` saves them with `pdn=FILE`.
+- `hub::bridge` has an engine of another protocol play for a program that speaks Hub, such as a tournament manager. `cb::host`
+  and `cb::session` are for the engines of CheckerBoard, and `dxp::host` and `dxp::session` for a program at the other end of a
+  `dxp::connection`. `example/cb_bridge.cpp` loads the library of such an engine, and `example/dxp_bridge.cpp` connects to
+  such a program.
+- `hub::read_level` reads what a level command says, which `hub::to_limits` makes the limits of a search from, and
+  `hub::read_match` the game of a pos command. `cb::write_fen` writes the positions that `cb::read_fen` reads.
 
 ### Changed
 

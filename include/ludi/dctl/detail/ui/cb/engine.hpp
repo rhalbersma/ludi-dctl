@@ -20,7 +20,7 @@
 #include <ludi/dctl/detail/ui/cb/position.hpp>             // position, read_fen, to_position, to_state
 #include <ludi/dctl/detail/ui/routes.hpp>                  // routes
 #include <ludi/dctl/detail/ui/cb/squares.hpp>              // renumber, to_number
-#include <ludi/dctl/detail/ui/hub/limits.hpp>              // limits, max_time, read_number, time_per_action
+#include <ludi/dctl/detail/ui/hub/limits.hpp>              // default_num_actions, limits, max_time, read_number, time_per_action
 #include <ludi/dctl/detail/ui/version.hpp>                 // version
 #include <ludi/tree/search/score.hpp>                      // is_loss, is_mate, is_win
 #include <algorithm>                                       // clamp, copy_n, find_if, min
@@ -57,15 +57,14 @@ inline void write(std::span<char> buffer, std::string_view text)
 [[nodiscard]] inline auto time_for_move(double seconds, int info, int more_info)
         -> std::chrono::milliseconds
 {
-        constexpr auto num_actions = 30;  // how many more a game is taken to last
-        constexpr auto half        = 16U; // the bits of the increment, below those of the time left
-        constexpr auto low_half    = 0xFFFFU;
-        constexpr auto units       = std::array{0, 1, 10, 100}; // in milliseconds
+        constexpr auto half     = 16U; // the bits of the increment, below those of the time left
+        constexpr auto low_half = 0xFFFFU;
+        constexpr auto units    = std::array{0, 1, 10, 100}; // in milliseconds
 
         auto const unit = std::chrono::milliseconds(units.at((static_cast<unsigned>(info) >> increment_unit_shift) & increment_unit_mask));
         if (unit != std::chrono::milliseconds::zero()) {
                 auto const packed = static_cast<unsigned>(more_info);
-                return hub::time_per_action((packed >> half) * unit, (packed & low_half) * unit, num_actions);
+                return hub::time_per_action((packed >> half) * unit, (packed & low_half) * unit, hub::default_num_actions);
         }
         constexpr auto max_seconds = static_cast<double>(hub::max_time.count());
         auto const time            = seconds > 0 ? std::min(seconds, max_seconds) : 0.0; // which is what no number becomes, too

@@ -7,7 +7,7 @@
 #define LUDI_DCTL_DETAIL_UI_HUB_LIMITS_HPP
 
 #include <ludi/dctl/detail/ui/hub/line.hpp> // line
-#include <algorithm>                        // max, min
+#include <algorithm>                        // clamp, max, min
 #include <charconv>                         // from_chars
 #include <chrono>                           // milliseconds, seconds
 #include <cstddef>                          // size_t
@@ -78,37 +78,67 @@ struct limits
         return std::min((left + (n - 1) * increment) / n, left * 9 / 10); // NOLINT(readability-magic-numbers): nine tenths
 }
 
+// What a level command says.
+struct level
+{
+        std::optional<int> depth                           = {}; // NOLINT(readability-redundant-member-init)
+        std::optional<std::size_t> nodes                   = {}; // NOLINT(readability-redundant-member-init)
+        std::optional<std::chrono::milliseconds> move_time = {}; // NOLINT(readability-redundant-member-init): for this action
+        std::optional<int> moves                           = {}; // NOLINT(readability-redundant-member-init): that the time is for
+        std::optional<std::chrono::milliseconds> time      = {}; // NOLINT(readability-redundant-member-init): that is left
+        std::optional<std::chrono::milliseconds> increment = {}; // NOLINT(readability-redundant-member-init): for each action
+
+        [[nodiscard]] friend auto operator==(level const&, level const&) -> bool = default;
+};
+
+// There is none where a number is not one.
+[[nodiscard]] inline auto read_level(line const& l)
+        -> std::optional<level>
+{
+        auto result = level();
+        auto valid  = true;
+
+        auto const set = [&](std::string_view name, auto read, auto& value) -> void {
+                if (auto const text = l.find(name); text) {
+                        value = read(*text);
+                        valid = valid and value.has_value();
+                }
+        };
+        set("depth", read_number<int>, result.depth);
+        set("nodes", read_number<std::size_t>, result.nodes);
+        set("move-time", read_seconds, result.move_time);
+        set("moves", read_number<int>, result.moves);
+        set("time", read_seconds, result.time);
+        set("inc", read_seconds, result.increment);
+        return valid ? std::optional(result) : std::nullopt;
+}
+
+// How many more actions a game is taken to last where the level does not say.
+inline constexpr auto default_num_actions = 30;
+
+// What a level allows a single search.
+[[nodiscard]] constexpr auto to_limits(level const& l)
+        -> limits
+{
+        auto result = limits();
+        if (l.depth) {
+                result.depth = std::clamp(*l.depth, 1, limits::max_depth);
+        }
+        result.nodes = l.nodes.value_or(result.nodes);
+        result.time  = l.move_time.value_or(result.time);
+        if (l.time) {
+                auto const share = time_per_action(*l.time, l.increment.value_or(std::chrono::milliseconds::zero()), l.moves.value_or(default_num_actions));
+                result.time      = std::min(result.time, share);
+        }
+        return result;
+}
+
 // Reads what a level command allows; there is none where a number is not one.
 [[nodiscard]] inline auto read_limits(line const& l)
         -> std::optional<limits>
 {
-        // How many more actions a game is taken to last where the level does not say.
-        constexpr auto default_num_actions = 30;
-
-        auto result = limits();
-        auto valid  = true;
-
-        // Hands the value of an argument that is there to a function, as what read makes of it.
-        auto const with = [&](std::string_view name, auto read, auto use) -> void {
-                if (auto const text = l.find(name); text) {
-                        auto const value = read(*text);
-                        valid            = valid and value.has_value();
-                        if (value) {
-                                use(*value);
-                        }
-                }
-        };
-
-        with("depth", read_number<int>, [&](int n) -> void { result.depth = std::clamp(n, 1, limits::max_depth); });
-        with("nodes", read_number<std::size_t>, [&](std::size_t n) -> void { result.nodes = n; });
-        with("move-time", read_seconds, [&](auto t) -> void { result.time = t; });
-
-        auto num_actions = default_num_actions;
-        auto increment   = std::chrono::milliseconds::zero();
-        with("moves", read_number<int>, [&](int n) -> void { num_actions = n; });
-        with("inc", read_seconds, [&](auto t) -> void { increment = t; });
-        with("time", read_seconds, [&](auto t) -> void { result.time = std::min(result.time, time_per_action(t, increment, num_actions)); });
-        return valid ? std::optional(result) : std::nullopt;
+        auto const found = read_level(l);
+        return found ? std::optional(to_limits(*found)) : std::nullopt;
 }
 
 } // namespace ludi::dctl::hub

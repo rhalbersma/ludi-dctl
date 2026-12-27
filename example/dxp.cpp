@@ -3,57 +3,34 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include "mailbox.hpp"                                     // mailbox
-#include <ludi/dctl/state.hpp>                             // basic_state
-#include <ludi/dctl/state/color.hpp>                       // color
-#include <ludi/dctl/ui/dxp.hpp>                            // default_num_actions, engine, match, null_modem, tcp_socket, tally
-#include <ludi/dctl/ui/hub.hpp>                            // games, read_number
-#include <ludi/dctl/ui/pdn.hpp>                            // game, line, read, result, to_game
-#include <boost/asio/as_tuple.hpp>                         // as_tuple
-#include <boost/asio/awaitable.hpp>                        // awaitable
-#include <boost/asio/buffer.hpp>                           // buffer, dynamic_buffer
-#include <boost/asio/co_spawn.hpp>                         // co_spawn
-#include <boost/asio/completion_condition.hpp>             // transfer_at_least
-#include <boost/asio/connect.hpp>                          // connect
-#include <boost/asio/detached.hpp>                         // detached
-#include <boost/asio/experimental/awaitable_operators.hpp> // operator||
-#include <boost/asio/io_context.hpp>                       // io_context
-#include <boost/asio/ip/address.hpp>                       // make_address
-#include <boost/asio/ip/tcp.hpp>                           // tcp
-#include <boost/asio/post.hpp>                             // post
-#include <boost/asio/read.hpp>                             // async_read
-#include <boost/asio/serial_port.hpp>                      // serial_port
-#include <boost/asio/steady_timer.hpp>                     // steady_timer
-#include <boost/asio/use_awaitable.hpp>                    // use_awaitable
-#include <boost/asio/write.hpp>                            // async_write
-#include <boost/system/error_code.hpp>                     // error_code
-#include <algorithm>                                       // min
-#include <chrono>                                          // floor, minutes, seconds, steady_clock, system_clock
-#include <cstddef>                                         // size_t
-#include <cstdint>                                         // uint16_t, uint64_t
-#include <cstdio>                                          // fflush, stderr, stdout
-#include <cstdlib>                                         // EXIT_FAILURE, EXIT_SUCCESS
-#include <exception>                                       // exception
-#include <format>                                          // format
-#include <fstream>                                         // ofstream
-#include <ios>                                             // ios
-#include <optional>                                        // optional
-#include <ostream>                                         // flush
-#include <print>                                           // println
-#include <span>                                            // span
-#include <stdexcept>                                       // invalid_argument
-#include <stop_token>                                      // stop_callback, stop_token
-#include <string>                                          // string, to_string
-#include <string_view>                                     // string_view
-#include <thread>                                          // jthread
-#include <type_traits>                                     // type_identity
-#include <utility>                                         // exchange, move
-#include <variant>                                         // get_if
-#include <vector>                                          // vector
+#include "connection.hpp"            // connection, default_port, null_modem, tcp_socket
+#include <ludi/dctl/state.hpp>       // basic_state
+#include <ludi/dctl/state/color.hpp> // color
+#include <ludi/dctl/ui/dxp.hpp>      // default_num_actions, engine, match
+#include <ludi/dctl/ui/hub.hpp>      // games, read_number
+#include <ludi/dctl/ui/pdn.hpp>      // game, line, read, result, to_game
+#include <chrono>                    // floor, minutes, seconds, system_clock
+#include <cstddef>                   // size_t
+#include <cstdint>                   // uint16_t, uint64_t
+#include <cstdio>                    // fflush, stderr, stdout
+#include <cstdlib>                   // EXIT_FAILURE, EXIT_SUCCESS
+#include <exception>                 // exception
+#include <format>                    // format
+#include <fstream>                   // ofstream
+#include <ios>                       // ios
+#include <optional>                  // optional
+#include <ostream>                   // flush
+#include <print>                     // println
+#include <span>                      // span
+#include <stdexcept>                 // invalid_argument
+#include <string>                    // string, to_string
+#include <string_view>               // string_view
+#include <type_traits>               // type_identity
+#include <utility>                   // move
+#include <vector>                    // vector
 
 namespace {
 
-using boost::asio::ip::tcp;
 namespace dxp = ludi::dctl::dxp;
 namespace hub = ludi::dctl::hub;
 
@@ -63,198 +40,6 @@ void report(std::string_view text)
         std::println("{}", text);
         std::fflush(stdout);
 }
-
-// The two protocols of layer 1 that DamExchange has.
-namespace layer1 {
-
-using clock = std::chrono::steady_clock;
-
-constexpr auto token = boost::asio::as_tuple(boost::asio::use_awaitable);
-
-// What a protocol has to write is a single character or a whole message.
-[[nodiscard]] auto view(char const& c) noexcept
-        -> std::string_view
-{
-        return {&c, 1};
-}
-
-[[nodiscard]] auto view(std::string const& text) noexcept
-        -> std::string_view
-{
-        return text;
-}
-
-// At the end, whether the other side closes the line too once it has read everything.
-[[nodiscard]] auto closes(tcp::socket& s)
-        -> bool
-{
-        auto ignored = boost::system::error_code();
-        s.shutdown(tcp::socket::shutdown_send, ignored); // NOLINT(bugprone-unused-return-value): it returns what it writes
-        return true;
-}
-
-[[nodiscard]] auto closes(boost::asio::serial_port const& /* port */)
-        -> bool
-{
-        return false;
-}
-
-// Whether what the protocol has to write, if anything, was written.
-[[nodiscard]] auto write(auto& line, auto out)
-        -> boost::asio::awaitable<bool>
-{
-        if (out) {
-                auto const [error, size] = co_await boost::asio::async_write(line, boost::asio::buffer(view(*out)), token);
-                co_return not error;
-        }
-        co_return true;
-}
-
-// Any line with any protocol of layer 1. A thread of its own reads and writes, so that a search in another can go on meanwhile.
-class connection
-{
-        boost::asio::io_context m_context;
-        mailbox m_inbox;
-        mailbox m_outbox;
-        boost::asio::steady_timer m_timer = boost::asio::steady_timer(m_context); // for the worker only, like the next one
-        bool m_has_news                   = false;
-        std::jthread m_worker;
-
-        // For another thread, to have the loop below look again at what there is to do. The function runs in the thread of the loop.
-        void wake_up()
-        {
-                boost::asio::post(m_context, [this] -> void {
-                        m_has_news = true;
-                        m_timer.expires_at(clock::time_point::min());
-                });
-        }
-
-        // Until the line is closed, or for some time after the end: the other side may be gone. It sleeps until there is something
-        // to read or to send, or until the protocol has something to write after a while.
-        [[nodiscard]] auto run(auto line, auto protocol, std::stop_token ending)
-                -> boost::asio::awaitable<void>
-        {
-                using namespace boost::asio::experimental::awaitable_operators;
-                constexpr auto max_last_time = std::chrono::seconds(15);
-
-                auto const on_ending = std::stop_callback(ending, [this] -> void { wake_up(); });
-                auto buffer          = std::string();
-                auto last_time       = clock::time_point::max();
-                while (clock::now() < last_time) {
-                        // Before it looks, so that no news after that gets lost.
-                        m_has_news = false;
-                        // Asked first, so that all there is to send at the end has been sent.
-                        auto const is_ending = ending.stop_requested();
-                        if (is_ending and last_time == clock::time_point::max()) {
-                                last_time = clock::now() + max_last_time;
-                        }
-                        if (protocol.is_ready()) {
-                                if (auto const text = m_outbox.poll()) {
-                                        protocol.send(*text);
-                                        m_has_news = true; // there may be more
-                                } else if (is_ending and not closes(line)) {
-                                        break;
-                                }
-                        }
-                        if (not co_await write(line, protocol.wait(clock::now()))) {
-                                break;
-                        }
-
-                        // Whichever comes first, what was read is in the buffer.
-                        m_timer.expires_at(m_has_news ? clock::time_point::min() : std::min(last_time, protocol.deadline()));
-                        auto const first = co_await (boost::asio::async_read(line, boost::asio::dynamic_buffer(buffer), boost::asio::transfer_at_least(1), token) || m_timer.async_wait(token));
-                        for (auto const c : std::exchange(buffer, {})) {
-                                if (not co_await write(line, protocol.read(c, clock::now()))) {
-                                        break;
-                                }
-                                if (auto text = protocol.receive()) {
-                                        m_inbox.push(*std::move(text));
-                                }
-                        }
-                        if (auto const* const read = std::get_if<0>(&first); read != nullptr and std::get<0>(*read)) {
-                                break;
-                        }
-                }
-                m_inbox.close();
-        }
-
-public:
-        // Open makes the line from a context.
-        connection(auto open, auto protocol)
-                : m_worker([this, l = open(m_context), p = std::move(protocol)](std::stop_token ending) mutable -> void {
-                        boost::asio::co_spawn(m_context, run(std::move(l), std::move(p), std::move(ending)), boost::asio::detached);
-                        m_context.run();
-                })
-        {}
-
-        [[nodiscard]] auto receive()
-                -> std::optional<std::string>
-        {
-                return m_inbox.receive();
-        }
-
-        [[nodiscard]] auto poll()
-                -> std::optional<std::string>
-        {
-                return m_inbox.poll();
-        }
-
-        [[nodiscard]] auto is_closed()
-                -> bool
-        {
-                return m_inbox.is_closed();
-        }
-
-        void send(std::string_view text)
-        {
-                m_outbox.push(std::string(text));
-                wake_up();
-        }
-};
-
-// An initiator goes to a follower, which waits for it at one of its own addresses: with 0.0.0.0 at any of those.
-[[nodiscard]] auto tcp_socket(bool is_initiator, std::string const& host, std::uint16_t port)
-        -> connection
-{
-        auto const open = [&](boost::asio::io_context& context) -> tcp::socket {
-                auto s = tcp::socket(context);
-                if (is_initiator) {
-                        boost::asio::connect(s, tcp::resolver(context).resolve(host, std::to_string(port)));
-                } else {
-                        auto a = tcp::acceptor(context, tcp::endpoint(boost::asio::ip::make_address(host), port));
-                        report(std::format("waiting for an initiator at {}:{}", host, port));
-                        a.accept(s);
-                }
-                s.set_option(tcp::no_delay(true));
-                return s;
-        };
-        return {open, dxp::tcp_socket()};
-}
-
-// A serial line between two computers.
-[[nodiscard]] auto null_modem(bool is_initiator, std::string const& device)
-        -> connection
-{
-        auto const open = [&](boost::asio::io_context& context) -> boost::asio::serial_port {
-                using boost::asio::serial_port;
-                constexpr auto speed     = 9600U;
-                constexpr auto data_bits = 8U;
-
-                auto p = serial_port(context, device);
-                p.set_option(serial_port::baud_rate(speed));
-                p.set_option(serial_port::character_size(data_bits));
-                p.set_option(serial_port::stop_bits(serial_port::stop_bits::one));
-                p.set_option(serial_port::parity(serial_port::parity::none));
-                p.set_option(serial_port::flow_control(serial_port::flow_control::none));
-                return p;
-        };
-        return {open, dxp::null_modem(not is_initiator)};
-}
-
-} // namespace layer1
-
-// The port of the protocol.
-constexpr std::uint16_t default_port = 27'531;
 
 constexpr std::uint64_t default_hash = 64; // MiB
 
@@ -335,7 +120,7 @@ void set(options& o, std::string_view name, std::string_view value)
 [[nodiscard]] auto open(options const& o)
         -> layer1::connection
 {
-        return o.serial.empty() ? layer1::tcp_socket(o.is_initiator, o.host, o.port) : layer1::null_modem(o.is_initiator, o.serial);
+        return o.serial.empty() ? layer1::tcp_socket(o.is_initiator, o.host, o.port, report) : layer1::null_modem(o.is_initiator, o.serial);
 }
 
 // Adds a game to the end of a file.

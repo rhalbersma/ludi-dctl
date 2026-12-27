@@ -10,33 +10,33 @@
 #include <mutex>              // mutex, scoped_lock, unique_lock
 #include <optional>           // nullopt, optional
 #include <queue>              // queue
-#include <string>             // string
 #include <utility>            // move
 
-// The texts that one thread reads ahead, so that a search in another can look for one without waiting.
+// What some threads have for another, which waits for it, or goes on with a search and looks whether there is any.
+template<class T>
 class mailbox
 {
         std::mutex m_mutex;
         std::condition_variable m_has_news;
-        std::queue<std::string> m_texts;
+        std::queue<T> m_items;
         bool m_is_at_end = false;
 
         [[nodiscard]] auto pop()
-                -> std::optional<std::string>
+                -> std::optional<T>
         {
-                if (m_texts.empty()) {
+                if (m_items.empty()) {
                         return std::nullopt;
                 }
-                auto text = std::move(m_texts.front());
-                m_texts.pop();
-                return text;
+                auto item = std::move(m_items.front());
+                m_items.pop();
+                return item;
         }
 
 public:
-        void push(std::string text)
+        void push(T item)
         {
                 auto const lock = std::scoped_lock(m_mutex);
-                m_texts.push(std::move(text));
+                m_items.push(std::move(item));
                 m_has_news.notify_one();
         }
 
@@ -49,15 +49,15 @@ public:
         }
 
         [[nodiscard]] auto receive()
-                -> std::optional<std::string>
+                -> std::optional<T>
         {
                 auto lock = std::unique_lock(m_mutex);
-                m_has_news.wait(lock, [this] -> bool { return m_is_at_end or not m_texts.empty(); });
+                m_has_news.wait(lock, [this] -> bool { return m_is_at_end or not m_items.empty(); });
                 return pop();
         }
 
         [[nodiscard]] auto poll()
-                -> std::optional<std::string>
+                -> std::optional<T>
         {
                 auto const lock = std::scoped_lock(m_mutex);
                 return pop();
@@ -67,7 +67,7 @@ public:
                 -> bool
         {
                 auto const lock = std::scoped_lock(m_mutex);
-                return m_is_at_end and m_texts.empty();
+                return m_is_at_end and m_items.empty();
         }
 };
 

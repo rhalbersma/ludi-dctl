@@ -17,7 +17,9 @@
 #include <ludi/dctl/detail/ui/scanner.hpp>           // scanner
 #include <ludi/dctl/detail/util/type_traits.hpp>     // set_t, square_t
 #include <cstddef>                                   // size_t
+#include <format>                                    // format
 #include <optional>                                  // nullopt, optional
+#include <string>                                    // string
 #include <string_view>                               // string_view
 
 namespace ludi::dctl::cb {
@@ -168,6 +170,24 @@ template<game G>
                 scan.next();
         }
         return scan.empty() ? std::optional(result) : std::nullopt;
+}
+
+// Writes a position as read_fen reads it.
+template<game G>
+[[nodiscard]] auto write_fen(position const& p)
+        -> std::string
+{
+        auto const pieces = [&](int side) -> std::string {
+                auto text = std::string();
+                for (auto n = 1; n <= num_squares; ++n) {
+                        auto const square = at(p.squares, G::variant.board, renumber(G::type, n));
+                        if ((square & side) != 0) {
+                                text += std::format("{}{}{}", text.empty() ? "" : ",", (square & king) != 0 ? "K" : "", n);
+                        }
+                }
+                return text;
+        };
+        return std::format("{}:W{}:B{}", p.to_move == black ? 'B' : 'W', pieces(white), pieces(black));
 }
 
 } // namespace ludi::dctl::cb
