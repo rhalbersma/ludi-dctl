@@ -358,6 +358,46 @@ struct idle_plugin
         }
 };
 
+// Is told to play while it still prepares its first search, and moves in the second.
+struct slow_plugin
+{
+        std::vector<double> times;
+
+        [[nodiscard]] auto get_move(cb::board& squares, int /* to_move */, double seconds, std::span<char> /* status */, int& play_now, int /* info */, int /* more_info */, cb::move& /* m */)
+                -> cb::result
+        {
+                times.push_back(seconds);
+                if (times.size() == 1) {
+                        play_now = 1;
+                } else if (play_now == 0) {
+                        squares = cb::board();
+                }
+                return cb::result::unknown;
+        }
+
+        [[nodiscard]] static auto command(std::string_view /* text */, std::span<char> /* reply */)
+                -> bool
+        {
+                return false;
+        }
+};
+
+BOOST_AUTO_TEST_CASE(AnEngineThatWasStoppedBeforeItHadAMoveSearchesAgain)
+{
+        auto p = slow_plugin();
+        auto s = board_script({});
+        auto h = cb::host<slow_plugin, at_once, board_script>(&p, &s);
+        h.start({.from = {.squares = {{{1}}}, .to_move = 0}, .seconds = 5, .info = 0, .more_info = 0, .history = {}});
+        BOOST_CHECK(p.times == std::vector({5.0, 0.001}));
+}
+
+BOOST_AUTO_TEST_CASE(TheTimeForAnActionCanComeFromTheProgram)
+{
+        auto const r = cb::with_time({}, {.time = ms(1'000), .increment = ms(10), .average = ms(20)});
+        BOOST_CHECK_EQUAL(r.seconds, 0.02);
+        BOOST_CHECK(cb::with_time({}, {.average = ms(20)}) == (cb::request{.from = {}, .seconds = 0.02, .info = 0, .more_info = 0, .history = {}}));
+}
+
 BOOST_AUTO_TEST_CASE(TellsTheGameSinceTheLastCaptureOrPawnMove)
 {
         auto p          = idle_plugin();

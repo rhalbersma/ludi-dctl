@@ -24,7 +24,12 @@
 #include <variant>              // variant
 
 #ifdef _WIN32
+// The SDK and MinGW do not spell it alike.
+#ifdef _MSC_VER
+#include <Windows.h> // FreeLibrary, GetProcAddress, GetStdHandle, HMODULE, LoadLibraryA, SetStdHandle
+#else
 #include <windows.h> // FreeLibrary, GetProcAddress, GetStdHandle, HMODULE, LoadLibraryA, SetStdHandle
+#endif
 #define LUDI_DCTL_CB_CALL __stdcall
 #else
 #include <dlfcn.h> // dlclose, dlopen, dlsym
@@ -63,7 +68,7 @@ public:
                 -> Function*
         {
 #ifdef _WIN32
-                auto const f = GetProcAddress(m_handle, name);
+                auto* const f = reinterpret_cast<void*>(GetProcAddress(m_handle, name)); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): as dlsym has it
 #else
                 auto* const f = dlsym(m_handle, name);
 #endif

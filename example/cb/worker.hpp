@@ -13,7 +13,11 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <windows.h>
+#ifdef _MSC_VER
+#include <Windows.h> // as the SDK spells it
+#else
+#include <windows.h> // as MinGW does
+#endif
 #include <memory>     // make_unique, unique_ptr
 #include <stop_token> // stop_source, stop_token
 #else

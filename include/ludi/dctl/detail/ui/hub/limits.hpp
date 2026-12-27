@@ -73,6 +73,9 @@ struct level
         std::optional<std::chrono::milliseconds> time      = {}; // NOLINT(readability-redundant-member-init): that is left, with the increment for this action
         std::optional<std::chrono::milliseconds> increment = {}; // NOLINT(readability-redundant-member-init): for each action
 
+        // The time to use for this action on average, from a program that divides the time by itself. It is not in the protocol.
+        std::optional<std::chrono::milliseconds> average = {}; // NOLINT(readability-redundant-member-init)
+
         [[nodiscard]] friend auto operator==(level const&, level const&) -> bool = default;
 };
 
@@ -96,6 +99,7 @@ struct level
         set("moves", read_number<int>, result.moves);
         set("time", read_seconds, result.time);
         set("inc", read_seconds, result.increment);
+        set("average", read_seconds, result.average);
         if (result.time and result.increment) {
                 *result.time += *result.increment;
         }

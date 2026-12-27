@@ -258,7 +258,7 @@ private:
         {
                 if (m_on_game) {
                         auto const value = r == reason_code::i_win ? std::optional(+1) : r == reason_code::i_give_up ? std::optional(-1)
-                                                                                 : r == reason_code::draw            ? std::optional(0)
+                                                                               : r == reason_code::draw              ? std::optional(0)
                                                                                                                      : std::nullopt;
                         m_on_game({.start = m_start, .actions = m_actions, .side = m_side, .other_name = m_other_name, .value = value});
                 }
@@ -407,8 +407,8 @@ private:
                         return reply(acceptance_code::other_version);
                 }
                 auto const s = r.start == starting_position::normal
-                                       ? std::optional(initial_state<V>())                                                                                   // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                                       : dctl::detail::read_squares<V, dctl::detail::dxp_token_set>(std::to_underlying(r.color_to_move_first) + r.position); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                                     ? std::optional(initial_state<V>())                                                                                   // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                                     : dctl::detail::read_squares<V, dctl::detail::dxp_token_set>(std::to_underlying(r.color_to_move_first) + r.position); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 if (not s) {
                         return reply(acceptance_code::not_this_game);
                 }

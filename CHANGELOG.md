@@ -39,10 +39,12 @@ numbers are this repository's pull requests.
   `std::stop_token` says to stop. The engines for Hub and DamExchange do nothing but wait for the next message, and obey it at once.
 - `hub::read_level` reads what a level command says, which `hub::to_limits` makes the limits of a search from, and
   `hub::read_match` the game of a pos command. `cb::write_fen` writes the positions that `cb::read_fen` reads.
+- `hub::level` takes an `average`, the time to use for the next action, from a program that divides the time by itself. An engine
+  of CheckerBoard then knows only of that time. One that is told to play before it has found an action searches once more.
 
 ### Changed
 
-- CI runs on cpp-ci v0.27.0, which leaves out the tests whose inputs are what they were when they last passed.
+- CI runs on cpp-ci v0.27.1, which leaves out the tests whose inputs are what they were when they last passed.
 - **Breaking:** the format specs have whole names. A state takes `{:diagram}` and `{:fen}`, for `d` and `f`, and an action
   `{:algebraic}` and `{:numeric}`, for `a` and `n`. New are `{:hub}` for both, and `{:dxp}` for a state, as those protocols
   write them. `{:hub}` takes the place of `hub::write_action`.

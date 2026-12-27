@@ -90,7 +90,8 @@ struct response
         using seconds        = std::chrono::duration<double>;
         auto const increment = l.increment.value_or(std::chrono::milliseconds::zero());
         auto const has_clock = l.time and not l.move_time and not l.moves;
-        auto const time      = has_clock ? seconds(average_time(*l.time, increment)) : seconds(hub::to_limits(l).time);
+        auto const time      = l.average ? seconds(*l.average) : has_clock ? seconds(average_time(*l.time, increment))
+                                                                           : seconds(hub::to_limits(l).time);
         r.seconds            = std::min(time.count(), max_seconds);
         if (l.move_time) {
                 info |= exact_time;
@@ -138,10 +139,21 @@ class host
                 // Some engines have no such command, and see fewer draws without it.
                 static_cast<void>(ask("set gamehist " + r.history));
 
-                auto status   = std::array<char, reply_size + 1>();
-                auto m        = move();
-                auto const to = m_plugin->get_move(r.from.squares, r.from.to_move, r.seconds, std::span(status).first(reply_size), m_play_now, r.info, r.more_info, m);
-                return {.squares = r.from.squares, .status = std::string(status.data()), .value = to};
+                auto result = response{.squares = r.from.squares, .status = {}, .value = {}};
+                auto once   = [&](double seconds) -> void {
+                        auto status    = std::array<char, reply_size + 1>();
+                        auto m         = move();
+                        result.squares = r.from.squares;
+                        result.value   = m_plugin->get_move(result.squares, r.from.to_move, seconds, std::span(status).first(reply_size), m_play_now, r.info, r.more_info, m);
+                        result.status  = std::string(status.data());
+                };
+                once(r.seconds);
+                if (result.squares == r.from.squares and std::atomic_ref(m_play_now).exchange(0, std::memory_order_relaxed) != 0) {
+                        // It was told to play before it had a move to play. So it gets another chance, for as short as it can.
+                        constexpr auto min_seconds = 0.001;
+                        once(min_seconds);
+                }
+                return result;
         }
 
 public:
