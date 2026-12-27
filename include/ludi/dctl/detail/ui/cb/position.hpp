@@ -6,6 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_UI_CB_POSITION_HPP
 #define LUDI_DCTL_DETAIL_UI_CB_POSITION_HPP
 
+#include <ludi/dctl/detail/board/board.hpp>          // board
 #include <ludi/dctl/detail/board/mask.hpp>           // basic_mask
 #include <ludi/dctl/detail/state/basic_state.hpp>    // basic_state, variant_board
 #include <ludi/dctl/detail/state/color.hpp>          // black_c, color, white_c

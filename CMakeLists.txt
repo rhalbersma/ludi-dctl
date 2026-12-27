@@ -104,6 +104,12 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang" AND CMAKE_CXX_COMPILER_VERSION VE
     target_compile_options(${PROJECT_NAME} INTERFACE -fexperimental-library)
 endif()
 
+# Without this flag there are no threads there, though Threads::Threads finds that there are.
+if(EMSCRIPTEN)
+    target_compile_options(${PROJECT_NAME} INTERFACE -pthread)
+    target_link_options(${PROJECT_NAME} INTERFACE -pthread)
+endif()
+
 # std::print writes to a Windows console through libstdc++'s experimental library.
 if(MINGW)
     target_link_libraries(${PROJECT_NAME} INTERFACE stdc++exp)

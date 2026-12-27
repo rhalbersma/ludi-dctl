@@ -10,7 +10,7 @@
 #include <cstddef>            // size_t
 #include <deque>              // deque
 #include <initializer_list>   // initializer_list
-#include <mutex>              // mutex, scoped_lock, unique_lock
+#include <mutex>              // mutex, unique_lock
 #include <optional>           // nullopt, optional
 #include <string>             // string
 #include <string_view>        // string_view
@@ -64,7 +64,7 @@ public:
 
         void send(std::string_view text)
         {
-                auto const lock = std::scoped_lock(m_mutex);
+                auto const lock = std::unique_lock(m_mutex);
                 m_sent.emplace_back(text);
                 m_has_news.notify_one();
         }
@@ -72,7 +72,7 @@ public:
         [[nodiscard]] auto sent()
                 -> std::vector<std::string>
         {
-                auto const lock = std::scoped_lock(m_mutex);
+                auto const lock = std::unique_lock(m_mutex);
                 return m_sent;
         }
 };

@@ -6,16 +6,25 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/detail/rules/rules.hpp> // rule, rules_def
-#include <ludi/dctl/detail/state/color.hpp> // color
-#include <ludi/dctl/detail/variant.hpp>     // rules, variant
-#include <ludi/geom/played.hpp>             // played
-#include <array>                            // array
-#include <format>                           // format
-#include <optional>                         // optional
-#include <string>                           // string
-#include <string_view>                      // string_view
-#include <utility>                          // to_underlying
+#include <ludi/dctl/detail/rules/checkers.hpp>      // checkers
+#include <ludi/dctl/detail/rules/czech.hpp>         // czech
+#include <ludi/dctl/detail/rules/frisian.hpp>       // frisian
+#include <ludi/dctl/detail/rules/international.hpp> // international
+#include <ludi/dctl/detail/rules/italian.hpp>       // italian
+#include <ludi/dctl/detail/rules/pool.hpp>          // pool
+#include <ludi/dctl/detail/rules/rules.hpp>         // rule, rules_def
+#include <ludi/dctl/detail/rules/russian.hpp>       // russian
+#include <ludi/dctl/detail/rules/spanish.hpp>       // spanish
+#include <ludi/dctl/detail/rules/thai.hpp>          // thai
+#include <ludi/dctl/detail/state/color.hpp>         // color
+#include <ludi/dctl/detail/variant.hpp>             // variant
+#include <ludi/geom/played.hpp>                     // played
+#include <array>                                    // array
+#include <format>                                   // format
+#include <optional>                                 // optional
+#include <string>                                   // string
+#include <string_view>                              // string_view
+#include <utility>                                  // to_underlying
 
 // The kinds of draughts that the standard has a number for.
 // https://wiegerw.github.io/pdn/pdf/pdn_standard.pdf, chapter 11

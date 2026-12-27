@@ -188,7 +188,7 @@ public:
         void start(request r)
         {
                 std::atomic_ref(m_play_now).store(0, std::memory_order_relaxed);
-                m_runner.run([this, r = std::move(r)] -> void { m_inbox->push(search(r)); });
+                m_runner.run([this, asked = std::move(r)] -> void { m_inbox->push(search(asked)); });
         }
 
         // Has the search respond as soon as it can.

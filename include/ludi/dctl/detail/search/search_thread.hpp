@@ -39,11 +39,10 @@ public:
         {
                 stop();
                 m_is_pondering.store(is_pondering, std::memory_order_relaxed);
-                m_thread = std::jthread([this, l, transition = std::move(transition), game = std::move(game), on_iteration = std::move(on_iteration), on_end = std::move(on_end)](std::stop_token const& ending) mutable -> void {
-                        auto const found                  = m_search.go(transition, game, l, ending, on_iteration, &m_is_pondering);
-                        std::optional<record<State>> next = on_end(found, ending.stop_requested());
-                        if (next) {
-                                static_cast<void>(m_search.go(transition, *next, limits(), ending, [](auto const&) -> void {}));
+                m_thread = std::jthread([this, l, t = std::move(transition), g = std::move(game), report = std::move(on_iteration), finish = std::move(on_end)](std::stop_token const& ending) mutable -> void {
+                        auto const found = m_search.go(t, g, l, ending, report, &m_is_pondering);
+                        if (std::optional<record<State>> const next = finish(found, ending.stop_requested()); next) {
+                                static_cast<void>(m_search.go(t, *next, limits(), ending, [](auto const&) -> void {}));
                         }
                 });
         }

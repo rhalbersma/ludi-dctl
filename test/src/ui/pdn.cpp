@@ -8,6 +8,7 @@
 #include <ludi/dctl/ui/pdn.hpp>     // comment, change, game, game_type, glyph, line, ply, read, read_action, read_games, read_line, result, to_game, turn, variation, write, write_action
 #include <ludi/dctl/variant.hpp>    // variants
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_CASE_TEMPLATE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_CHECK_EXCEPTION, BOOST_CHECK_THROW, BOOST_REQUIRE, BOOST_REQUIRE_EQUAL, BOOST_TEST_CONTEXT
+#include <format>                   // format, format_error, make_format_args, vformat
 #include <optional>                 // nullopt
 #include <random>                   // mt19937
 #include <ranges>                   // iota
@@ -83,7 +84,7 @@ BOOST_AUTO_TEST_CASE(ReadsTheItemsOfAGame)
 
 BOOST_AUTO_TEST_CASE(WritesAResultForBayesElo)
 {
-        auto const written_result = [](std::string const& tags, std::string const& end = "*") -> std::string {
+        auto const written_result = [](std::string const& tags, std::string const& end) -> std::string {
                 return std::format("{:bayeselo}", pdn::read_games(R"([Event "x"][White "A \"1\""][Black "B"])" + tags + " 1. 32-28 " + end).front());
         };
         auto const expected = [](std::string const& r) -> std::string {
@@ -94,21 +95,26 @@ BOOST_AUTO_TEST_CASE(WritesAResultForBayesElo)
                        R"([Result ")" +
                        r + "\"]\n\n" + r + "\n\n";
         };
-        BOOST_CHECK_EQUAL(written_result(R"([Result "2-0"])"), expected("1-0"));
-        BOOST_CHECK_EQUAL(written_result(R"([Result "0-2"])"), expected("0-1"));
-        BOOST_CHECK_EQUAL(written_result(R"([Result "1-1"])"), expected("1/2-1/2"));
-        BOOST_CHECK_EQUAL(written_result(R"([Result "1-0"])"), expected("1-0"));
-        BOOST_CHECK_EQUAL(written_result(R"([Result "0-1"])"), expected("0-1"));
-        BOOST_CHECK_EQUAL(written_result(R"([Result "1/2-1/2"])"), expected("1/2-1/2"));
-
-        // The result at the end is for a game without one in its tag.
-        BOOST_CHECK_EQUAL(written_result("", "0-2"), expected("0-1"));
-        BOOST_CHECK_EQUAL(written_result(R"([Result "*"])", "2-0"), expected("1-0"));
-        BOOST_CHECK_EQUAL(written_result(R"([Result "1-1"])", "2-0"), expected("1/2-1/2"));
-        BOOST_CHECK_EQUAL(written_result(R"([Result "0-0"])", "2-0"), expected("*"));
-
-        BOOST_CHECK_EQUAL(written_result(R"([Result "*"])"), expected("*"));
-        BOOST_CHECK_EQUAL(written_result(R"([Result "1+ - 1-"])"), expected("*"));
+        for (auto const& [tags, end, result] : {
+                     std::tuple(R"([Result "2-0"])", "*", "1-0"),
+                     std::tuple(R"([Result "0-2"])", "*", "0-1"),
+                     std::tuple(R"([Result "1-1"])", "*", "1/2-1/2"),
+                     std::tuple(R"([Result "1-0"])", "*", "1-0"),
+                     std::tuple(R"([Result "0-1"])", "*", "0-1"),
+                     std::tuple(R"([Result "1/2-1/2"])", "*", "1/2-1/2"),
+                     // The result at the end is for a game without one in its tag.
+                     std::tuple("", "0-2", "0-1"),
+                     std::tuple(R"([Result "*"])", "2-0", "1-0"),
+                     std::tuple(R"([Result "1-1"])", "2-0", "1/2-1/2"),
+                     std::tuple(R"([Result "0-0"])", "2-0", "*"),
+                     std::tuple(R"([Result "*"])", "*", "*"),
+                     std::tuple(R"([Result "1+ - 1-"])", "*", "*"),
+             }) {
+                BOOST_TEST_CONTEXT(tags << ' ' << end)
+                {
+                        BOOST_CHECK_EQUAL(written_result(tags, end), expected(result));
+                }
+        }
         // One without two names has no result either.
         for (auto const* const names : {R"([White "A"])", R"([Black "B"])", R"([White "A"][Black "?"])", R"([White ""][Black "B"])"}) {
                 BOOST_CHECK(std::format("{:bayeselo}", pdn::read_games(names + std::string(R"([Result "2-0"] *)")).front()).ends_with("[Result \"*\"]\n\n*\n\n"));

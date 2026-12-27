@@ -16,7 +16,7 @@
 #include <deque>                     // deque
 #include <future>                    // async, launch
 #include <initializer_list>          // initializer_list
-#include <mutex>                     // mutex, scoped_lock, unique_lock
+#include <mutex>                     // mutex, unique_lock
 #include <optional>                  // nullopt, optional
 #include <sstream>                   // istringstream
 #include <string>                    // string
@@ -64,14 +64,14 @@ public:
 
         void push(std::string_view text)
         {
-                auto const lock = std::scoped_lock(m_mutex);
+                auto const lock = std::unique_lock(m_mutex);
                 m_lines.emplace_back(text);
                 m_has_news.notify_one();
         }
 
         void close()
         {
-                auto const lock = std::scoped_lock(m_mutex);
+                auto const lock = std::unique_lock(m_mutex);
                 m_is_closed     = true;
                 m_has_news.notify_one();
         }
@@ -122,7 +122,11 @@ using international = followed<variants::international>;
         });
 }
 
-auto const accepted = dxp::write_message(dxp::gameacc{.follower_name = "Ludi"}); // NOLINT(cert-err58-cpp, bugprone-throwing-static-initialization)
+[[nodiscard]] auto accepted()
+        -> std::string
+{
+        return dxp::write_message(dxp::gameacc{.follower_name = "Ludi"});
+}
 
 BOOST_AUTO_TEST_SUITE(DamExchange)
 
@@ -213,7 +217,7 @@ BOOST_AUTO_TEST_CASE(AFollowerAnswersARequest)
         // It has the first move, and there is nobody to answer it.
         auto const plays = international({request(dxp::color::white, dxp::color::white, {{47, 'W'}, {6, 'z'}}, 75), "(M)"});
         BOOST_REQUIRE(plays.sent.size() == 2);
-        BOOST_CHECK_EQUAL(plays.sent[0], accepted);
+        BOOST_CHECK_EQUAL(plays.sent[0], accepted());
         BOOST_CHECK(plays.sent[1].starts_with("M000047"));
         BOOST_CHECK(plays.tally == dxp::tally{.unfinished = 1});
 
@@ -231,12 +235,12 @@ BOOST_AUTO_TEST_CASE(TheOneToMoveSaysHowTheGameEnded)
 {
         // The initiator captures the last piece of the follower, which gives up.
         auto const loses = international({request(dxp::color::black, dxp::color::white, {{28, 'w'}, {22, 'z'}}), "M000028170122", "E00", "E01"});
-        BOOST_CHECK(loses.sent == (std::vector<std::string>{accepted, "E10"}));
+        BOOST_CHECK(loses.sent == (std::vector<std::string>{accepted(), "E10"}));
         BOOST_CHECK(loses.tally == dxp::tally{.losses = 1});
 
         // The follower does so, and the initiator gives up.
         auto const wins = international({request(dxp::color::white, dxp::color::white, {{28, 'w'}, {22, 'z'}}), "(M)", "E11"});
-        BOOST_CHECK(wins.sent == (std::vector<std::string>{accepted, "M000028170122", "E01"}));
+        BOOST_CHECK(wins.sent == (std::vector<std::string>{accepted(), "M000028170122", "E01"}));
         BOOST_CHECK(wins.tally == dxp::tally{.wins = 1});
 
         // What is certain does not depend on what the other side says.
@@ -247,7 +251,7 @@ BOOST_AUTO_TEST_CASE(TheOneToMoveSaysHowTheGameEnded)
         auto const breaks = followed<variants::breakthrough>({request(dxp::color::black, dxp::color::white, {{7, 'w'}, {20, 'z'}}), "M00000701"
                                                                                                                                     "00",
                                                               "E01"});
-        BOOST_CHECK(breaks.sent == (std::vector<std::string>{accepted, "E10"}));
+        BOOST_CHECK(breaks.sent == (std::vector<std::string>{accepted(), "E10"}));
 }
 
 BOOST_AUTO_TEST_CASE(AGameEndsAfterItsNumberOfMoves)
@@ -277,16 +281,16 @@ BOOST_AUTO_TEST_CASE(AFollowerGoesBack)
         // Black has a pawn with one way to go. Both sides move, after which white goes back to its own first move, and has another.
         auto const start = request(dxp::color::black, dxp::color::white, {{47, 'w'}, {5, 'z'}});
         auto const back  = international({start, "M0000474100", "(M)", "B001W", "M0000474200", "(M)", "Cwell", "E11"});
-        BOOST_CHECK(back.sent == (std::vector<std::string>{accepted, "M0000051000", "K0", "M0000051000", "E01"}));
+        BOOST_CHECK(back.sent == (std::vector<std::string>{accepted(), "M0000051000", "K0", "M0000051000", "E01"}));
         BOOST_CHECK(back.tally == dxp::tally{.wins = 1});
 
         // There is no such move yet.
         auto const ahead = international({start, "B001Z", "M0000474200", "(M)"});
-        BOOST_CHECK(ahead.sent == (std::vector<std::string>{accepted, "K2", "M0000051000"}));
+        BOOST_CHECK(ahead.sent == (std::vector<std::string>{accepted(), "K2", "M0000051000"}));
 
         // Where black starts, its first move is number 1, and that of white after it number 2.
         auto const black = international({request(dxp::color::white, dxp::color::black, {{46, 'w'}, {5, 'z'}}), "M0000051000", "(M)", "B001Z", "M0000051000", "(M)"});
-        BOOST_CHECK(black.sent == (std::vector<std::string>{accepted, "M0000464100", "K0", "M0000464100"}));
+        BOOST_CHECK(black.sent == (std::vector<std::string>{accepted(), "M0000464100", "K0", "M0000464100"}));
 }
 
 // It gives up a search when there is something else to do, but not for a chat.
@@ -294,7 +298,7 @@ BOOST_AUTO_TEST_CASE(AMessageEndsASearch)
 {
         auto const start = request(dxp::color::white, dxp::color::white, {{47, 'W'}, {48, 'W'}, {1, 'Z'}, {2, 'Z'}});
         auto const f     = international({start, "B009W", "(K2)", "Cwell", "E01"});
-        BOOST_CHECK(f.sent == (std::vector<std::string>{accepted, "K2", "E01"}));
+        BOOST_CHECK(f.sent == (std::vector<std::string>{accepted(), "K2", "E01"}));
         BOOST_CHECK(f.tally == dxp::tally{.unfinished = 1});
 }
 
@@ -311,7 +315,7 @@ BOOST_AUTO_TEST_CASE(AnInitiatorAsksForItsGames)
         auto const name = "Ludi" + std::string(28, ' ');
 
         // Black has the first game, so the follower opens it. The second one is the last, which the initiator says as it ends.
-        auto const [sent, sum] = initiate({accepted, "E00", accepted, "(M)", "E00"}, {.num_games = 2, .time = std::chrono::minutes::zero(), .num_actions = 1, .side = color::black});
+        auto const [sent, sum] = initiate({accepted(), "E00", accepted(), "(M)", "E00"}, {.num_games = 2, .time = std::chrono::minutes::zero(), .num_actions = 1, .side = color::black});
         BOOST_REQUIRE(sent.size() == 5);
         BOOST_CHECK_EQUAL(sent[0], "R01" + name + "W000001A");
         BOOST_CHECK_EQUAL(sent[1], "E00");

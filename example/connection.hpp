@@ -33,7 +33,7 @@
 #include <functional>                                      // function
 #include <optional>                                        // optional
 #include <stop_token>                                      // stop_callback, stop_token
-#include <string>                                          // string, to_string
+#include <string>                                          // string
 #include <string_view>                                     // string_view
 #include <thread>                                          // jthread
 #include <utility>                                         // exchange, move
@@ -194,7 +194,7 @@ public:
         auto const open = [&](boost::asio::io_context& context) -> boost::asio::ip::tcp::socket {
                 auto s = boost::asio::ip::tcp::socket(context);
                 if (is_initiator) {
-                        boost::asio::connect(s, boost::asio::ip::tcp::resolver(context).resolve(host, std::to_string(port)));
+                        boost::asio::connect(s, boost::asio::ip::tcp::resolver(context).resolve(host, std::format("{}", port)));
                 } else {
                         auto a = boost::asio::ip::tcp::acceptor(context, boost::asio::ip::tcp::endpoint(boost::asio::ip::make_address(host), port));
                         log(std::format("waiting for an initiator at {}:{}", host, port));

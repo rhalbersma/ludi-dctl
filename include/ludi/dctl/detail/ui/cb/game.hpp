@@ -8,7 +8,7 @@
 
 #include <ludi/dctl/detail/ui/cb/interface.hpp> // board_size, game_type
 #include <ludi/dctl/detail/variant.hpp>         // variant, variants
-#include <ludi/geom/region.hpp>                 // rect
+#include <ludi/geom/region.hpp>                 // IWYU pragma: keep; rect
 #include <concepts>                             // convertible_to, same_as
 #include <string_view>                          // string_view
 #include <type_traits>                          // remove_cv_t

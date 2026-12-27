@@ -32,7 +32,7 @@
 #include <cstdint>                                         // uint64_t
 #include <format>                                          // format
 #include <new>                                             // bad_alloc
-#include <mutex>                                           // mutex, scoped_lock
+#include <mutex>                                           // mutex, unique_lock
 #include <optional>                                        // nullopt, optional
 #include <ranges>                                          // split
 #include <span>                                            // span
@@ -156,7 +156,7 @@ class engine
         [[nodiscard]] auto can_ponder()
                 -> bool
         {
-                auto const lock = std::scoped_lock(m_mutex);
+                auto const lock = std::unique_lock(m_mutex);
                 return m_settings.can_ponder;
         }
 
@@ -165,7 +165,7 @@ class engine
                 -> record<state_type>
         {
                 auto next = [&] -> settings {
-                        auto const lock = std::scoped_lock(m_mutex);
+                        auto const lock = std::unique_lock(m_mutex);
                         return {.hash = m_settings.hash, .game = std::exchange(m_settings.game, std::nullopt)};
                 }();
                 if (m_hash != next.hash) {
@@ -239,11 +239,11 @@ class engine
                         return list_moves<G>(value);
                 }
                 if (name == "hashsize") {
-                        auto const lock = std::scoped_lock(m_mutex);
+                        auto const lock = std::unique_lock(m_mutex);
                         return std::format("{}", m_settings.hash);
                 }
                 if (name == "ponder") {
-                        auto const lock = std::scoped_lock(m_mutex);
+                        auto const lock = std::unique_lock(m_mutex);
                         return m_settings.can_ponder ? "1" : "0";
                 }
                 return std::nullopt;
@@ -257,18 +257,18 @@ class engine
                         if (not n) {
                                 return std::nullopt;
                         }
-                        auto const lock = std::scoped_lock(m_mutex);
+                        auto const lock = std::unique_lock(m_mutex);
                         m_settings.hash = std::clamp(*n, min_hash, max_hash);
                         return std::format("hashsize set to {}", m_settings.hash);
                 }
                 if (name == "ponder" and (value == "0" or value == "1")) {
-                        auto const lock       = std::scoped_lock(m_mutex);
+                        auto const lock       = std::unique_lock(m_mutex);
                         m_settings.can_ponder = value == "1";
                         return std::format("ponder set to {}", value);
                 }
                 if (name == "gamehist") {
                         auto game       = read_game(value);
-                        auto const lock = std::scoped_lock(m_mutex);
+                        auto const lock = std::unique_lock(m_mutex);
                         m_settings.game = std::move(game);
                         return m_settings.game ? std::optional<std::string>("gamehist set") : std::nullopt;
                 }
@@ -281,7 +281,7 @@ public:
         [[nodiscard]] auto get_move(board& squares, int to_move, double seconds, std::span<char> status_line, int& play_now, int info, int more_info, move& m)
                 -> result
         {
-                auto const lock     = std::scoped_lock(m_search_mutex);
+                auto const lock     = std::unique_lock(m_search_mutex);
                 auto is_out_of_time = stopper(std::stop_token(), {.time = time_for_move(seconds, info, more_info)});
                 m                   = {};
                 m_next.reset();
@@ -335,7 +335,7 @@ public:
         [[nodiscard]] auto ponder(std::stop_token const& ending, std::chrono::milliseconds time)
                 -> bool
         {
-                auto const lock = std::scoped_lock(m_search_mutex);
+                auto const lock = std::unique_lock(m_search_mutex);
                 // One that is told to stop before it could start leaves the game to the next.
                 if (not m_next or not can_ponder() or ending.stop_requested()) {
                         return false;

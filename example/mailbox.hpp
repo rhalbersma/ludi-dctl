@@ -7,7 +7,7 @@
 #define EXAMPLE_MAILBOX_HPP
 
 #include <condition_variable> // condition_variable
-#include <mutex>              // mutex, scoped_lock, unique_lock
+#include <mutex>              // mutex, unique_lock
 #include <optional>           // nullopt, optional
 #include <queue>              // queue
 #include <utility>            // move
@@ -35,7 +35,7 @@ class mailbox
 public:
         void push(T item)
         {
-                auto const lock = std::scoped_lock(m_mutex);
+                auto const lock = std::unique_lock(m_mutex);
                 m_items.push(std::move(item));
                 m_has_news.notify_one();
         }
@@ -43,7 +43,7 @@ public:
         // After this there is nothing more to come.
         void close()
         {
-                auto const lock = std::scoped_lock(m_mutex);
+                auto const lock = std::unique_lock(m_mutex);
                 m_is_at_end     = true;
                 m_has_news.notify_one();
         }
@@ -59,14 +59,14 @@ public:
         [[nodiscard]] auto poll()
                 -> std::optional<T>
         {
-                auto const lock = std::scoped_lock(m_mutex);
+                auto const lock = std::unique_lock(m_mutex);
                 return pop();
         }
 
         [[nodiscard]] auto is_closed()
                 -> bool
         {
-                auto const lock = std::scoped_lock(m_mutex);
+                auto const lock = std::unique_lock(m_mutex);
                 return m_is_at_end and m_items.empty();
         }
 };
