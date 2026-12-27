@@ -61,6 +61,21 @@ struct response
         result value;
 };
 
+// The time to ask of an engine that does not know of the clock. It takes that for an average, and one action can take two and a
+// half times as much. So it gets the increment and a share of what is left, except for a buffer that stays on the clock.
+[[nodiscard]] constexpr auto average_time(std::chrono::milliseconds left, std::chrono::milliseconds increment) noexcept
+        -> std::chrono::microseconds
+{
+        using std::chrono::microseconds;
+        using std::chrono::milliseconds;
+
+        constexpr auto min_buffer = milliseconds(100);
+        constexpr auto overhead   = milliseconds(20);
+        auto const buffer         = increment + std::max(5 * increment, min_buffer);
+        auto const share          = increment + (microseconds(std::max(left - buffer, milliseconds::zero())) / hub::default_num_actions);
+        return std::clamp<microseconds>(share, milliseconds(1), std::max<microseconds>(microseconds(left - overhead) / 3, milliseconds(1)));
+}
+
 // The time in the way getmove has it. An engine that does not know of increments finds its share of the time in the seconds,
 // and one that takes their bits for something else can go without them.
 [[nodiscard]] inline auto with_time(request r, hub::level const& l, bool has_increments = true)
@@ -71,12 +86,15 @@ struct response
         constexpr auto half        = 16U;
         constexpr auto max_seconds = 1e6; // which any engine can still count in milliseconds
 
-        auto info = static_cast<unsigned>(r.info);
-        r.seconds = std::min(std::chrono::duration<double>(hub::to_limits(l).time).count(), max_seconds);
+        auto info            = static_cast<unsigned>(r.info);
+        using seconds        = std::chrono::duration<double>;
+        auto const increment = l.increment.value_or(std::chrono::milliseconds::zero());
+        auto const has_clock = l.time and not l.move_time and not l.moves;
+        auto const time      = has_clock ? seconds(average_time(*l.time, increment)) : seconds(hub::to_limits(l).time);
+        r.seconds            = std::min(time.count(), max_seconds);
         if (l.move_time) {
                 info |= exact_time;
-        } else if (has_increments and l.time and not l.moves) {
-                auto const increment = l.increment.value_or(std::chrono::milliseconds::zero());
+        } else if (has_increments and has_clock) {
                 for (auto i = 0UZ; i < units.size(); ++i) {
                         auto const unit = std::chrono::milliseconds(units.at(i));
                         if (std::max(*l.time, increment) <= max_number * unit) {

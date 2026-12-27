@@ -70,13 +70,14 @@ struct level
         std::optional<std::size_t> nodes                   = {}; // NOLINT(readability-redundant-member-init)
         std::optional<std::chrono::milliseconds> move_time = {}; // NOLINT(readability-redundant-member-init): for this action
         std::optional<int> moves                           = {}; // NOLINT(readability-redundant-member-init): that the time is for
-        std::optional<std::chrono::milliseconds> time      = {}; // NOLINT(readability-redundant-member-init): that is left
+        std::optional<std::chrono::milliseconds> time      = {}; // NOLINT(readability-redundant-member-init): that is left, with the increment for this action
         std::optional<std::chrono::milliseconds> increment = {}; // NOLINT(readability-redundant-member-init): for each action
 
         [[nodiscard]] friend auto operator==(level const&, level const&) -> bool = default;
 };
 
-// There is none where a number is not one.
+// There is none where a number is not one. The protocol has the increment added before every action, so that the time in the
+// message is still without the one for this action.
 [[nodiscard]] inline auto read_level(line const& l)
         -> std::optional<level>
 {
@@ -95,6 +96,9 @@ struct level
         set("moves", read_number<int>, result.moves);
         set("time", read_seconds, result.time);
         set("inc", read_seconds, result.increment);
+        if (result.time and result.increment) {
+                *result.time += *result.increment;
+        }
         return valid ? std::optional(result) : std::nullopt;
 }
 

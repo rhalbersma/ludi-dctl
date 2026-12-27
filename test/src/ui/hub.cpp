@@ -135,6 +135,8 @@ BOOST_AUTO_TEST_CASE(ALevelLimitsTheSearch)
         BOOST_CHECK(limits_of("level move-time=1.5") == limits{.time = ms(1500)});
         BOOST_CHECK(limits_of("level moves=10 time=60") == limits{.time = ms(6000)});
         BOOST_CHECK(limits_of("level time=60") == limits{.time = ms(2000)});
+        // The increment for this action comes on top of the time in the message.
+        BOOST_CHECK(limits_of("level time=60 inc=1") == limits{.time = ms(3000)});
         BOOST_CHECK(not limits_of("level depth=deep"));
 }
 

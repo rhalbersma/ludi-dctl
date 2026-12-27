@@ -275,6 +275,22 @@ BOOST_AUTO_TEST_CASE(TheTimeGoesIntoTheArgumentsOfTheApi)
         BOOST_CHECK_EQUAL(cb::with_time({.from = {}, .info = static_cast<int>(cb::reset_moves), .history = {}}, {.time = ms(1)}).info, unit(1) + static_cast<int>(cb::reset_moves));
 }
 
+// An action can take two and a half times as much as what is asked for.
+BOOST_AUTO_TEST_CASE(AnAverageTimeKeepsABufferOnTheClock)
+{
+        using std::chrono::microseconds;
+        BOOST_CHECK(cb::average_time(ms(60'000), ms(0)) == microseconds(1'996'666));
+        BOOST_CHECK(cb::average_time(ms(1'100), ms(100)) == microseconds(116'666));
+        BOOST_CHECK(cb::average_time(ms(600), ms(100)) == ms(100));
+        BOOST_CHECK(cb::average_time(ms(110), ms(100)) == ms(30));
+        BOOST_CHECK(cb::average_time(ms(3), ms(0)) == ms(1));
+        for (auto const left : {ms(100), ms(200), ms(500), ms(1'000), ms(10'000)}) {
+                for (auto const increment : {ms(0), ms(1), ms(10), ms(100)}) {
+                        BOOST_CHECK(5 * cb::average_time(left, increment) / 2 < left);
+                }
+        }
+}
+
 using fen_games = std::tuple<cb::games::checkers, cb::games::italian, cb::games::russian, cb::games::czech>;
 
 BOOST_AUTO_TEST_CASE_TEMPLATE(WritesThePositionsThatItReads, G, fen_games)
