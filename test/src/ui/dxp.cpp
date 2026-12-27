@@ -22,6 +22,7 @@
 #include <string>                    // string
 #include <string_view>               // string_view
 #include <utility>                   // move
+#include <variant>                   // get_if
 #include <vector>                    // vector
 
 namespace {
@@ -85,6 +86,20 @@ public:
 void ignore(std::string_view)
 {}
 
+// The messages without the time that a move took, which depends on how busy the machine is.
+[[nodiscard]] auto untimed(std::vector<std::string> sent)
+        -> std::vector<std::string>
+{
+        for (auto& text : sent) {
+                auto m = dxp::read_message(text);
+                if (auto* const a = m ? std::get_if<dxp::move>(&*m) : nullptr) {
+                        a->time = std::chrono::seconds::zero();
+                        text    = dxp::write_message(*a);
+                }
+        }
+        return sent;
+}
+
 // What a follower of a variant has to say to a script, and how it counts the games.
 template<variant const& V>
 struct followed
@@ -97,7 +112,7 @@ struct followed
                 auto connection = script(lines);
                 auto e          = dxp::engine<V, script>(&connection, "Ludi", hash_size, ignore); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 tally           = e.follow();
-                sent            = connection.sent();
+                sent            = untimed(connection.sent());
         }
 };
 
@@ -356,7 +371,7 @@ BOOST_AUTO_TEST_CASE(AnInitiatorAsksForItsGames)
                 auto connection = script(lines);
                 auto e          = dxp::engine<variants::international, script>(&connection, "Ludi", hash_size, ignore);
                 auto const sum  = e.initiate(games);
-                return {connection.sent(), sum};
+                return {untimed(connection.sent()), sum};
         };
         auto const name = "Ludi" + std::string(28, ' ');
 
