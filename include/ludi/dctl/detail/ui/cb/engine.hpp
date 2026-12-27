@@ -218,10 +218,12 @@ class engine
                         return std::format("Ludi {} {}\nby Rein Halbersma\nhttps://github.com/rhalbersma/ludi-dctl", G::name, dctl::detail::version);
                 }
                 if (command == "get") {
-                        return get(take(), text);
+                        auto const name = take(); // first, as it shortens the text
+                        return get(name, text);
                 }
                 if (command == "set") {
-                        return set(take(), text);
+                        auto const name = take(); // first, as it shortens the text
+                        return set(name, text);
                 }
                 return std::nullopt;
         }
