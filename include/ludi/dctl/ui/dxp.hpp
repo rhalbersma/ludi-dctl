@@ -13,6 +13,7 @@
 #include <ludi/dctl/detail/ui/dxp/message.hpp>    // IWYU pragma: export; acceptance_code, back_code, backacc, backreq, chat, color, gameacc, gameend, gamereq, message, move, read_message, reason_code, starting_position, stop_code, write_message
 #include <ludi/dctl/detail/ui/dxp/null_modem.hpp> // IWYU pragma: export; null_modem
 #include <ludi/dctl/detail/ui/dxp/tcp_socket.hpp> // IWYU pragma: export; tcp_socket
+#include <ludi/dctl/detail/ui/dxp/text.hpp>       // IWYU pragma: export; assembler, end_mark, read_text
 #include <ludi/dctl/ui/detail/dxp/state.hpp>      // IWYU pragma: export; token_set, read, write
 
 #endif // LUDI_DCTL_UI_DXP_HPP

@@ -212,6 +212,7 @@ target_sources(
         include/ludi/dctl/detail/ui/dxp/message.hpp
         include/ludi/dctl/detail/ui/dxp/null_modem.hpp
         include/ludi/dctl/detail/ui/dxp/tcp_socket.hpp
+        include/ludi/dctl/detail/ui/dxp/text.hpp
         include/ludi/dctl/detail/ui/find_action.hpp
         include/ludi/dctl/detail/ui/hub/action.hpp
         include/ludi/dctl/detail/ui/hub/bridge.hpp

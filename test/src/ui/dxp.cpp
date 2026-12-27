@@ -5,7 +5,7 @@
 
 #include <ludi/dctl/state.hpp>       // basic_state
 #include <ludi/dctl/state/color.hpp> // color
-#include <ludi/dctl/ui/dxp.hpp>      // back_code, engine, gameacc, gamereq, match, message, move, read_message, starting_position, tally, write_message
+#include <ludi/dctl/ui/dxp.hpp>      // back_code, end_mark, engine, gameacc, gamereq, match, max_size, message, move, read_message, read_text, starting_position, tally, write_message
 #include <ludi/dctl/ui/pdn.hpp>      // read
 #include <ludi/dctl/variant.hpp>     // variant, variants
 #include <ui/script.hpp>             // script
@@ -18,6 +18,7 @@
 #include <initializer_list>          // initializer_list
 #include <mutex>                     // mutex, scoped_lock, unique_lock
 #include <optional>                  // nullopt, optional
+#include <sstream>                   // istringstream
 #include <string>                    // string
 #include <string_view>               // string_view
 #include <utility>                   // move
@@ -182,6 +183,29 @@ BOOST_AUTO_TEST_CASE(WhatDoesNotFitIsCutOff)
         BOOST_CHECK_EQUAL(write_message(dxp::move{.time = std::chrono::seconds(12'345), .from_field = 6, .to_field = 11}), "M9999061100");
         BOOST_CHECK_EQUAL(write_message(dxp::chat{.text = std::string(200, 'x')}).size(), dxp::max_size);
         BOOST_CHECK_EQUAL(write_message(dxp::chat{.text = std::string("a\0b\xE9", 4)}), "Ca?b?");
+}
+
+BOOST_AUTO_TEST_CASE(AStreamHasATextUpToEachMark)
+{
+        auto const texts = [](std::string const& all, char mark) -> std::vector<std::string> {
+                auto stream = std::istringstream(all);
+                auto result = std::vector<std::string>();
+                while (auto const text = dxp::read_text(stream, mark)) {
+                        result.push_back(*text);
+                }
+                return result;
+        };
+        auto const longest  = std::string(dxp::max_size, 'C');
+        auto const too_long = std::string(100 * dxp::max_size, 'C'); // NOLINT(readability-magic-numbers): far more
+        for (auto const mark : {dxp::end_mark, '\n'}) {
+                auto all = std::string();
+                for (auto const& text : {std::string("E00"), longest, too_long, longest + 'C', std::string(), std::string("K0")}) {
+                        all.append(text).push_back(mark);
+                }
+                all.append("E01");
+                BOOST_CHECK(texts(all, mark) == (std::vector<std::string>{"E00", longest, "", "K0"}));
+        }
+        BOOST_CHECK(texts("", dxp::end_mark).empty());
 }
 
 BOOST_AUTO_TEST_CASE(AFollowerAnswersARequest)

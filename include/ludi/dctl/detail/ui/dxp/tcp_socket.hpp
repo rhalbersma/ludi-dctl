@@ -6,12 +6,12 @@
 #ifndef LUDI_DCTL_DETAIL_UI_DXP_TCP_SOCKET_HPP
 #define LUDI_DCTL_DETAIL_UI_DXP_TCP_SOCKET_HPP
 
-#include <ludi/dctl/detail/ui/dxp/message.hpp> // max_size
-#include <chrono>                              // steady_clock
-#include <optional>                            // nullopt, optional
-#include <string>                              // string
-#include <string_view>                         // string_view
-#include <utility>                             // exchange, move
+#include <ludi/dctl/detail/ui/dxp/text.hpp> // assembler, end_mark
+#include <chrono>                           // steady_clock
+#include <optional>                         // nullopt, optional
+#include <string>                           // string
+#include <string_view>                      // string_view
+#include <utility>                          // exchange, move
 
 namespace ludi::dctl::dxp::inline layer1 {
 
@@ -23,11 +23,9 @@ class tcp_socket
 public:
         using time_point = std::chrono::steady_clock::time_point;
 
-        static constexpr auto end_mark = '\0';
-
 private:
         std::optional<std::string> m_outgoing; // with its mark
-        std::string m_incoming;
+        assembler m_incoming;
         std::optional<std::string> m_message;
 
 public:
@@ -55,12 +53,7 @@ public:
         [[nodiscard]] auto read(char c, time_point /* now */)
                 -> std::optional<std::string>
         {
-                if (c != end_mark) {
-                        // One more than fits, by which to know that this is no message.
-                        if (m_incoming.size() <= max_size) {
-                                m_incoming.push_back(c);
-                        }
-                } else if (auto text = std::exchange(m_incoming, {}); text.size() <= max_size) {
+                if (auto text = m_incoming.take(c); text) {
                         m_message = std::move(text);
                 }
                 return std::nullopt;

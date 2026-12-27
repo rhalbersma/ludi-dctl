@@ -11,10 +11,9 @@ file(
     ${current_source_dir}/*.cpp
 )
 
-
 # There are no sockets, and no libraries to load.
 if(EMSCRIPTEN)
-    list(REMOVE_ITEM targets cb_bridge.cpp dxp.cpp dxp_bridge.cpp)
+    list(REMOVE_ITEM targets cb_bridge.cpp dxp_bridge.cpp dxp_line.cpp)
 endif()
 
 foreach(t ${targets})
@@ -29,8 +28,8 @@ endforeach()
 
 # Boost.Asio takes the sockets of Windows from its own library, which MSVC finds by itself.
 if(MINGW)
-    target_link_libraries(example.dxp PRIVATE ws2_32 mswsock)
     target_link_libraries(example.dxp_bridge PRIVATE ws2_32 mswsock)
+    target_link_libraries(example.dxp_line PRIVATE ws2_32 mswsock)
     target_link_options(example.cb_bridge PRIVATE -static)
 endif()
 if(TARGET example.cb_bridge)

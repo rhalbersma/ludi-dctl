@@ -12,11 +12,12 @@ numbers are this repository's pull requests.
   API: `cb::engine<G>` for each of the 8x8 games in `cb::games`, checkers, suicide, kingscourt, italian, pool, spanish,
   russian, brazilian, czech and thai. `example/cb` makes a library `ludi_<game>.dll` of each.
 - `dxp::engine` in `<ludi/dctl/ui/dxp.hpp>` plays matches over the DamExchange protocol, as the initiator with `initiate` or
-  as the follower with `follow`. It takes any `dxp::connection`, which sends and receives texts, such as the one of
-  `example/dxp.cpp` on Boost.Asio. The connection and the messages are in the inline namespaces `dxp::layer1` and
+  as the follower with `follow`. It takes any `dxp::connection`, which sends and receives texts, such as the
+  standard input and output in `example/dxp.cpp`, from which `dxp::read_text` reads no more than a message can have. The connection and the messages are in the inline namespaces `dxp::layer1` and
   `dxp::layer2`, after the layers of the protocol.
 - `dxp::tcp_socket` and `dxp::null_modem` are each one end of the two protocols of layer 1, without the line itself.
-  `example/dxp.cpp` has a line for both: a socket, or with `serial=DEVICE` a serial port.
+  `example/dxp_line.cpp` has a line for both, a socket or with `serial=DEVICE` a serial port, which it connects to its standard
+  input and output, so that `socat EXEC:"dxp follow" EXEC:"dxp_line follow"` has the engine play on it.
 - The engines ponder: in the time of the other side they search the position before them, whatever it may play. For
   CheckerBoard, the command `set ponder 0` turns that off, for
   `example/dxp.cpp` the option `ponder=false`, and over Hub the parameter `ponder`. Over Hub they only do so in games on

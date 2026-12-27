@@ -3,24 +3,24 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include "connection.hpp"            // connection, default_port, null_modem, tcp_socket
 #include <ludi/dctl/state.hpp>       // basic_state
 #include <ludi/dctl/state/color.hpp> // color
-#include <ludi/dctl/ui/dxp.hpp>      // default_num_actions, engine, match
+#include <ludi/dctl/ui/dxp.hpp>      // default_num_actions, end_mark, engine, match, read_text
 #include <ludi/dctl/ui/hub.hpp>      // games, read_number
 #include <ludi/dctl/ui/pdn.hpp>      // game, line, read, result, to_game
 #include <chrono>                    // floor, minutes, seconds, system_clock
 #include <cstddef>                   // size_t
-#include <cstdint>                   // uint16_t, uint64_t
+#include <cstdint>                   // uint64_t
 #include <cstdio>                    // fflush, stderr, stdout
 #include <cstdlib>                   // EXIT_FAILURE, EXIT_SUCCESS
 #include <exception>                 // exception
 #include <format>                    // format
 #include <fstream>                   // ofstream
 #include <ios>                       // ios
+#include <iostream>                  // cin
 #include <optional>                  // optional
 #include <ostream>                   // flush
-#include <print>                     // println
+#include <print>                     // print, println
 #include <span>                      // span
 #include <stdexcept>                 // invalid_argument
 #include <string>                    // string, to_string
@@ -34,11 +34,33 @@ namespace {
 namespace dxp = ludi::dctl::dxp;
 namespace hub = ludi::dctl::hub;
 
-// At once, also where the output goes to a file.
+// The standard input and output, which have the messages and nothing else.
+class console
+{
+        char m_end_mark;
+
+public:
+        [[nodiscard]] explicit console(char c)
+                : m_end_mark(c)
+        {}
+
+        [[nodiscard]] auto receive() const
+                -> std::optional<std::string>
+        {
+                return dxp::read_text(std::cin, m_end_mark);
+        }
+
+        void send(std::string_view text) const
+        {
+                std::print("{}{}", text, m_end_mark);
+                std::fflush(stdout);
+        }
+};
+
+// So there is another place for what is not a message.
 void report(std::string_view text)
 {
-        std::println("{}", text);
-        std::fflush(stdout);
+        std::println(stderr, "{}", text);
 }
 
 constexpr std::uint64_t default_hash = 64; // MiB
@@ -47,9 +69,7 @@ struct options
 {
         bool is_initiator                 = false;
         std::string variant               = "normal";
-        std::string host                  = "127.0.0.1";
-        std::string serial                = {}; // the line of a null modem, instead of a host and port // NOLINT(readability-redundant-member-init)
-        std::uint16_t port                = default_port;
+        char end_mark                     = dxp::end_mark;
         std::uint64_t hash                = default_hash;
         int games                         = 2;
         int minutes                       = 1;
@@ -75,12 +95,8 @@ void set(options& o, std::string_view name, std::string_view value)
 {
         if (name == "variant") {
                 o.variant = value;
-        } else if (name == "host") {
-                o.host = value;
-        } else if (name == "serial") {
-                o.serial = value;
-        } else if (name == "port") {
-                o.port = number<std::uint16_t>(value);
+        } else if (name == "end" and (value == "null" or value == "newline")) {
+                o.end_mark = value == "null" ? dxp::end_mark : '\n';
         } else if (name == "hash") {
                 o.hash = number<std::uint64_t>(value);
         } else if (name == "games") {
@@ -106,7 +122,7 @@ void set(options& o, std::string_view name, std::string_view value)
         -> options
 {
         if (args.size() < 2 or (std::string_view(args[1]) != "follow" and std::string_view(args[1]) != "initiate")) {
-                throw std::invalid_argument("usage: dxp follow|initiate [variant=normal] [host=127.0.0.1] [port=27531] [serial=DEVICE] [hash=64] [games=2] [minutes=1] [moves=75] [color=white] [ponder=true] [pdn=FILE] [opening=FEN]...");
+                throw std::invalid_argument("usage: dxp follow|initiate [variant=normal] [hash=64] [games=2] [minutes=1] [moves=75] [color=white] [ponder=true] [end=null] [pdn=FILE] [opening=FEN]...");
         }
         auto o = options{.is_initiator = std::string_view(args[1]) == "initiate"};
         for (auto const* const arg : args.subspan(2)) {
@@ -115,12 +131,6 @@ void set(options& o, std::string_view name, std::string_view value)
                 set(o, text.substr(0, equal), equal != std::string_view::npos ? text.substr(equal + 1) : "");
         }
         return o;
-}
-
-[[nodiscard]] auto open(options const& o)
-        -> layer1::connection
-{
-        return o.serial.empty() ? layer1::tcp_socket(o.is_initiator, o.host, o.port, report) : layer1::null_modem(o.is_initiator, o.serial);
 }
 
 // Adds a game to the end of a file.
@@ -154,7 +164,7 @@ void save(std::string const& file, int round, auto const& g)
 }
 
 template<class Game>
-void play(layer1::connection& c, options const& o)
+void play(options const& o)
 {
         using state_type = ludi::dctl::basic_state<Game::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
@@ -167,7 +177,8 @@ void play(layer1::connection& c, options const& o)
         for (auto const& fen : o.openings) {
                 games.openings.push_back(ludi::dctl::pdn::read<Game::variant>()(fen)); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         }
-        auto e = dxp::engine<Game::variant, layer1::connection>(&c, "Ludi", o.hash, report, o.can_ponder); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        auto c = console(o.end_mark);
+        auto e = dxp::engine<Game::variant, console>(&c, "Ludi", o.hash, report, o.can_ponder); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         if (not o.pdn.empty()) {
                 e.on_game([&o, round = 0](auto const& g) mutable -> void { save<Game>(o.pdn, ++round, g); });
         }
@@ -177,7 +188,10 @@ void play(layer1::connection& c, options const& o)
 
 } // namespace
 
-// Plays draughts with another program over the DamExchange protocol: it waits for one that asks for games, or asks for them.
+// Plays draughts with another program over the DamExchange protocol: it follows one that asks for games, or asks for them. It reads
+// and writes messages as they are, each with a null character at its end, or with end=newline a line for each, to type by hand. What
+// brings them to the other side is another program, such as dxp_line, or for a follower on the network
+// socat TCP-LISTEN:27531 EXEC:"dxp follow".
 // NOLINTNEXTLINE(bugprone-exception-escape): an error in reporting an error may end the program
 auto main(int argc, char* argv[]) -> int
 {
@@ -191,8 +205,7 @@ auto main(int argc, char* argv[]) -> int
                                 if (o.variant != Game::name) {
                                         return false;
                                 }
-                                auto c = open(o);
-                                play<Game>(c, o);
+                                play<Game>(o);
                                 return true;
                         };
                         return (try_game(std::type_identity<Games>()) or ...);
