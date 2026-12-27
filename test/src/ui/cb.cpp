@@ -17,6 +17,7 @@
 #include <random>                   // mt19937
 #include <ranges>                   // iota
 #include <set>                      // set
+#include <stop_token>               // stop_source
 #include <string>                   // string
 #include <string_view>              // string_view
 #include <tuple>                    // tuple
@@ -349,30 +350,31 @@ BOOST_AUTO_TEST_CASE(StopsAtOnceWhenToldToPlay)
         BOOST_CHECK_EQUAL(m.oldpiece, cb::white | cb::man);
 }
 
-// How often an engine asks whether to stop pondering, up to a number, after its answer to a position.
+// Whether an engine ponders after its answer to a position.
 template<cb::game G>
-[[nodiscard]] auto num_asked(std::string_view fen, std::string_view command)
-        -> int
+[[nodiscard]] auto ponders(std::string_view fen, std::string_view command)
+        -> bool
 {
-        constexpr auto max_asked = 10;
+        constexpr auto time = std::chrono::milliseconds(1);
 
         auto e = cb::engine<G>();
         static_cast<void>(ask(e, "set hashsize 1"));
         BOOST_CHECK_EQUAL(ask(e, command), std::string(command).insert(command.rfind(' '), " set to").substr(4));
-        auto n          = 0;
-        auto const stop = [&] -> bool { return ++n == max_asked; };
-        e.ponder(stop);
-        BOOST_CHECK_EQUAL(n, 0); // before any search
+        auto ending = std::stop_source();
+        BOOST_CHECK(not e.ponder(ending.get_token(), time)); // before any search
 
         auto p        = cb::read_fen<G>(fen).value_or(cb::position());
         auto status   = std::array<char, cb::reply_size>();
         auto play_now = 0;
         auto m        = cb::move();
         static_cast<void>(e.get_move(p.squares, p.to_move, 0.01, status, play_now, 0, 0, m)); // NOLINT(readability-magic-numbers): seconds
-        e.ponder(stop);
-        auto const result = n;
-        e.ponder(stop);
-        BOOST_CHECK_EQUAL(n, result); // only once
+        auto const result = e.ponder(ending.get_token(), time);
+        BOOST_CHECK(not e.ponder(ending.get_token(), time)); // only once
+
+        // One that was told to stop before it began does nothing.
+        static_cast<void>(e.get_move(p.squares, p.to_move, 0.01, status, play_now, 0, 0, m)); // NOLINT(readability-magic-numbers): seconds
+        ending.request_stop();
+        BOOST_CHECK(not e.ponder(ending.get_token(), time));
         return result;
 }
 
@@ -381,9 +383,9 @@ BOOST_AUTO_TEST_CASE(PondersWhatIsNotCertain)
         using cb::games::checkers;
 
         constexpr auto start = std::string_view("B:W21,22,23,24,25,26,27,28,29,30,31,32:B1,2,3,4,5,6,7,8,9,10,11,12");
-        BOOST_CHECK_EQUAL(num_asked<checkers>(start, "set ponder 1"), 10);
-        BOOST_CHECK_EQUAL(num_asked<checkers>(start, "set ponder 0"), 0);
-        BOOST_CHECK_EQUAL(num_asked<checkers>("W:W18:B14", "set ponder 1"), 0); // a win
+        BOOST_CHECK(ponders<checkers>(start, "set ponder 1"));
+        BOOST_CHECK(not ponders<checkers>(start, "set ponder 0"));
+        BOOST_CHECK(not ponders<checkers>("W:W18:B14", "set ponder 1")); // a win
 }
 
 BOOST_AUTO_TEST_CASE(LeavesWhatIsNoPositionAsItIs)

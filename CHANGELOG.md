@@ -32,6 +32,10 @@ numbers are this repository's pull requests.
   and `cb::session` are for the engines of CheckerBoard, and `dxp::host` and `dxp::session` for a program at the other end of a
   `dxp::connection`. `example/cb_bridge.cpp` loads the library of such an engine, and `example/dxp_bridge.cpp` connects to
   such a program.
+- `search_thread` in `<ludi/dctl/search.hpp>` searches in a thread of its own, so that whoever starts it is free at once: `go` starts
+  a search with its `limits`, `ponder_hit` gives one that ponders its limits, and `request_stop` or `stop` ends it. It knows no
+  protocol, so that any engine or graphical interface can use it. `search::go` does the same in the thread that calls it, until a
+  `std::stop_token` says to stop. The engines for Hub and DamExchange do nothing but wait for the next message, and obey it at once.
 - `hub::read_level` reads what a level command says, which `hub::to_limits` makes the limits of a search from, and
   `hub::read_match` the game of a pos command. `cb::write_fen` writes the positions that `cb::read_fen` reads.
 

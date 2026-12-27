@@ -79,6 +79,7 @@ if(NOT ludi-tree_FOUND)
 endif()
 
 find_package(Boost 1.92 CONFIG REQUIRED)
+find_package(Threads REQUIRED)
 
 add_library(
     ${PROJECT_NAME} INTERFACE
@@ -90,12 +91,18 @@ add_library(ludi::dctl ALIAS ${PROJECT_NAME})
 target_link_libraries(
     ${PROJECT_NAME} INTERFACE
     Boost::headers
+    Threads::Threads
     ludi::geom
     ludi::tree
     xstd::bits
     xstd::ints
     xstd::misc
 )
+
+# The standard library of Xcode 16.4 still has std::jthread as experimental.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 21)
+    target_compile_options(${PROJECT_NAME} INTERFACE -fexperimental-library)
+endif()
 
 # std::print writes to a Windows console through libstdc++'s experimental library.
 if(MINGW)
@@ -155,9 +162,11 @@ target_sources(
         include/ludi/dctl/detail/rules/type_traits.hpp
         include/ludi/dctl/detail/search/draw.hpp
         include/ludi/dctl/detail/search/iteration.hpp
+        include/ludi/dctl/detail/search/limits.hpp
         include/ludi/dctl/detail/search/report.hpp
         include/ludi/dctl/detail/search/score.hpp
         include/ludi/dctl/detail/search/search.hpp
+        include/ludi/dctl/detail/search/search_thread.hpp
         include/ludi/dctl/detail/search/table.hpp
         include/ludi/dctl/detail/search/terminal_value.hpp
         include/ludi/dctl/detail/state/basic_state.hpp

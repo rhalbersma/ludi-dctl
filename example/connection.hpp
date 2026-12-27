@@ -168,12 +168,6 @@ public:
                 return m_inbox.receive();
         }
 
-        [[nodiscard]] auto poll()
-                -> std::optional<std::string>
-        {
-                return m_inbox.poll();
-        }
-
         [[nodiscard]] auto is_closed()
                 -> bool
         {

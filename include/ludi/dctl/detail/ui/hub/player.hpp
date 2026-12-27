@@ -9,25 +9,25 @@
 #include <ludi/dctl/detail/action/format.hpp>              // IWYU pragma: keep; formatter
 #include <ludi/dctl/detail/game/record.hpp>                // record
 #include <ludi/dctl/detail/search/iteration.hpp>           // iteration
+#include <ludi/dctl/detail/search/limits.hpp>              // limits
 #include <ludi/dctl/detail/search/score.hpp>               // in_men
-#include <ludi/dctl/detail/search/search.hpp>              // search
+#include <ludi/dctl/detail/search/search_thread.hpp>       // search_thread
 #include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state, initial_state
 #include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/ui/hub/limits.hpp>              // limits
 #include <ludi/dctl/detail/ui/hub/match.hpp>               // read_match
 #include <ludi/dctl/detail/variant.hpp>                    // variant
-#include <ludi/tree/search/score.hpp>                      // is_mate
 #include <chrono>                                          // duration
 #include <cstddef>                                         // size_t
 #include <format>                                          // format
-#include <optional>                                        // optional
+#include <optional>                                        // nullopt, optional
 #include <string>                                          // string
 #include <string_view>                                     // string_view
 #include <utility>                                         // move
 
 namespace ludi::dctl::hub {
 
-// The state of a game of one variant, and the search that chooses an action in it.
+// The state of a game of one variant, and the search that chooses an action in it. Whatever changes the game or the hash table
+// has the search end first.
 template<variant const& V>
 class player
 {
@@ -35,9 +35,8 @@ class player
         using transition  = basic_successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using action_type = transition::action_type;
 
-        search<state_type, V.goals> m_search; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         record<state_type> m_game;
-        std::optional<action_type> m_best; // that the last search has found
+        search_thread<state_type, V.goals> m_search; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         [[nodiscard]] static auto info(iteration<action_type> const& i)
                 -> std::string
@@ -73,49 +72,58 @@ public:
         [[nodiscard]] auto set_state(std::string_view position, std::string_view actions)
                 -> std::optional<std::string>
         {
+                m_search.stop();
                 auto m = read_match<V>(position, actions); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 if (not m) {
                         return std::move(m).error();
                 }
                 m_game = std::move(m)->record;
-                m_best.reset();
                 return std::nullopt;
         }
 
-        // Searches for an action, and returns the answer to a go command. It sends what it finds at each depth on the way.
-        [[nodiscard]] auto go(limits const& l, bool is_playing, auto stop, auto send)
-                -> std::string
+        // Starts the search for an action, and returns what is wrong if it cannot. It sends what it finds at each depth, and then the
+        // answer to a go command. After that it goes on in the time of the other side, if it may.
+        [[nodiscard]] auto go(limits l, bool is_playing, bool is_pondering, bool can_ponder, auto send)
+                -> std::optional<std::string>
         {
+                m_search.stop();
                 auto const actions = transition::actions(m_game.state());
                 if (actions.empty()) {
-                        return R"(error message="the side to move has no moves")";
+                        return "the side to move has no moves";
                 }
                 // A game does not wait for the score of the only action there is.
-                auto const depth = is_playing and actions.size() == 1 ? 1 : l.depth;
-                auto const found = m_search.deepen(transition(), m_game, {.first = 1, .last = depth}, stop, [&](auto const& i) -> bool {
-                        send(info(i));
-                        return not ludi::tree::is_mate(i.value);
-                });
-                // Where the goals have ended the game, there is no line, and any action will do.
-                auto const best = found.actions.empty() ? actions[0] : found.actions[0];
-                m_best          = best;
-                auto answer     = std::format("done move={:hub}", best);
-                if (found.actions.size() > 1) {
-                        answer += std::format(" ponder={:hub}", found.actions[1]);
+                if (is_playing and actions.size() == 1) {
+                        l.depth = 1;
                 }
-                return answer;
+                auto const on_end = [this, send, can_ponder, any = actions[0]](iteration<action_type> const& found, bool was_stopped) -> std::optional<record<state_type>> {
+                        // Where the goals have ended the game, there is no line, and any action will do.
+                        auto const best = found.actions.empty() ? any : found.actions[0];
+                        auto answer     = std::format("done move={:hub}", best);
+                        if (found.actions.size() > 1) {
+                                answer += std::format(" ponder={:hub}", found.actions[1]);
+                        }
+                        send(answer);
+                        if (was_stopped or not can_ponder or m_search.is_pondering()) {
+                                return std::nullopt;
+                        }
+                        auto next = m_game;
+                        next.make(transition(), best);
+                        return next;
+                };
+                m_search.go(transition(), m_game, l, is_pondering, [send](auto const& i) -> void { send(info(i)); }, on_end);
+                return std::nullopt;
         }
 
-        // Searches the state after the action that it has found, whatever the other side may play there, until stop says so. What
-        // it finds stays in the hash table, for the search that follows.
-        void ponder(auto stop)
+        // The other side has played the move that was expected.
+        void ponder_hit() noexcept
         {
-                if (not m_best) {
-                        return;
-                }
-                auto game = m_game;
-                game.make(transition(), *m_best);
-                static_cast<void>(m_search.deepen(transition(), game, {.first = 1, .last = limits::max_depth}, stop, [](auto const& i) -> bool { return not ludi::tree::is_mate(i.value); }));
+                m_search.ponder_hit();
+        }
+
+        // Has the search answer soon.
+        void stop() noexcept
+        {
+                m_search.request_stop();
         }
 };
 

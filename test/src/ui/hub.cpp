@@ -4,87 +4,35 @@
 //          http://www.boost.org/LICENSE_1_0.txt)
 
 #include <ludi/dctl/game.hpp>       // draws, goals, repetitions
+#include <ludi/dctl/search.hpp>     // limits
 #include <ludi/dctl/transition.hpp> // basic_successor
-#include <ludi/dctl/ui/hub.hpp>     // basic_engine, engine, limits, line, max_time, quoted, read_action, read_limits, read_seconds, time_per_action
+#include <ludi/dctl/ui/hub.hpp>     // basic_engine, engine, line, quoted, read_action, read_limits, read_seconds, time_per_action
 #include <ludi/dctl/ui/pdn.hpp>     // read
 #include <ludi/dctl/variant.hpp>    // variants
+#include <ui/script.hpp>            // script
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_TEST_CONTEXT
 #include <algorithm>                // contains, count_if
 #include <chrono>                   // milliseconds
 #include <cstddef>                  // ptrdiff_t, size_t
-#include <deque>                    // deque
 #include <format>                   // format
 #include <initializer_list>         // initializer_list
-#include <optional>                 // nullopt, optional
+#include <optional>                 // optional
 #include <string>                   // string
 #include <string_view>              // string_view
-#include <utility>                  // move
 #include <vector>                   // vector
 
 namespace {
 
 using namespace ludi::dctl;
 
-// Has its lines ready from the start. Those that follow a go command are heard during the search, but only from the
-// given poll on, and a channel that does not close waits for a line that never comes, which a test would hang on.
-class script
-{
-        std::deque<std::string> m_before;
-        std::deque<std::string> m_during;
-        int m_polls_to_wait = 0;
-        bool m_closes       = false;
+using lines = std::initializer_list<std::string>;
 
-public:
-        std::vector<std::string> sent;
-
-        script(std::initializer_list<std::string> before, std::initializer_list<std::string> during, int polls_to_wait = 0, bool closes = false)
-                : m_before(before)
-                , m_during(during)
-                , m_polls_to_wait(polls_to_wait)
-                , m_closes(closes)
-        {}
-
-        [[nodiscard]] auto receive()
-                -> std::optional<std::string>
-        {
-                return pop(m_before);
-        }
-
-        [[nodiscard]] auto poll()
-                -> std::optional<std::string>
-        {
-                return m_polls_to_wait-- > 0 ? std::nullopt : pop(m_during);
-        }
-
-        [[nodiscard]] auto is_closed() const
-                -> bool
-        {
-                return m_closes and m_polls_to_wait <= 0;
-        }
-
-        void send(std::string_view text)
-        {
-                sent.emplace_back(text);
-        }
-
-private:
-        [[nodiscard]] static auto pop(std::deque<std::string>& lines)
-                -> std::optional<std::string>
-        {
-                if (lines.empty()) {
-                        return std::nullopt;
-                }
-                auto text = std::move(lines.front());
-                lines.pop_front();
-                return text;
-        }
-};
-
-[[nodiscard]] auto run(script s)
+[[nodiscard]] auto run(lines all)
         -> std::vector<std::string>
 {
+        auto s = ui_suite::script(all);
         hub::engine(&s).run();
-        return s.sent;
+        return s.sent();
 }
 
 [[nodiscard]] auto count(std::vector<std::string> const& sent, std::string_view command)
@@ -100,7 +48,7 @@ private:
 }
 
 [[nodiscard]] auto limits_of(std::string_view level)
-        -> std::optional<hub::limits>
+        -> std::optional<limits>
 {
         return hub::read_limits(hub::line(level));
 }
@@ -125,11 +73,12 @@ struct canadian_breakthrough
         static constexpr auto variant = variants::canadian | goals::first_king;
 };
 
-[[nodiscard]] auto other_games(script s)
+[[nodiscard]] auto other_games(lines all)
         -> std::vector<std::string>
 {
-        hub::basic_engine<script, russian, italian_losing, canadian_breakthrough>(&s).run();
-        return s.sent;
+        auto s = ui_suite::script(all);
+        hub::basic_engine<ui_suite::script, russian, italian_losing, canadian_breakthrough>(&s).run();
+        return s.sent();
 }
 
 constexpr auto initial = "pos pos=Wbbbbbbbbbbbbbbbbbbbbeeeeeeeeeewwwwwwwwwwwwwwwwwwww";
@@ -168,7 +117,7 @@ BOOST_AUTO_TEST_CASE(SecondsAreRealNumbers)
         BOOST_CHECK(hub::read_seconds("2.") == ms(2000));
         BOOST_CHECK(hub::read_seconds("1.23456") == ms(1234));
         BOOST_CHECK(hub::read_seconds("-3.2") == ms(0));
-        BOOST_CHECK(hub::read_seconds("99999999999999") == hub::max_time);
+        BOOST_CHECK(hub::read_seconds("99999999999999") == limits::max_time);
         for (auto const* const text : {"", ".", "-", "x", "1x", "1.x", "1,5"}) {
                 BOOST_TEST_CONTEXT(text)
                 {
@@ -179,13 +128,13 @@ BOOST_AUTO_TEST_CASE(SecondsAreRealNumbers)
 
 BOOST_AUTO_TEST_CASE(ALevelLimitsTheSearch)
 {
-        BOOST_CHECK(limits_of("level infinite") == hub::limits());
-        BOOST_CHECK(limits_of("level depth=9") == hub::limits{.depth = 9});
-        BOOST_CHECK(limits_of("level depth=1000") == hub::limits());
-        BOOST_CHECK(limits_of("level nodes=5000") == hub::limits{.nodes = 5000});
-        BOOST_CHECK(limits_of("level move-time=1.5") == hub::limits{.time = ms(1500)});
-        BOOST_CHECK(limits_of("level moves=10 time=60") == hub::limits{.time = ms(6000)});
-        BOOST_CHECK(limits_of("level time=60") == hub::limits{.time = ms(2000)});
+        BOOST_CHECK(limits_of("level infinite") == limits());
+        BOOST_CHECK(limits_of("level depth=9") == limits{.depth = 9});
+        BOOST_CHECK(limits_of("level depth=1000") == limits());
+        BOOST_CHECK(limits_of("level nodes=5000") == limits{.nodes = 5000});
+        BOOST_CHECK(limits_of("level move-time=1.5") == limits{.time = ms(1500)});
+        BOOST_CHECK(limits_of("level moves=10 time=60") == limits{.time = ms(6000)});
+        BOOST_CHECK(limits_of("level time=60") == limits{.time = ms(2000)});
         BOOST_CHECK(not limits_of("level depth=deep"));
 }
 
@@ -227,7 +176,7 @@ BOOST_AUTO_TEST_CASE(AnActionListsWhatItCaptures)
 
 BOOST_AUTO_TEST_CASE(AnEngineIntroducesItself)
 {
-        auto const sent = run({{"hub", "set-param name=variant value=frisian", "set-param name=hash value=1", "init", "ping", "quit", "ping"}, {}});
+        auto const sent = run({"hub", "set-param name=variant value=frisian", "set-param name=hash value=1", "init", "ping", "quit", "ping"});
         BOOST_CHECK_EQUAL(count(sent, "id"), 1);
         BOOST_CHECK_EQUAL(count(sent, "param"), 3);
         BOOST_CHECK_EQUAL(count(sent, "pong"), 1);
@@ -242,7 +191,7 @@ BOOST_AUTO_TEST_CASE(EveryVariantPlays)
         for (auto const* const variant : {"normal", "killer", "bt", "frisian", "losing"}) {
                 BOOST_TEST_CONTEXT(variant)
                 {
-                        auto const sent = run({{std::string("set-param name=variant value=") + variant, "set-param name=hash value=1", "init", "new-game", initial, "level depth=4", "go think"}, {}});
+                        auto const sent = run({std::string("set-param name=variant value=") + variant, "set-param name=hash value=1", "init", "new-game", initial, "level depth=4", "go think", "(done)"});
                         BOOST_CHECK_EQUAL(count(sent, "info"), 4);
                         BOOST_CHECK_EQUAL(count(sent, "done"), 1);
                         BOOST_CHECK_EQUAL(count(sent, "error"), 0);
@@ -256,7 +205,7 @@ BOOST_AUTO_TEST_CASE(EveryVariantPlays)
 BOOST_AUTO_TEST_CASE(AWinEndsTheSearch)
 {
         constexpr auto position = "pos pos=Weeeeeeeeeeeeeeeeeeeeeeeeeeebeeeweeeeeeeeeeeeeeeeee";
-        auto const sent         = run({{"init", position, "go analyze"}, {}});
+        auto const sent         = run({"init", position, "go analyze", "(done)"});
         BOOST_CHECK_EQUAL(sent.back(), "done move=32x23x28");
         BOOST_CHECK_EQUAL(count(sent, "info"), 1);
         BOOST_CHECK(hub::line(sent[1]).find("score") == "999.00");
@@ -267,48 +216,58 @@ BOOST_AUTO_TEST_CASE(ThePositionTakesTheMovesThatFollow)
 {
         // Two kings, neither of which the other can capture before or after the moves, and a black man.
         constexpr auto position = R"(pos pos=WbeeeBeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeWee moves="48-43 5-10")";
-        auto const sent         = run({{"init", position, "level depth=3", "go think"}, {}});
+        auto const sent         = run({"init", position, "level depth=3", "go think", "(done)"});
         BOOST_CHECK_EQUAL(count(sent, "error"), 0);
         BOOST_CHECK_EQUAL(count(sent, "done"), 1);
 }
 
 BOOST_AUTO_TEST_CASE(ASearchHearsWhatIsSaid)
 {
-        auto const setup = std::initializer_list<std::string>{"init", initial, "level infinite", "go think"};
-        auto const sent  = run({setup, {"ping", "unknown", "stop"}, 5});
+        auto const sent = run({"init", initial, "level infinite", "go think", "(info)", "ping", "(pong)", "unknown", "(info)", "stop", "(done)"});
         BOOST_CHECK_EQUAL(count(sent, "pong"), 1);
         BOOST_CHECK_EQUAL(count(sent, "done"), 1);
+        BOOST_CHECK_EQUAL(count(sent, "error"), 0);
 }
 
 // The engine's own time begins with the hit: until then, a level without any time does not stop it.
 BOOST_AUTO_TEST_CASE(ThePonderHitStartsTheClock)
 {
-        auto const sent = run({{"set-param name=ponder value=false", "init", initial, "level move-time=0", "go ponder"}, {"ping", "ponder-hit"}, 5});
+        auto const sent = run({"init", initial, "level move-time=0", "go ponder", "(info depth=3)", "ping", "(pong)", "ponder-hit", "(done)"});
         BOOST_CHECK_EQUAL(count(sent, "pong"), 1);
         BOOST_CHECK_EQUAL(count(sent, "done"), 1);
         BOOST_CHECK_GT(count(sent, "info"), 1);
 }
 
-// After its answer the engine goes on by itself, and still hears a ping, until there is something else to do.
+// After its answer the engine goes on by itself, says nothing of it, and does whatever it is told next.
 BOOST_AUTO_TEST_CASE(AnEnginePondersInTheTimeOfTheOtherSide)
 {
-        auto const pongs = [](std::string const& value, std::string const& level, std::string const& go) -> std::ptrdiff_t {
-                auto const sent = run({{"set-param name=hash value=1", "set-param name=ponder value=" + value, "init", initial, level, go}, {"ping", "hub"}, 5});
-                BOOST_CHECK_EQUAL(count(sent, "done"), 1);
-                BOOST_CHECK_EQUAL(count(sent, "id"), count(sent, "pong")); // the line that ended it was obeyed
-                return count(sent, "pong");
-        };
-        BOOST_CHECK_EQUAL(pongs("true", "level move-time=0", "go think"), 1);
-        BOOST_CHECK_EQUAL(pongs("false", "level move-time=0", "go think"), 0);
-        BOOST_CHECK_EQUAL(pongs("true", "level depth=1", "go think"), 0);
-        BOOST_CHECK_EQUAL(pongs("true", "level move-time=0", "go analyze"), 0);
+        for (auto const* const next : {"go think", "go analyze", initial, "new-game", "init", "stop", "ponder-hit", "level depth=2"}) {
+                BOOST_TEST_CONTEXT(next)
+                {
+                        auto const sent = run({"set-param name=hash value=1", "init", initial, "level move-time=0", "go think", "(done)", "ping", "(pong)", next, initial, "level depth=1", "go think", "(done)"});
+                        BOOST_CHECK_EQUAL(count(sent, "done"), std::string_view(next).starts_with("go") ? 3 : 2);
+                        BOOST_CHECK_EQUAL(count(sent, "error"), 0);
+                }
+        }
+}
+
+// A search that something else comes in the place of still answers, before that.
+BOOST_AUTO_TEST_CASE(WhatIsNextEndsASearch)
+{
+        for (auto const* const go : {"go think", "go ponder", "go analyze"}) {
+                BOOST_TEST_CONTEXT(go)
+                {
+                        auto const sent = run({"set-param name=hash value=1", "init", initial, "level infinite", go, "(info)", "init"});
+                        BOOST_CHECK_EQUAL(count(sent, "done"), 1);
+                        BOOST_CHECK_EQUAL(sent.back(), "ready");
+                }
+        }
 }
 
 BOOST_AUTO_TEST_CASE(QuittingEndsASearch)
 {
-        auto const setup = std::initializer_list<std::string>{"init", initial, "level infinite", "go ponder", "ping"};
-        BOOST_CHECK_EQUAL(count(run({setup, {"quit"}, 5}), "pong"), 0);
-        BOOST_CHECK_EQUAL(count(run({setup, {}, 5, true}), "pong"), 0);
+        BOOST_CHECK_EQUAL(count(run({"init", initial, "level infinite", "go ponder", "quit", "ping"}), "pong"), 0);
+        BOOST_CHECK_EQUAL(count(run({"init", initial, "level infinite", "go ponder"}), "done"), 1);
 }
 
 BOOST_AUTO_TEST_CASE(NodesAndTimeEndASearch)
@@ -316,39 +275,39 @@ BOOST_AUTO_TEST_CASE(NodesAndTimeEndASearch)
         for (auto const* const level : {"level nodes=10000", "level move-time=0.05", "level moves=1 time=0.05"}) {
                 BOOST_TEST_CONTEXT(level)
                 {
-                        BOOST_CHECK_EQUAL(count(run({{"set-param name=ponder value=false", "init", initial, level, "go think"}, {}}), "done"), 1);
+                        BOOST_CHECK_EQUAL(count(run({"set-param name=ponder value=false", "init", initial, level, "go think", "(done)"}), "done"), 1);
                 }
         }
 }
 
 BOOST_AUTO_TEST_CASE(MistakesAreErrors)
 {
-        for (auto const& lines : {
-                     std::initializer_list<std::string>{"go think"},
-                     std::initializer_list<std::string>{initial},
-                     std::initializer_list<std::string>{"set-param name=variant value=chess", "init"},
-                     std::initializer_list<std::string>{"set-param name=hash value=big"},
-                     std::initializer_list<std::string>{"set-param name=ponder value=maybe"},
-                     std::initializer_list<std::string>{"level depth=deep"},
-                     std::initializer_list<std::string>{"init", "go think"},
-                     std::initializer_list<std::string>{"init", "pos"},
-                     std::initializer_list<std::string>{"init", "pos pos=W"},
-                     std::initializer_list<std::string>{"init", "pos pos=" + std::string(51, 'e')},
-                     std::initializer_list<std::string>{"init", "pos pos=W" + std::string(50, 'x')},
-                     std::initializer_list<std::string>{"init", "pos pos=W" + std::string(50, 'w')},
-                     std::initializer_list<std::string>{"init", "pos pos=W" + std::string(50, 'e'), "go think"},
-                     std::initializer_list<std::string>{"init", std::string(initial) + " moves=32-27x"}
+        for (auto const& all : {
+                     lines{"go think"},
+                     lines{initial},
+                     lines{"set-param name=variant value=chess", "init"},
+                     lines{"set-param name=hash value=big"},
+                     lines{"set-param name=ponder value=maybe"},
+                     lines{"level depth=deep"},
+                     lines{"init", "go think"},
+                     lines{"init", "pos"},
+                     lines{"init", "pos pos=W"},
+                     lines{"init", "pos pos=" + std::string(51, 'e')},
+                     lines{"init", "pos pos=W" + std::string(50, 'x')},
+                     lines{"init", "pos pos=W" + std::string(50, 'w')},
+                     lines{"init", "pos pos=W" + std::string(50, 'e'), "go think"},
+                     lines{"init", std::string(initial) + " moves=32-27x"}
              }) {
-                BOOST_CHECK_EQUAL(count(run({lines, {}}), "error"), 1);
+                BOOST_CHECK_EQUAL(count(run(all), "error"), 1);
         }
-        BOOST_CHECK_EQUAL(count(run({{"hello", ""}, {}}), "error"), 0);
+        BOOST_CHECK_EQUAL(count(run({"hello", ""}), "error"), 0);
 }
 
 BOOST_AUTO_TEST_CASE(AnEngineNamesTheGamesItPlays)
 {
-        BOOST_CHECK(std::ranges::contains(run({{"hub"}, {}}), R"(param name=variant value=normal type=enum values="normal killer bt frisian losing")"));
-        BOOST_CHECK(std::ranges::contains(other_games({{"hub"}, {}}), R"(param name=variant value=russian type=enum values="russian italian-losing canadian-bt")"));
-        BOOST_CHECK_EQUAL(count(other_games({{"set-param name=variant value=normal", "init"}, {}}), "error"), 1);
+        BOOST_CHECK(std::ranges::contains(run({"hub"}), R"(param name=variant value=normal type=enum values="normal killer bt frisian losing")"));
+        BOOST_CHECK(std::ranges::contains(other_games({"hub"}), R"(param name=variant value=russian type=enum values="russian italian-losing canadian-bt")"));
+        BOOST_CHECK_EQUAL(count(other_games({"set-param name=variant value=normal", "init"}), "error"), 1);
 }
 
 BOOST_AUTO_TEST_CASE(OtherGamesHaveTheirOwnBoardsRulesAndObjectives)
@@ -356,10 +315,10 @@ BOOST_AUTO_TEST_CASE(OtherGamesHaveTheirOwnBoardsRulesAndObjectives)
         auto const board = [](std::size_t side, std::size_t empty) -> std::string {
                 return "pos pos=W" + std::string(side, 'b') + std::string(empty, 'e') + std::string(side, 'w');
         };
-        BOOST_CHECK_EQUAL(count(other_games({{"init", board(12, 8), "level depth=3", "go think"}, {}}), "done"), 1);
-        BOOST_CHECK_EQUAL(count(other_games({{"set-param name=variant value=italian-losing", "init", board(12, 8), "level depth=3", "go think"}, {}}), "done"), 1);
-        BOOST_CHECK_EQUAL(count(other_games({{"set-param name=variant value=canadian-bt", "init", board(30, 12), "level depth=3", "go think"}, {}}), "done"), 1);
-        BOOST_CHECK_EQUAL(count(other_games({{"init", initial}, {}}), "error"), 1); // the board of another game
+        BOOST_CHECK_EQUAL(count(other_games({"init", board(12, 8), "level depth=3", "go think", "(done)"}), "done"), 1);
+        BOOST_CHECK_EQUAL(count(other_games({"set-param name=variant value=italian-losing", "init", board(12, 8), "level depth=3", "go think", "(done)"}), "done"), 1);
+        BOOST_CHECK_EQUAL(count(other_games({"set-param name=variant value=canadian-bt", "init", board(30, 12), "level depth=3", "go think", "(done)"}), "done"), 1);
+        BOOST_CHECK_EQUAL(count(other_games({"init", initial}), "error"), 1); // the board of another game
 }
 
 BOOST_AUTO_TEST_SUITE_END()

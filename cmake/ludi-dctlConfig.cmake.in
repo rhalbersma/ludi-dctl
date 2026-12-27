@@ -12,6 +12,7 @@ find_dependency(xstd-bits 0.4.0 CONFIG)
 find_dependency(ludi-geom 0.7.0 CONFIG)
 find_dependency(ludi-tree 0.3.0 CONFIG)
 find_dependency(Boost 1.92 CONFIG)
+find_dependency(Threads)
 
 include("${CMAKE_CURRENT_LIST_DIR}/ludi-dctlTargets.cmake")
 

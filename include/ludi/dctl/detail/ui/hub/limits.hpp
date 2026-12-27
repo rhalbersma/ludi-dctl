@@ -6,15 +6,15 @@
 #ifndef LUDI_DCTL_DETAIL_UI_HUB_LIMITS_HPP
 #define LUDI_DCTL_DETAIL_UI_HUB_LIMITS_HPP
 
-#include <ludi/dctl/detail/ui/hub/line.hpp> // line
-#include <algorithm>                        // clamp, max, min
-#include <charconv>                         // from_chars
-#include <chrono>                           // milliseconds, seconds
-#include <cstddef>                          // size_t
-#include <limits>                           // numeric_limits
-#include <optional>                         // nullopt, optional
-#include <string_view>                      // string_view
-#include <system_error>                     // errc
+#include <ludi/dctl/detail/search/limits.hpp> // limits
+#include <ludi/dctl/detail/ui/hub/line.hpp>   // line
+#include <algorithm>                          // clamp, max, min
+#include <charconv>                           // from_chars
+#include <chrono>                             // milliseconds, seconds
+#include <cstddef>                            // size_t
+#include <optional>                           // nullopt, optional
+#include <string_view>                        // string_view
+#include <system_error>                       // errc
 
 namespace ludi::dctl::hub {
 
@@ -26,9 +26,6 @@ template<class T>
         auto const [last, code] = std::from_chars(text.data(), text.data() + text.size(), value);
         return code == std::errc() and last == text.data() + text.size() ? std::optional(value) : std::nullopt;
 }
-
-// Some thirty years: longer than any search, and short enough to compare with a clock that counts nanoseconds.
-inline constexpr auto max_time = std::chrono::seconds(1'000'000'000);
 
 // Reads a real number of seconds, to the millisecond. A clock that has run out may be below zero, and counts as zero.
 [[nodiscard]] inline auto read_seconds(std::string_view text)
@@ -53,21 +50,9 @@ inline constexpr auto max_time = std::chrono::seconds(1'000'000'000);
         for (auto i = 0UZ; i < digits; ++i) {
                 milliseconds = (base * milliseconds) + (i < fraction.size() ? fraction[i] - '0' : 0);
         }
-        auto const time = std::chrono::seconds(std::min<unsigned long long>(*seconds, max_time.count())) + std::chrono::milliseconds(milliseconds);
+        auto const time = std::chrono::seconds(std::min<unsigned long long>(*seconds, limits::max_time.count())) + std::chrono::milliseconds(milliseconds);
         return is_negative ? std::chrono::milliseconds::zero() : time;
 }
-
-// How far a search may go: whichever of the limits it comes to first. Without any, it goes on until it is told to stop.
-struct limits
-{
-        static constexpr auto max_depth = 100;
-
-        int depth                      = max_depth;
-        std::size_t nodes              = std::numeric_limits<std::size_t>::max();
-        std::chrono::milliseconds time = max_time;
-
-        [[nodiscard]] friend auto operator==(limits const&, limits const&) -> bool = default;
-};
 
 // The time for one action, out of what is left for a number of them, each of which adds an increment first. One action
 // never takes all that is left, as the clock runs on while a message is under way.

@@ -16,13 +16,14 @@
 #include <ludi/dctl/detail/ui/cb/squares.hpp>     // renumber, to_coor, to_number
 #include <ludi/geom/labels/numeric.hpp>           // to_numeric
 #include <ludi/geom/point.hpp>                    // point
-#include <algorithm>                              // any_of, contains, none_of
+#include <algorithm>                              // all_of, any_of, contains, none_of
 #include <cstddef>                                // size_t
 #include <cstdlib>                                // abs
 #include <format>                                 // format, format_to
 #include <iterator>                               // back_inserter
 #include <optional>                               // nullopt, optional
 #include <ranges>                                 // iota
+#include <span>                                   // span
 #include <string>                                 // string
 #include <string_view>                            // string_view
 #include <vector>                                 // vector
@@ -114,7 +115,7 @@ inline constexpr auto max_listed_jumps = 11;
 [[nodiscard]] inline auto is_same_result(move const& a, move const& b)
         -> bool
 {
-        auto const captured = [](move const& m) -> std::vector<coor> { return {m.del.begin(), m.del.begin() + m.jumps}; };
+        auto const captured = [](move const& m) -> std::span<coor const> { return std::span(m.del).first(static_cast<std::size_t>(m.jumps)); };
         return a.from == b.from and a.to == b.to and a.newpiece == b.newpiece and a.jumps == b.jumps and
                std::ranges::all_of(captured(a), [&](coor c) -> bool { return std::ranges::contains(captured(b), c); });
 }

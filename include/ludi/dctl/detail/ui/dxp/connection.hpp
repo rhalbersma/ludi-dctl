@@ -15,14 +15,11 @@
 // http://www.mesander.nl/damexchange/edxplg1.htm
 namespace ludi::dctl::dxp::inline layer1 {
 
-// Receive waits for the next message, and returns none once there will be no more; poll returns one only if it is there already, and
-// is_closed tells whether there will be another.
+// Receive waits for the next message, and returns none once there will be no more. Another thread may send in the meantime.
 // What marks the end of a message on its way is not part of it.
 template<class T>
 concept connection = requires (T& t, std::string_view text) {
         { t.receive() } -> std::same_as<std::optional<std::string>>;
-        { t.poll() } -> std::same_as<std::optional<std::string>>;
-        { t.is_closed() } -> std::same_as<bool>;
         t.send(text);
 };
 

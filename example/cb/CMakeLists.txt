@@ -15,12 +15,7 @@ foreach(game ${games})
         example.cb.${game} PRIVATE
         ludi::dctl
         ludi_dctl_test_options
-        Threads::Threads
     )
-    # The standard library of Xcode 16.4 still has std::jthread as experimental.
-    if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 21)
-        target_compile_options(example.cb.${game} PRIVATE -fexperimental-library)
-    endif()
     if(WIN32)
         target_sources(example.cb.${game} PRIVATE engine.def)
     endif()

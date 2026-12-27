@@ -6,6 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_UI_CB_HOST_HPP
 #define LUDI_DCTL_DETAIL_UI_CB_HOST_HPP
 
+#include <ludi/dctl/detail/state/piece.hpp>                // piece
 #include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
 #include <ludi/dctl/detail/ui/cb/game.hpp>                 // game
 #include <ludi/dctl/detail/ui/cb/interface.hpp>            // board, exact_time, increment_unit_shift, king, move, reply_size, reset_moves, result

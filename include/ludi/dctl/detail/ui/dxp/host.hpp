@@ -6,7 +6,6 @@
 #ifndef LUDI_DCTL_DETAIL_UI_DXP_HOST_HPP
 #define LUDI_DCTL_DETAIL_UI_DXP_HOST_HPP
 
-#include <ludi/dctl/detail/state/basic_state.hpp>          // initial_state
 #include <ludi/dctl/detail/state/color.hpp>                // color
 #include <ludi/dctl/detail/state/format.hpp>               // IWYU pragma: keep; formatter
 #include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
@@ -18,6 +17,7 @@
 #include <ludi/dctl/detail/ui/hub/match.hpp>               // match
 #include <algorithm>                                       // clamp, find_if, min
 #include <chrono>                                          // floor, minutes, steady_clock
+#include <concepts>                                        // same_as
 #include <expected>                                        // unexpected
 #include <format>                                          // format
 #include <optional>                                        // nullopt, optional
@@ -36,9 +36,16 @@ struct arrival
         std::optional<std::string> text;
 };
 
+// What it takes to talk to a program, if something else hears what that says.
+template<class T>
+concept outlet = requires (T& t, std::string_view text) {
+        { t.is_closed() } -> std::same_as<bool>;
+        t.send(text);
+};
+
 // A program at the other end of a connection, which follows the games that this one asks for. The two have to agree on the
 // variant beforehand.
-template<class Connection>
+template<outlet Connection>
 class host
 {
         Connection* m_connection;

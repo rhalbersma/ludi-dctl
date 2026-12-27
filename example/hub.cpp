@@ -3,56 +3,28 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include "mailbox.hpp"          // mailbox
 #include <ludi/dctl/ui/hub.hpp> // engine
 #include <cstdio>               // fflush, stdout
 #include <iostream>             // cin
-#include <optional>             // optional
+#include <optional>             // nullopt, optional
 #include <print>                // println
 #include <string>               // getline, string
 #include <string_view>          // string_view
-#include <thread>               // jthread
+#include <utility>              // move
 
 namespace {
 
-// The standard input and output, of which a thread of its own reads the former.
-class console
+// The standard input and output.
+struct console
 {
-        mailbox<std::string> m_inbox;
-        std::jthread m_reader;
-
-        void read()
-        {
-                // The last line is quit, after which nobody would end a wait for more.
-                for (std::string text; not text.starts_with("quit") and std::getline(std::cin, text);) {
-                        m_inbox.push(text);
-                }
-                m_inbox.close();
-        }
-
-public:
-        console()
-                : m_reader([this] -> void { read(); })
-        {}
-
-        [[nodiscard]] auto receive()
+        [[nodiscard]] static auto receive()
                 -> std::optional<std::string>
         {
-                return m_inbox.receive();
+                auto text = std::string();
+                return std::getline(std::cin, text) ? std::optional(std::move(text)) : std::nullopt;
         }
 
-        [[nodiscard]] auto poll()
-                -> std::optional<std::string>
-        {
-                return m_inbox.poll();
-        }
-
-        [[nodiscard]] auto is_closed()
-                -> bool
-        {
-                return m_inbox.is_closed();
-        }
-
+        // A line of one thread does not get into that of another.
         static void send(std::string_view text)
         {
                 std::println("{}", text);

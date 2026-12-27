@@ -37,11 +37,7 @@ struct plugin
 
         void ponder()
         {
-                ponderer.start([this](std::stop_token const& ending) -> void {
-                        using clock     = std::chrono::steady_clock;
-                        auto const last = clock::now() + max_ponder_time;
-                        engine.ponder([&] -> bool { return ending.stop_requested() or clock::now() >= last; });
-                });
+                ponderer.start([this](std::stop_token const& ending) -> void { static_cast<void>(engine.ponder(ending, max_ponder_time)); });
         }
 };
 

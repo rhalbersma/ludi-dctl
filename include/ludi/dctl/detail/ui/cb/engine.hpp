@@ -9,6 +9,7 @@
 #include <ludi/dctl/detail/game/record.hpp>                // record
 #include <ludi/dctl/detail/game/terminal.hpp>              // terminal
 #include <ludi/dctl/detail/game/utility.hpp>               // utility
+#include <ludi/dctl/detail/search/limits.hpp>              // limits, stopper
 #include <ludi/dctl/detail/search/score.hpp>               // in_men
 #include <ludi/dctl/detail/search/search.hpp>              // search
 #include <ludi/dctl/detail/search/table.hpp>               // num_sets
@@ -26,8 +27,7 @@
 #include <algorithm>                                       // clamp, copy_n, find_if, min
 #include <atomic>                                          // atomic_ref, memory_order_relaxed
 #include <array>                                           // array
-#include <chrono>                                          // duration, milliseconds, steady_clock
-#include <concepts>                                        // predicate
+#include <chrono>                                          // duration, milliseconds
 #include <cstddef>                                         // size_t
 #include <cstdint>                                         // uint64_t
 #include <format>                                          // format
@@ -36,6 +36,7 @@
 #include <optional>                                        // nullopt, optional
 #include <ranges>                                          // split
 #include <span>                                            // span
+#include <stop_token>                                      // stop_token
 #include <string>                                          // string
 #include <string_view>                                     // string_view
 #include <utility>                                         // exchange, move
@@ -66,7 +67,7 @@ inline void write(std::span<char> buffer, std::string_view text)
                 auto const packed = static_cast<unsigned>(more_info);
                 return hub::time_per_action((packed >> half) * unit, (packed & low_half) * unit, hub::default_num_actions);
         }
-        constexpr auto max_seconds = static_cast<double>(hub::max_time.count());
+        constexpr auto max_seconds = static_cast<double>(limits::max_time.count());
         auto const time            = seconds > 0 ? std::min(seconds, max_seconds) : 0.0; // which is what no number becomes, too
         return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::duration<double>(time));
 }
@@ -76,7 +77,6 @@ inline void write(std::span<char> buffer, std::string_view text)
 template<game G>
 class engine
 {
-        using clock      = std::chrono::steady_clock;
         using state_type = basic_state<G::variant>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using transition = basic_successor<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
@@ -281,9 +281,9 @@ public:
         [[nodiscard]] auto get_move(board& squares, int to_move, double seconds, std::span<char> status_line, int& play_now, int info, int more_info, move& m)
                 -> result
         {
-                auto const lock  = std::scoped_lock(m_search_mutex);
-                auto const start = clock::now();
-                m                = {};
+                auto const lock     = std::scoped_lock(m_search_mutex);
+                auto is_out_of_time = stopper(std::stop_token(), {.time = time_for_move(seconds, info, more_info)});
+                m                   = {};
                 m_next.reset();
 
                 auto const s = to_state<G>({.squares = squares, .to_move = to_move});
@@ -300,14 +300,13 @@ public:
                         return lost < 0 ? result::loss : result::win;
                 }
 
-                auto const time = time_for_move(seconds, info, more_info);
-                auto const stop = [&](std::size_t) -> bool {
-                        return std::atomic_ref(play_now).load(std::memory_order_relaxed) != 0 or clock::now() - start >= time;
-                };
                 // A game does not wait for the score of the only action there is, unless the time is to be used up.
                 auto const is_forced = actions.size() == 1 and (static_cast<unsigned>(info) & exact_time) == 0;
-                auto const depth     = is_forced ? 1 : hub::limits::max_depth;
-                auto const found     = m_search.deepen(transition(), game, {.first = 1, .last = depth}, stop, [&](auto const& i) -> bool {
+                auto const depth     = is_forced ? 1 : limits::max_depth;
+                auto const stop      = [&](std::size_t nodes) -> bool {
+                        return std::atomic_ref(play_now).load(std::memory_order_relaxed) != 0 or is_out_of_time(nodes);
+                };
+                auto const found = m_search.deepen(transition(), game, {.first = 1, .last = depth}, stop, [&](auto const& i) -> bool {
                         write(status_line, status(i));
                         return not ludi::tree::is_mate(i.value);
                 });
@@ -329,18 +328,21 @@ public:
                 return r;
         }
 
-        // Searches what get_move has left, in the time of the other side and whatever it may play, until stop says so. CheckerBoard
-        // knows nothing of this, so another thread than the one of get_move has to call it. What it finds stays in the hash table,
-        // for the search that follows. There is nothing to do once the result is certain, or when a command has said not to.
-        void ponder(std::predicate auto stop)
+        // Searches what get_move has left, in the time of the other side and whatever it may play, until it is told to stop or the time
+        // is up. CheckerBoard knows nothing of this, so another thread than the one of get_move has to call it. What it finds stays in
+        // the hash table, for the search that follows. There is nothing to do once the result is certain, or when a command has said
+        // not to, and then it returns false.
+        [[nodiscard]] auto ponder(std::stop_token const& ending, std::chrono::milliseconds time)
+                -> bool
         {
                 auto const lock = std::scoped_lock(m_search_mutex);
                 // One that is told to stop before it could start leaves the game to the next.
-                if (not m_next or not can_ponder() or stop()) {
-                        return;
+                if (not m_next or not can_ponder() or ending.stop_requested()) {
+                        return false;
                 }
                 auto const game = std::exchange(m_next, std::nullopt).value(); // NOLINT(bugprone-unchecked-optional-access): it was asked before
-                static_cast<void>(m_search.deepen(transition(), game, {.first = 1, .last = hub::limits::max_depth}, [&](std::size_t) -> bool { return stop(); }, [](auto const& i) -> bool { return not ludi::tree::is_mate(i.value); }));
+                static_cast<void>(m_search.go(transition(), game, {.time = time}, ending, [](auto const&) -> void {}));
+                return true;
         }
 
         // Obeys a command, and says whether it knew it.
