@@ -398,8 +398,11 @@ BOOST_AUTO_TEST_CASE(TheTimeForAnActionCanComeFromTheProgram)
 {
         auto const r = cb::with_time({}, {.time = ms(1'000), .increment = ms(10), .average = ms(20)});
         BOOST_CHECK_EQUAL(r.seconds, 1.0 / 50);
-        BOOST_CHECK_EQUAL(r.info, 0);
-        BOOST_CHECK_EQUAL(r.more_info, 0);
+
+        auto const no_clock = cb::with_time({}, {.average = ms(20)});
+        BOOST_CHECK_EQUAL(no_clock.seconds, 1.0 / 50);
+        BOOST_CHECK_EQUAL(no_clock.info, 0);
+        BOOST_CHECK_EQUAL(no_clock.more_info, 0);
 }
 
 BOOST_AUTO_TEST_CASE(TellsTheGameSinceTheLastCaptureOrPawnMove)
