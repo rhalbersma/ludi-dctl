@@ -219,7 +219,9 @@ public:
 [[nodiscard]] inline auto write_name(std::string_view name)
         -> std::string
 {
-        return std::format("{:<{}}", name.substr(0, name_size), name_size);
+        auto text = std::string(name);
+        text.resize(name_size, ' ');
+        return text;
 }
 
 [[nodiscard]] inline auto read_color(fields& f)
