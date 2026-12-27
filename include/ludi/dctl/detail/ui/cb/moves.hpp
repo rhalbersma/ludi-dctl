@@ -39,7 +39,7 @@ namespace detail {
 
 // Where a piece lands that comes from a square, captures one piece and goes on to capture the next. A king may land on any
 // square beyond the first, of which one is on a diagonal with the next: unless that is straight on, there is no other.
-[[nodiscard]] constexpr auto landing(coor from, coor captured, coor next) noexcept
+[[nodiscard]] inline auto landing(coor from, coor captured, coor next) noexcept
         -> coor
 {
         auto const dx = sign(captured.x - from.x);
