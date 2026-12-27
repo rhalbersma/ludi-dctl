@@ -426,6 +426,47 @@ BOOST_AUTO_TEST_CASE(HasAnotherGameWhereThePositionIsNotTheNext)
         BOOST_CHECK(wired[2].starts_with("R01"));
 }
 
+BOOST_AUTO_TEST_CASE(HasTheSettingsOfAGameAsParameters)
+{
+        auto const [sent, wired] = play({"hub", "set-param name=minutes value=5000", "set-param name=moves value=40", "set-param name=moves value=-1", "set-param name=moves value=many", "set-param name=book value=1", "init", std::format("pos pos={}", start), "go think", "quit"});
+        BOOST_CHECK(sent == lines({
+                                    R"(id name="DamExchange engine")",
+                                    "param name=variant value=normal type=enum values=normal",
+                                    "param name=minutes value=0 type=int",
+                                    "param name=moves value=0 type=int",
+                                    "wait",
+                                    R"(error message="moves is not set to -1")",
+                                    R"(error message="moves is not set to many")",
+                                    R"(error message="book is not set to 1")",
+                                    "ready",
+                            }));
+        BOOST_REQUIRE(wired.size() == 1);
+        BOOST_CHECK(wired[0].starts_with(std::format("R01{:<32}W999040B", "Ludi")));
+}
+
+// Which it only asks for once the follower has confirmed that the last one is over.
+BOOST_AUTO_TEST_CASE(HasANewGameWhenToldSo)
+{
+        auto const position      = std::format("pos pos={}", start);
+        auto const [sent, wired] = play({"init", "new-game", position, "go think", accepts(), hears("M0001322800"), "new-game", position, "go think", hears("E00"), accepts(), hears("M0001322700"), "quit"});
+        BOOST_CHECK(sent == lines({"ready", "done move=32-28", "done move=32-27"}));
+        BOOST_REQUIRE(wired.size() == 3);
+        BOOST_CHECK(wired[0].starts_with("R01"));
+        BOOST_CHECK_EQUAL(wired[1], "E00");
+        BOOST_CHECK_EQUAL(wired[2], wired[0]);
+}
+
+// There is no way to have a move at once, nor is there a use for what comes when nothing was asked.
+BOOST_AUTO_TEST_CASE(HasNoUseForWhatComesOutOfTurn)
+{
+        auto const [sent, wired] = play({"init", accepts(), hears("M0001322800"), hears("E00"), hears(std::format("R01{:<32}W005000A", "Other")), std::format("pos pos={}", start), "go think", hears("M0001322800"), "stop", accepts(), hears("M0001322800"), "quit"});
+        BOOST_CHECK(sent == lines({"ready", "done move=32-28"}));
+        BOOST_REQUIRE(wired.size() == 3);
+        BOOST_CHECK_EQUAL(wired[0], "E00");
+        BOOST_CHECK_EQUAL(wired[1], std::format("A{:<32}3", "Ludi"));
+        BOOST_CHECK(wired[2].starts_with("R01"));
+}
+
 BOOST_AUTO_TEST_CASE(SaysWhatTheOtherProgramDoesWrong)
 {
         auto const go = [](std::deque<wire_script::news> const& answers) -> std::pair<lines, lines> {

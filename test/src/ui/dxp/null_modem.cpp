@@ -332,7 +332,7 @@ BOOST_AUTO_TEST_CASE(ItSurvivesABadLine)
                                         case 0:
                                                 return std::nullopt;
                                         case 1:
-                                                return static_cast<char>(c ^ 1);
+                                                return static_cast<char>(c + 1);
                                         default:
                                                 return c;
                                 }

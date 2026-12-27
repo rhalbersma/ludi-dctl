@@ -293,6 +293,52 @@ BOOST_AUTO_TEST_CASE(AFollowerGoesBack)
         BOOST_CHECK(black.sent == (std::vector<std::string>{accepted(), "M0000464100", "K0", "M0000464100"}));
 }
 
+// To where it has made actions of its own, which stay.
+BOOST_AUTO_TEST_CASE(AFollowerKeepsTheActionsBeforeWhereItGoesBack)
+{
+        auto const f = international({request(dxp::color::black, dxp::color::white, {{47, 'w'}, {5, 'z'}}), "M0000474100", "(M)", "M0000413600", "(M)", "B002W", "M0000413700", "(M)"});
+        BOOST_REQUIRE(f.sent.size() == 5);
+        BOOST_CHECK_EQUAL(f.sent[1], "M0000051000");
+        BOOST_CHECK_EQUAL(f.sent[3], "K0");
+        BOOST_CHECK_EQUAL(f.sent[4], f.sent[2]);
+}
+
+BOOST_AUTO_TEST_CASE(AFollowerStopsWhenToldSo)
+{
+        auto const start = request(dxp::color::black, dxp::color::white, {{28, 'w'}, {22, 'z'}});
+        BOOST_CHECK(international({"Chello", "E00", "E01", start}).sent.empty());
+        BOOST_CHECK(international({start, "E01", start}).sent == (std::vector<std::string>{accepted(), "E01"}));
+}
+
+// The other side may ask for a game before the last one is over, or before it has confirmed that.
+BOOST_AUTO_TEST_CASE(ARequestEndsAGame)
+{
+        auto const start = request(dxp::color::black, dxp::color::white, {{28, 'w'}, {22, 'z'}});
+        auto const f     = international({start, start, "M000028170122", "B001W", "Cwell", start, "E01"});
+        BOOST_CHECK(f.sent == (std::vector<std::string>{accepted(), accepted(), "E10", "K2", accepted(), "E01"}));
+        BOOST_CHECK(f.tally == (dxp::tally{.losses = 1, .unfinished = 2}));
+}
+
+BOOST_AUTO_TEST_CASE(EveryGameGoesToWhoWantsIt)
+{
+        auto const start = request(dxp::color::black, dxp::color::white, {{28, 'w'}, {22, 'z'}});
+        auto const other = request(dxp::color::white, dxp::color::white, {{28, 'w'}, {22, 'z'}});
+        auto const kings = request(dxp::color::black, dxp::color::white, {{47, 'W'}, {6, 'Z'}});
+        auto connection  = script({start, "M000028170122", "E00", other, "(M)", "E10", kings, "E20", start});
+        auto e           = dxp::engine<variants::international, script>(&connection, "Ludi", hash_size, ignore, false);
+        auto values      = std::vector<std::optional<int>>();
+        auto num_actions = std::vector<std::size_t>();
+        e.on_game([&](auto const& g) -> void {
+                BOOST_CHECK_EQUAL(g.other_name, "Test");
+                values.push_back(g.value);
+                num_actions.push_back(g.actions.size());
+        });
+        auto const sum = e.follow();
+        BOOST_CHECK(values == (std::vector<std::optional<int>>{-1, +1, 0, std::nullopt}));
+        BOOST_CHECK(num_actions == (std::vector<std::size_t>{1, 1, 0, 0}));
+        BOOST_CHECK(sum == (dxp::tally{.wins = 1, .draws = 1, .losses = 1, .unfinished = 1}));
+}
+
 // It gives up a search when there is something else to do, but not for a chat.
 BOOST_AUTO_TEST_CASE(AMessageEndsASearch)
 {
@@ -329,6 +375,10 @@ BOOST_AUTO_TEST_CASE(AnInitiatorAsksForItsGames)
         BOOST_CHECK_EQUAL(initiate({refused + "2", refused + "2"}, {.num_games = 2}).first.size(), 2UZ);
         BOOST_CHECK_EQUAL(initiate({refused + "3", refused + "3"}, {.num_games = 2}).first.size(), 1UZ);
         BOOST_CHECK_EQUAL(initiate({refused + "1", refused + "1"}, {.num_games = 2}).first.size(), 1UZ);
+
+        // Something else may come before the answer, or nothing at all.
+        BOOST_CHECK_EQUAL(initiate({"Chello", refused + "3"}, {.num_games = 2}).first.size(), 1UZ);
+        BOOST_CHECK(initiate({"Chello"}, {.num_games = 2}).second == dxp::tally());
 
         // An opening is for two games.
         auto const opening = pdn::read<variants::international>()("B:W47:B5");

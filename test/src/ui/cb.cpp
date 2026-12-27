@@ -6,7 +6,7 @@
 #include <ludi/dctl/rules.hpp>      // rule
 #include <ludi/dctl/state.hpp>      // initial_state
 #include <ludi/dctl/transition.hpp> // basic_successor
-#include <ludi/dctl/ui/cb.hpp>      // board, coor, engine, game, games, list_moves, move, moves, position, read_fen, renumber, reply_size, result, time_for_move, to_coor, to_number, to_position, to_state
+#include <ludi/dctl/ui/cb.hpp>      // board, coor, engine, game, games, list_moves, move, moves, position, read_fen, renumber, reply_size, result, time_for_move, to_coor, to_number, to_position, to_state, write_moves
 #include <ludi/dctl/variant.hpp>    // variants
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_CASE_TEMPLATE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_REQUIRE, BOOST_TEST_CONTEXT
 #include <algorithm>                // contains, equal
@@ -14,6 +14,7 @@
 #include <chrono>                   // milliseconds
 #include <cstddef>                  // size_t
 #include <cstdlib>                  // abs
+#include <optional>                 // nullopt
 #include <random>                   // mt19937
 #include <ranges>                   // iota
 #include <set>                      // set
@@ -151,6 +152,21 @@ BOOST_AUTO_TEST_CASE(HasNoMovesForWhatIsNoPosition)
                         BOOST_CHECK(not cb::list_moves<cb::games::checkers>(fen));
                 }
         }
+}
+
+// A route goes where another one does in some of these, and there is no room for them all.
+BOOST_AUTO_TEST_CASE(ListsAnActionOnceWhereNotEveryRouteFits)
+{
+        using G = cb::games::russian;
+
+        constexpr auto fen = std::string_view("W:WK23,K31:B6,7,10,17,18,19,26,27");
+
+        auto const p   = cb::read_fen<G>(fen);
+        auto const s   = p ? cb::to_state<G>(*p) : std::nullopt;
+        auto const all = s ? cb::moves<G>(*s) : std::vector<cb::move>();
+        BOOST_CHECK_EQUAL(all.size(), 24UZ);
+        BOOST_CHECK(not cb::write_moves<G>(all));
+        BOOST_CHECK(cb::list_moves<G>(fen).value_or("").starts_with("movelist 19,"));
 }
 
 // Whether what CheckerBoard makes of the moves from a state is what the actions lead to.
