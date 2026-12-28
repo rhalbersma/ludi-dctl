@@ -29,11 +29,11 @@ auto main() -> int
 
         while (true) {
                 auto const state = game.top();
-                std::println("{0:d}{0:f}", state);
+                std::println("{0:diagram}{0:fen}", state);
 
                 auto actions = ludi::dctl::basic_successor<variants::international>::actions(state);
                 std::ranges::sort(actions, [](auto const& lhs, auto const& rhs) {
-                        return std::format("{:n}", lhs) < std::format("{:n}", rhs);
+                        return std::format("{:numeric}", lhs) < std::format("{:numeric}", rhs);
                 });
 
                 if (actions.empty()) {

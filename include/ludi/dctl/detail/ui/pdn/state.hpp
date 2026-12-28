@@ -11,6 +11,7 @@
 #include <ludi/dctl/detail/state/color.hpp>
 #include <ludi/dctl/detail/state/most_recently_pushed_king.hpp> // most_recently_pushed_king
 #include <ludi/dctl/detail/state/piece.hpp>
+#include <ludi/dctl/detail/state/position/legal.hpp>         // is_legal
 #include <ludi/dctl/detail/ui/basic_token_set.hpp>           // basic_token_set, is_letter
 #include <ludi/dctl/detail/ui/color.hpp>                     // read_color, write_color
 #include <ludi/dctl/detail/ui/scanner.hpp>                   // scanner
@@ -142,6 +143,9 @@ class fen_reader
         [[nodiscard]] constexpr auto make_state(color to_move) const
                 -> State
         {
+                if (not is_legal<board_type>(m_pieces[0][0], m_pieces[1][0], m_pieces[0][1], m_pieces[1][1])) {
+                        throw std::invalid_argument("a FEN has at most one piece on a square, and no pawn where it promotes");
+                }
                 auto const position = typename State::position_type({m_pieces[0][0], m_pieces[1][0], m_pieces[0][1], m_pieces[1][1]});
                 if constexpr (rules_type::is_restricted_king_move) {
                         return {position, to_move, m_pushed_king};

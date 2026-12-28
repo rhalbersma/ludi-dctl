@@ -26,7 +26,7 @@ BOOST_AUTO_TEST_SUITE_END()
 BOOST_AUTO_TEST_SUITE(JumpSep)
 
 using VariantsCross = std::tuple<
-        checkers, frisian, international, italian, pool, spanish>;
+        checkers, czech, frisian, international, italian, pool, spanish>;
 
 BOOST_AUTO_TEST_CASE_TEMPLATE(IsCross, T, VariantsCross)
 {
@@ -34,7 +34,7 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(IsCross, T, VariantsCross)
 }
 
 using VariantsColon = std::tuple<
-        czech, russian>;
+        russian>;
 
 BOOST_AUTO_TEST_CASE_TEMPLATE(IsColon, T, VariantsColon)
 {

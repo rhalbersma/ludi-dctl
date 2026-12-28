@@ -8,7 +8,9 @@
 
 #include <ludi/dctl/detail/game/goals.hpp>            // IWYU pragma: export; goals
 #include <ludi/dctl/detail/search/iteration.hpp>      // IWYU pragma: export; depth_range, iteration
+#include <ludi/dctl/detail/search/limits.hpp>         // IWYU pragma: export; limits, stopper
 #include <ludi/dctl/detail/search/search.hpp>         // IWYU pragma: export; search
+#include <ludi/dctl/detail/search/search_thread.hpp>  // IWYU pragma: export; search_thread
 #include <ludi/dctl/detail/search/terminal_value.hpp> // IWYU pragma: export; terminal_value
 
 #endif // LUDI_DCTL_SEARCH_HPP

@@ -79,6 +79,7 @@ if(NOT ludi-tree_FOUND)
 endif()
 
 find_package(Boost 1.92 CONFIG REQUIRED)
+find_package(Threads REQUIRED)
 
 add_library(
     ${PROJECT_NAME} INTERFACE
@@ -90,12 +91,24 @@ add_library(ludi::dctl ALIAS ${PROJECT_NAME})
 target_link_libraries(
     ${PROJECT_NAME} INTERFACE
     Boost::headers
+    Threads::Threads
     ludi::geom
     ludi::tree
     xstd::bits
     xstd::ints
     xstd::misc
 )
+
+# The standard library of Xcode 16.4 still has std::jthread as experimental.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 21)
+    target_compile_options(${PROJECT_NAME} INTERFACE -fexperimental-library)
+endif()
+
+# Without this flag there are no threads there, though Threads::Threads finds that there are.
+if(EMSCRIPTEN)
+    target_compile_options(${PROJECT_NAME} INTERFACE -pthread)
+    target_link_options(${PROJECT_NAME} INTERFACE -pthread)
+endif()
 
 # std::print writes to a Windows console through libstdc++'s experimental library.
 if(MINGW)
@@ -155,8 +168,11 @@ target_sources(
         include/ludi/dctl/detail/rules/type_traits.hpp
         include/ludi/dctl/detail/search/draw.hpp
         include/ludi/dctl/detail/search/iteration.hpp
+        include/ludi/dctl/detail/search/limits.hpp
         include/ludi/dctl/detail/search/report.hpp
+        include/ludi/dctl/detail/search/score.hpp
         include/ludi/dctl/detail/search/search.hpp
+        include/ludi/dctl/detail/search/search_thread.hpp
         include/ludi/dctl/detail/search/table.hpp
         include/ludi/dctl/detail/search/terminal_value.hpp
         include/ludi/dctl/detail/state/basic_state.hpp
@@ -186,19 +202,45 @@ target_sources(
         include/ludi/dctl/detail/transition/successor_generator.hpp
         include/ludi/dctl/detail/transition/tables.hpp
         include/ludi/dctl/detail/ui/basic_token_set.hpp
+        include/ludi/dctl/detail/ui/cb/engine.hpp
+        include/ludi/dctl/detail/ui/cb/game.hpp
+        include/ludi/dctl/detail/ui/cb/host.hpp
+        include/ludi/dctl/detail/ui/cb/interface.hpp
+        include/ludi/dctl/detail/ui/cb/moves.hpp
+        include/ludi/dctl/detail/ui/cb/position.hpp
+        include/ludi/dctl/detail/ui/cb/squares.hpp
         include/ludi/dctl/detail/ui/color.hpp
         include/ludi/dctl/detail/ui/diagram.hpp
+        include/ludi/dctl/detail/ui/dxp/action.hpp
+        include/ludi/dctl/detail/ui/dxp/connection.hpp
+        include/ludi/dctl/detail/ui/dxp/engine.hpp
+        include/ludi/dctl/detail/ui/dxp/host.hpp
+        include/ludi/dctl/detail/ui/dxp/message.hpp
+        include/ludi/dctl/detail/ui/dxp/null_modem.hpp
+        include/ludi/dctl/detail/ui/dxp/tcp_socket.hpp
+        include/ludi/dctl/detail/ui/dxp/text.hpp
+        include/ludi/dctl/detail/ui/find_action.hpp
         include/ludi/dctl/detail/ui/hub/action.hpp
+        include/ludi/dctl/detail/ui/hub/bridge.hpp
         include/ludi/dctl/detail/ui/hub/engine.hpp
         include/ludi/dctl/detail/ui/hub/game.hpp
         include/ludi/dctl/detail/ui/hub/limits.hpp
         include/ludi/dctl/detail/ui/hub/line.hpp
+        include/ludi/dctl/detail/ui/hub/match.hpp
         include/ludi/dctl/detail/ui/hub/player.hpp
+        include/ludi/dctl/detail/ui/pdn/action.hpp
+        include/ludi/dctl/detail/ui/pdn/format.hpp
+        include/ludi/dctl/detail/ui/pdn/game.hpp
+        include/ludi/dctl/detail/ui/pdn/game_type.hpp
+        include/ludi/dctl/detail/ui/pdn/line.hpp
         include/ludi/dctl/detail/ui/pdn/state.hpp
+        include/ludi/dctl/detail/ui/routes.hpp
         include/ludi/dctl/detail/ui/scanner.hpp
         include/ludi/dctl/detail/ui/squares.hpp
+        include/ludi/dctl/detail/ui/version.hpp
         include/ludi/dctl/detail/util/hash/map.hpp
         include/ludi/dctl/detail/util/hash/replace.hpp
+        include/ludi/dctl/detail/util/format_style.hpp
         include/ludi/dctl/detail/util/statistics.hpp
         include/ludi/dctl/detail/util/stopwatch.hpp
         include/ludi/dctl/detail/util/type_traits.hpp
@@ -253,13 +295,12 @@ target_sources(
         include/ludi/dctl/transition/detail/predecessor_generator.hpp
         include/ludi/dctl/transition/stages.hpp
         include/ludi/dctl/ui/basic_token_set.hpp
+        include/ludi/dctl/ui/cb.hpp
         include/ludi/dctl/ui/color.hpp
-        include/ludi/dctl/ui/detail/dxp/message.hpp
         include/ludi/dctl/ui/detail/dxp/state.hpp
         include/ludi/dctl/ui/detail/string.hpp
         include/ludi/dctl/ui/diagram.hpp
         include/ludi/dctl/ui/dxp.hpp
-        include/ludi/dctl/ui/dxp/message.hpp
         include/ludi/dctl/ui/dxp/state.hpp
         include/ludi/dctl/ui/hub.hpp
         include/ludi/dctl/ui/pdn.hpp

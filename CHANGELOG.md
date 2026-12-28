@@ -4,6 +4,63 @@ Each release of ludi-dctl (dctl before it joined the ludi family), newest first.
 `project(VERSION)` in [CMakeLists.txt](CMakeLists.txt), and an entry is grouped by what a user of the library meets. The
 numbers are this repository's pull requests.
 
+## Unreleased
+
+### Added
+
+- `<ludi/dctl/ui/cb.hpp>` is an engine for [CheckerBoard](https://github.com/eygilbert/CheckerBoard), over version 2 of its
+  API: `cb::engine<G>` for each of the 8x8 games in `cb::games`, checkers, suicide, kingscourt, italian, pool, spanish,
+  russian, brazilian, czech and thai. `example/cb` makes a library `ludi_<game>.dll` of each.
+- `dxp::engine` in `<ludi/dctl/ui/dxp.hpp>` plays matches over the DamExchange protocol, as the initiator with `initiate` or
+  as the follower with `follow`. It takes any `dxp::connection`, which sends and receives texts, such as the
+  standard input and output in `example/dxp.cpp`, from which `dxp::read_text` reads no more than a message can have. The connection and the messages are in the inline namespaces `dxp::layer1` and
+  `dxp::layer2`, after the layers of the protocol.
+- `dxp::tcp_socket` and `dxp::null_modem` are each one end of the two protocols of layer 1, without the line itself.
+  `example/dxp_line.cpp` has a line for both, a socket or with `serial=DEVICE` a serial port, which it connects to its standard
+  input and output, so that `socat EXEC:"dxp follow" EXEC:"dxp_line follow"` has the engine play on it.
+- The engines ponder: in the time of the other side they search the position before them, whatever it may play. For
+  CheckerBoard, the command `set ponder 0` turns that off, for
+  `example/dxp.cpp` the option `ponder=false`, and over Hub the parameter `ponder`. Over Hub they only do so in games on
+  the clock, not with a limit on depth or nodes.
+- `<ludi/dctl/ui/pdn.hpp>` has whole games, by the [PDN 3.0 standard](https://wiegerw.github.io/pdn/pdf/pdn_standard.pdf).
+  `pdn::read_games` reads a file with its tags, comments and variations, and `std::format` writes a game with `{:pdn}`. `pdn::read_line`
+  plays the actions of a game by the rules of a variant, and `pdn::to_game` turns them into one. `pdn::read_action` and
+  `pdn::write_action` do so for a single action, with the squares in between where a capture is ambiguous.
+- `std::format` with `{:bayeselo}` writes the players and the result of a game alone, as PGN for BayesElo to make ratings from, and
+  `example/results.cpp` does so for whole files.
+- `dxp::engine` hands over every game that is over with `on_game`, and `example/dxp.cpp` saves them with `pdn=FILE`.
+- `hub::bridge` has an engine of another protocol play for a program that speaks Hub, such as a tournament manager. `cb::host`
+  and `cb::session` are for the engines of CheckerBoard, and `dxp::host` and `dxp::session` for a program at the other end of a
+  `dxp::connection`. `example/cb_bridge.cpp` loads the library of such an engine, and `example/dxp_bridge.cpp` connects to
+  such a program.
+- `search_thread` in `<ludi/dctl/search.hpp>` searches in a thread of its own, so that whoever starts it is free at once: `go` starts
+  a search with its `limits`, `ponder_hit` gives one that ponders its limits, and `request_stop` or `stop` ends it. It knows no
+  protocol, so that any engine or graphical interface can use it. `search::go` does the same in the thread that calls it, until a
+  `std::stop_token` says to stop. The engines for Hub and DamExchange do nothing but wait for the next message, and obey it at once.
+- `hub::read_level` reads what a level command says, which `hub::to_limits` makes the limits of a search from, and
+  `hub::read_match` the game of a pos command. `cb::write_fen` writes the positions that `cb::read_fen` reads.
+- `hub::level` takes an `average`, the time to use for the next action, from a program that divides the time by itself. An engine
+  of CheckerBoard then knows only of that time. One that is told to play before it has found an action searches once more.
+
+### Changed
+
+- CI runs on cpp-ci v0.27.1, which leaves out the tests whose inputs are what they were when they last passed.
+- **Breaking:** the format specs have whole names. A state takes `{:diagram}` and `{:fen}`, for `d` and `f`, and an action
+  `{:algebraic}` and `{:numeric}`, for `a` and `n`. New are `{:hub}` for both, and `{:dxp}` for a state, as those protocols
+  write them. `{:hub}` takes the place of `hub::write_action`.
+- `pdn::read` throws `std::invalid_argument` for a position with two pieces on a square, or with a pawn where it promotes,
+  which it left to an assertion.
+
+- The messages of the DamExchange protocol are plain structs, under its own names for their fields and with its own codes.
+  `dxp::read_message` returns nothing for a text that is no message, where the constructors and `dxp::factory` threw, or
+  accepted it. `dxp::write_message` takes the place of `str()`, and keeps to the size of each field.
+
+### Fixed
+
+- `rules::czech` writes a capture with an `x`, by articles 8 and 9 of its rulebook, not with a colon.
+- `draws::pool` gives three kings 13 moves against one, or 5 when that is on the main diagonal, by rules 27 and 28. The 30
+  moves of rule 26 are those of each side, not of both together.
+
 ## 0.1.0 (2026-12-26)
 
 The first release. What it changes from dctl as it stood before December 2026:

@@ -18,7 +18,7 @@ using namespace ludi::dctl;
 
 BOOST_AUTO_TEST_SUITE(Format)
 
-BOOST_AUTO_TEST_CASE(AStateIsADiagramOrAFen)
+BOOST_AUTO_TEST_CASE(AStateIsADiagramOrInANotation)
 {
         auto const s = pdn::read<variants::checkers>{}("W:WK32:B1,K10");
         BOOST_CHECK_EQUAL(
@@ -32,14 +32,16 @@ BOOST_AUTO_TEST_CASE(AStateIsADiagramOrAFen)
                 "   .   .   .   .\n"
                 " .   .   .   W  \n"
         );
-        BOOST_CHECK_EQUAL(std::format("{:d}", s), std::format("{}", s));
-        BOOST_CHECK_EQUAL(std::format("{:f}", s), "W:B1,K10:WK32");
+        BOOST_CHECK_EQUAL(std::format("{:diagram}", s), std::format("{}", s));
+        BOOST_CHECK_EQUAL(std::format("{:fen}", s), "W:B1,K10:WK32");
+        BOOST_CHECK_EQUAL(std::format("{:hub}", s), "WbeeeeeeeeBeeeeeeeeeeeeeeeeeeeeeW");
+        BOOST_CHECK_EQUAL(std::format("{:dxp}", s), "WzeeeeeeeeZeeeeeeeeeeeeeeeeeeeeeW");
 }
 
 BOOST_AUTO_TEST_CASE(AFenMayHaveRangesOfSquares)
 {
-        BOOST_CHECK_EQUAL(std::format("{:f}", pdn::read<variants::frisian>{}("W:W46-50:B1-5")), "W:B1,2,3,4,5:W46,47,48,49,50");
-        BOOST_CHECK_EQUAL(std::format("{:f}", pdn::read<variants::international>{}("B:WK46-48,49:B1,3-4,K7")), "B:B1,3,4,K7:WK46,K47,K48,49");
+        BOOST_CHECK_EQUAL(std::format("{:fen}", pdn::read<variants::frisian>{}("W:W46-50:B1-5")), "W:B1,2,3,4,5:W46,47,48,49,50");
+        BOOST_CHECK_EQUAL(std::format("{:fen}", pdn::read<variants::international>{}("B:WK46-48,49:B1,3-4,K7")), "B:B1,3,4,K7:WK46,K47,K48,49");
         BOOST_CHECK(pdn::read<variants::international>{}("W:W31-50:B1-20") == initial_state<variants::international>());
         BOOST_CHECK(pdn::read<variants::checkers>{}("B:W21-32:B1-12") == initial_state<variants::checkers>());
 }
@@ -78,17 +80,19 @@ BOOST_AUTO_TEST_CASE(AnActionIsInTheNotationOfItsRulesUnlessAskedOtherwise)
 {
         auto const push = basic_successor<variants::international>::actions(pdn::read<variants::international>{}("W:W46"));
         BOOST_REQUIRE_EQUAL(push.size(), 1U);
-        BOOST_CHECK_EQUAL(std::format("{0} {0:n} {0:a}", push[0]), "46-41 46-41 a1-b2");
+        BOOST_CHECK_EQUAL(std::format("{0} {0:numeric} {0:algebraic}", push[0]), "46-41 46-41 a1-b2");
 
         auto const jump = basic_successor<variants::russian>::actions(pdn::read<variants::russian>{}("W:W22:B18"));
         BOOST_REQUIRE_EQUAL(jump.size(), 1U);
-        BOOST_CHECK_EQUAL(std::format("{0} {0:a} {0:n}", jump[0]), "c3:e5 c3:e5 22:15");
+        BOOST_CHECK_EQUAL(std::format("{0} {0:algebraic} {0:numeric}", jump[0]), "c3:e5 c3:e5 22:15");
+        BOOST_CHECK_EQUAL(std::format("{:hub}", push[0]), "46-41");
+        BOOST_CHECK_EQUAL(std::format("{:hub}", jump[0]), "22x15x18");
 }
 
 BOOST_AUTO_TEST_CASE(AnyOtherSpecOfAStateIsAnError)
 {
         auto const s = pdn::read<variants::international>{}("W:W46");
-        for (auto const* const spec : {"{:x}", "{:ff}"}) {
+        for (auto const* const spec : {"{:f}", "{:fenn}", "{:pdn}"}) {
                 BOOST_CHECK_THROW(static_cast<void>(std::vformat(spec, std::make_format_args(s))), std::format_error);
         }
 }
@@ -97,7 +101,7 @@ BOOST_AUTO_TEST_CASE(AnyOtherSpecOfAnActionIsAnError)
 {
         auto const actions = basic_successor<variants::international>::actions(pdn::read<variants::international>{}("W:W46"));
         auto const& a      = actions[0];
-        for (auto const* const spec : {"{:x}", "{:nn}"}) {
+        for (auto const* const spec : {"{:n}", "{:numeric }", "{:dxp}"}) {
                 BOOST_CHECK_THROW(static_cast<void>(std::vformat(spec, std::make_format_args(a))), std::format_error);
         }
 }

@@ -90,6 +90,11 @@ target_compile_options(
     $<$<AND:$<CXX_COMPILER_ID:GNU>,$<PLATFORM_ID:Windows>>:-Wa$<COMMA>-mbig-obj>
 )
 
+# A thread only starts there while the first one is not waiting, so main gets another.
+if(EMSCRIPTEN)
+    target_link_options(ludi_dctl_test_options INTERFACE -sPROXY_TO_PTHREAD=1)
+endif()
+
 # The perft and search suites measure the move generator, so they build for the machine they run on.
 add_library(ludi_dctl_slow_test_options INTERFACE)
 target_compile_options(
@@ -185,10 +190,15 @@ foreach(t ${targets})
     target_link_libraries(
         ${target_id} PRIVATE
         ludi::dctl
-        $<$<BOOL:${uses_unit_test}>:Boost::unit_test_framework>
+        $<$<AND:$<BOOL:${uses_unit_test}>,$<NOT:$<PLATFORM_ID:Emscripten>>>:Boost::unit_test_framework>
         ludi_dctl_test_options
         $<$<BOOL:${is_slow}>:ludi_dctl_slow_test_options>
     )
+
+    # The programs there have threads, and wasm-ld does not link a library without them, as the package of Boost.Test is.
+    if(EMSCRIPTEN AND uses_unit_test)
+        target_compile_options(${target_id} PRIVATE "SHELL:-include boost/test/included/unit_test.hpp")
+    endif()
 
     add_test(NAME ${target_id} COMMAND ${target_id})
     if(is_slow)

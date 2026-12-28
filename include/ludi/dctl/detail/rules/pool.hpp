@@ -13,7 +13,7 @@ namespace ludi::dctl {
 
 namespace rules {
 
-// http://americanpoolcheckers.us/americanpoolcheckers/index.php/history/apca-tournament-rules-of-play
+// https://web.archive.org/web/20200605152217/http://americanpoolcheckers.us/index.php/history/apca-tournament-rules-of-play
 // The rules say no to superior_rank_jump (16), passing_promotion (16, 22 and 23), passing_capture (17, 18 and 19) and any
 // precedence (20).
 inline constexpr auto pool = rules_def{

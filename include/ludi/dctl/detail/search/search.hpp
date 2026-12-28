@@ -11,23 +11,26 @@
 #include <ludi/dctl/detail/game/record.hpp>           // record
 #include <ludi/dctl/detail/search/draw.hpp>           // is_draw
 #include <ludi/dctl/detail/search/iteration.hpp>      // depth_range, iteration
+#include <ludi/dctl/detail/search/limits.hpp>         // limits, stopper
 #include <ludi/dctl/detail/search/report.hpp>         // announce, print_line, report
 #include <ludi/dctl/detail/search/table.hpp>          // cache, state_hash, table_ref
 #include <ludi/dctl/detail/search/terminal_value.hpp> // terminal_value
 #include <ludi/dctl/detail/util/statistics.hpp>       // Statistics
 #include <ludi/dctl/detail/util/stopwatch.hpp>        // Stopwatch
 #include <ludi/tree/search/principal_variation.hpp>   // principal_variation_search
-#include <ludi/tree/search/score.hpp>                 // draw_value, infinity
+#include <ludi/tree/search/score.hpp>                 // draw_value, infinity, is_mate
 #include <ludi/tree/search/transposition.hpp>         // bound, transposition
 #include <boost/accumulators/statistics/max.hpp>      // max
 #include <boost/accumulators/statistics/mean.hpp>     // mean
 #include <algorithm>                                  // find
+#include <atomic>                                     // atomic
 #include <cassert>                                    // assert
 #include <concepts>                                   // predicate
 #include <cstddef>                                    // size_t
 #include <exception>                                  // exception
 #include <iterator>                                   // distance
 #include <optional>                                   // optional
+#include <stop_token>                                 // stop_token
 #include <type_traits>                                // remove_cvref_t
 #include <utility>                                    // as_const, move
 
@@ -40,21 +43,31 @@ class search
         detail::search::cache m_cache;
 
 public:
+        // Searches the present state of a game to its limits, until it is told to stop, or until it is certain how the game ends.
+        // On_iteration takes what was found at each depth. While is_pondering is there and set, there are no limits.
+        auto go(auto const& transition, record<State> const& game, limits const& l, std::stop_token ending, auto on_iteration, std::atomic<bool> const* is_pondering = nullptr)
+        {
+                return deepen(transition, game, {.first = 1, .last = l.depth}, stopper(std::move(ending), l, is_pondering), [&](auto const& i) -> bool {
+                        on_iteration(i);
+                        return not ludi::tree::is_mate(i.value);
+                });
+        }
+
         // Searches the present state of a game, with an eye to the draws that it ends in.
         auto deepen(auto const& transition, record<State> const& game, depth_range depths, std::predicate<std::size_t> auto stop, auto on_iteration)
         {
-                return deepen(transition, game.state(), depths, stop, on_iteration, [&](auto const& n) -> bool { return detail::search::is_draw(transition, game, n); });
+                return deepen(transition, game.state(), depths, std::move(stop), on_iteration, [&](auto const& n) -> bool { return detail::search::is_draw(transition, game, n); });
         }
 
         // Searches a state on its own, where only the goals end play, however long it takes.
         auto deepen(auto const& transition, State const& s, depth_range depths, std::predicate<std::size_t> auto stop, auto on_iteration)
         {
-                return deepen(transition, s, depths, stop, on_iteration, [](auto const&) -> bool { return false; });
+                return deepen(transition, s, depths, std::move(stop), on_iteration, [](auto const&) -> bool { return false; });
         }
 
 private:
         // Searches a state to one depth after another. After each, on_iteration takes what was found, and says whether to go
-        // on. Every few nodes stop takes the number of nodes so far, and says whether to give up the depth now searched, whose
+        // on. At every node stop takes the number of nodes so far, and says whether to give up the depth now searched, whose
         // result is lost. It is not asked during the first depth, so that there is always a result, which is returned: the
         // last one that was completed.
         auto deepen(auto const& transition, State const& s, depth_range depths, std::predicate<std::size_t> auto stop, auto on_iteration, auto is_draw)
@@ -65,8 +78,6 @@ private:
 
                 using action_type = std::remove_cvref_t<decltype(transition)>::action_type;
 
-                constexpr auto nodes_per_poll = 1024UZ;
-
                 auto statistics = Statistics();
                 auto visited    = 0UZ;
                 auto can_stop   = false;
@@ -76,7 +87,7 @@ private:
                         [&](auto const& n) -> std::optional<int> {
                                 // An exception is what leaves a recursion as deep as this one, and it leaves the table as it is.
                                 ++visited;
-                                if (visited % nodes_per_poll == 0 and can_stop and stop(visited)) {
+                                if (can_stop and stop(visited)) {
                                         throw stopped();
                                 }
                                 statistics.collect(static_cast<int>(n.ply()));

@@ -33,7 +33,7 @@ struct Fixture
 
                 BOOST_CHECK_EQUAL(actions.size(), rng.size());
 
-                auto const action_str = [](auto const& action) { return std::format("{:n}", action); };
+                auto const action_str = [](auto const& action) { return std::format("{:numeric}", action); };
                 std::vector<std::string> notations;
                 std::ranges::transform(actions, std::back_inserter(notations), std::cref(action_str));
 

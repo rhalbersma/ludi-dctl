@@ -6,40 +6,37 @@
 #ifndef LUDI_DCTL_DETAIL_UI_HUB_ENGINE_HPP
 #define LUDI_DCTL_DETAIL_UI_HUB_ENGINE_HPP
 
-#include <ludi/dctl/detail/search/table.hpp>  // cache, entries_per_set
+#include <ludi/dctl/detail/search/limits.hpp> // limits
+#include <ludi/dctl/detail/search/table.hpp>  // num_sets
 #include <ludi/dctl/detail/ui/hub/game.hpp>   // breakthrough, frisian, game, killer, losing, normal
-#include <ludi/dctl/detail/ui/hub/limits.hpp> // limits, read_limits, read_number
+#include <ludi/dctl/detail/ui/hub/limits.hpp> // read_limits, read_number
 #include <ludi/dctl/detail/ui/hub/line.hpp>   // line, quoted
 #include <ludi/dctl/detail/ui/hub/player.hpp> // player
-#include <ludi/dctl/detail/util/units.hpp>
-#include <algorithm>   // clamp
-#include <array>       // array
-#include <bit>         // bit_floor
-#include <chrono>      // steady_clock
-#include <concepts>    // same_as
-#include <cstddef>     // size_t
-#include <cstdint>     // uint64_t
-#include <format>      // format
-#include <optional>    // optional
-#include <string>      // string
-#include <string_view> // string_view
-#include <type_traits> // remove_cvref_t
-#include <variant>     // monostate, variant, visit
+#include <ludi/dctl/detail/ui/version.hpp>    // version
+#include <algorithm>                          // clamp
+#include <array>                              // array
+#include <concepts>                           // same_as
+#include <cstddef>                            // size_t
+#include <cstdint>                            // uint64_t
+#include <format>                             // format
+#include <optional>                           // optional
+#include <string>                             // string
+#include <string_view>                        // string_view
+#include <type_traits>                        // remove_cvref_t
+#include <variant>                            // monostate, variant, visit
 
 namespace ludi::dctl::hub {
 
-// Where the lines to and from the other side go: receive waits for the next line, and returns none once there will be no
-// more; poll returns a line only if there is one already, and is_closed tells whether there will be another.
+// Where the lines to and from the other side go: receive waits for the next line, and returns none once there will be no more.
+// A search in another thread sends lines too, so send is for more than one thread at a time.
 template<class T>
 concept channel = requires (T& t, std::string_view text) {
         { t.receive() } -> std::same_as<std::optional<std::string>>;
-        { t.poll() } -> std::same_as<std::optional<std::string>>;
-        { t.is_closed() } -> std::same_as<bool>;
         t.send(text);
 };
 
-// An engine that a graphical interface plays draughts with, over version 2 of the Hub protocol. It runs in one thread: a
-// search looks at the channel itself every few nodes.
+// An engine that a graphical interface plays draughts with, over version 2 of the Hub protocol. It does nothing but wait for the
+// next line and obey it at once, as every search has a thread of its own.
 // https://github.com/rhalbersma/hub/blob/master/protocol.txt
 //
 // It plays the given games, and the first of them until it is told which.
@@ -47,8 +44,6 @@ template<channel Channel, game... Games>
         requires (sizeof...(Games) > 0)
 class basic_engine
 {
-        using clock = std::chrono::steady_clock;
-
         // The size of the hash table, in MiB.
         static constexpr std::uint64_t min_hash     = 1;
         static constexpr std::uint64_t default_hash = 64;
@@ -62,8 +57,9 @@ class basic_engine
         std::uint64_t m_hash  = default_hash;
         std::variant<std::monostate, player_type<Games>...> m_player;
         limits m_limits;
-        bool m_is_ready = false; // whether there is a state to search
-        bool m_has_quit = false;
+        bool m_is_ready   = false; // whether there is a state to search
+        bool m_has_quit   = false;
+        bool m_can_ponder = true; // in the time of the other side, without being asked
 
         void send_error(std::string_view message)
         {
@@ -92,9 +88,10 @@ class basic_engine
 
         void introduce()
         {
-                m_channel->send(R"(id name=Ludi version=0.1.0 author="Rein Halbersma" country=Netherlands)");
+                m_channel->send(std::format(R"(id name=Ludi version={} author="Rein Halbersma" country=Netherlands)", detail::version));
                 m_channel->send(std::format("param name=variant value={} type=enum values={}", m_variant, hub::quoted(names())));
                 m_channel->send(std::format("param name=hash value={} type=int min={} max={}", m_hash, min_hash, max_hash));
+                m_channel->send(std::format("param name=ponder value={} type=bool", m_can_ponder));
                 m_channel->send("wait");
         }
 
@@ -110,13 +107,18 @@ class basic_engine
                         } else {
                                 send_error(std::format("hash is not {}", value));
                         }
+                } else if (name == "ponder") {
+                        if (value == "true" or value == "false") {
+                                m_can_ponder = value == "true";
+                        } else {
+                                send_error(std::format("ponder is not {}", value));
+                        }
                 }
         }
 
         void initialize()
         {
-                constexpr auto bytes_per_set = detail::search::entries_per_set * sizeof(detail::search::cache::value_type);
-                auto const hash_size         = static_cast<std::size_t>(std::bit_floor(m_hash * 1_MiB / bytes_per_set));
+                auto const hash_size = detail::search::num_sets(m_hash);
 
                 m_is_ready = false;
                 m_player   = std::monostate();
@@ -169,31 +171,12 @@ class basic_engine
                                 send_error("there is no position to search");
                                 return;
                         }
-                        auto start        = clock::now();
-                        auto is_pondering = l.contains("ponder");
-                        auto is_stopped   = false;
-                        auto const hear   = [&](std::string const& text) -> void {
-                                auto const command = line(text).command;
-                                if (command == "ping") {
-                                        m_channel->send("pong");
-                                } else if (command == "stop") {
-                                        is_stopped = true;
-                                } else if (command == "ponder-hit") {
-                                        is_pondering = false;
-                                        start        = clock::now(); // of the engine's own time
-                                } else if (command == "quit") {
-                                        m_has_quit = true;
-                                }
-                        };
-                        auto const stop = [&](std::size_t nodes) -> bool {
-                                while (auto const text = m_channel->poll()) {
-                                        hear(*text);
-                                }
-                                m_has_quit = m_has_quit or m_channel->is_closed();
-                                return is_stopped or m_has_quit or
-                                       (not is_pondering and (nodes >= m_limits.nodes or clock::now() - start >= m_limits.time));
-                        };
-                        m_channel->send(p.go(m_limits, l.contains("think"), stop, [&](std::string_view text) -> void { m_channel->send(text); }));
+                        // Without a clock there is no time of the other side, and the limits are to mean what they say.
+                        auto const can_ponder = m_can_ponder and not l.contains("analyze") and m_limits.time != limits::max_time;
+                        auto const error      = p.go(m_limits, l.contains("think"), l.contains("ponder"), can_ponder, [c = m_channel](std::string_view text) -> void { c->send(text); });
+                        if (error) {
+                                send_error(*error);
+                        }
                 });
         }
 
@@ -212,6 +195,10 @@ class basic_engine
                         set_limits(l);
                 } else if (command == "go") {
                         go(l);
+                } else if (command == "ponder-hit") {
+                        with_player([](auto& p) -> void { p.ponder_hit(); });
+                } else if (command == "stop") {
+                        with_player([](auto& p) -> void { p.stop(); });
                 } else if (command == "new-game") {
                         with_player([](auto& p) -> void { p.new_game(); });
                 } else if (command == "ping") {
@@ -237,6 +224,7 @@ public:
                         }
                         obey(line(*text));
                 }
+                m_player = std::monostate(); // whose search ends before it does
         }
 };
 

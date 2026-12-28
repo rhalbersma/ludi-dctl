@@ -11,7 +11,10 @@ file(
     ${current_source_dir}/*.cpp
 )
 
-find_package(Threads REQUIRED)
+# There are no sockets, and no libraries to load.
+if(EMSCRIPTEN)
+    list(REMOVE_ITEM targets cb_bridge.cpp dxp_bridge.cpp dxp_line.cpp)
+endif()
 
 foreach(t ${targets})
     cmake_path(GET t STEM target_id)
@@ -20,6 +23,17 @@ foreach(t ${targets})
         example.${target_id} PRIVATE
         ludi::dctl
         ludi_dctl_test_options
-        Threads::Threads
     )
 endforeach()
+
+# Boost.Asio takes the sockets of Windows from its own library, which MSVC finds by itself.
+if(MINGW)
+    target_link_libraries(example.dxp_bridge PRIVATE ws2_32 mswsock)
+    target_link_libraries(example.dxp_line PRIVATE ws2_32 mswsock)
+    target_link_options(example.cb_bridge PRIVATE -static)
+endif()
+if(TARGET example.cb_bridge)
+    target_link_libraries(example.cb_bridge PRIVATE ${CMAKE_DL_LIBS})
+endif()
+
+add_subdirectory(cb)

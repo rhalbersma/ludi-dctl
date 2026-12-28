@@ -72,6 +72,7 @@ using undrawn       = played<variants::international, draws::none>;
 using frisian       = played<variants::frisian, draws::frisian>;
 using italian       = played<variants::italian, draws::italian>;
 using czech         = played<variants::czech, draws::czech>;
+using pool          = played<variants::pool, draws::pool>;
 using russian       = played<variants::russian, draws::russian>;
 using spanish       = played<variants::spanish, draws::spanish>;
 
@@ -287,6 +288,22 @@ BOOST_AUTO_TEST_CASE(ThreeSpanishKingsOnTheRiverHaveTwelveMoves)
         // The 20 moves are for endgames with four pieces a side at the most.
         BOOST_CHECK(limits("W:WK1,K2,K3,K4:BK32") == std::pair(0, 40));
         BOOST_CHECK(limits("W:WK1,K2,K3,K4,5:BK32") == std::pair(0, 0));
+}
+
+BOOST_AUTO_TEST_CASE(ThreePoolKingsHaveThirteenMovesOrFiveAgainstOne)
+{
+        auto const limit = [](std::string_view fen) -> int { return max_moves(draws::pool, pool(fen).game.state()); };
+        BOOST_CHECK_EQUAL(limit("W:WK21,K30,K31:BK1"), 26);
+        BOOST_CHECK_EQUAL(limit("W:WK21,K30,K31:BK4"), 10);
+        BOOST_CHECK_EQUAL(limit("W:WK21,K30,K31:BK29"), 10);
+        BOOST_CHECK_EQUAL(limit("B:WK18:BK1,K2,K5"), 10);
+
+        // Only four kings make one of these endgames.
+        BOOST_CHECK_EQUAL(limit("W:WK21,K30,23:BK1"), 0);
+        BOOST_CHECK_EQUAL(limit("W:WK21,K30:BK1"), 0);
+        BOOST_CHECK_EQUAL(limit("W:WK21,K30,K31,K32:BK1"), 0);
+        BOOST_CHECK_EQUAL(detail::max_reversible_moves(draws::pool, pool("W:WK21,K30:BK1").game.state()), 60);
+        static_assert(variants::pool.draws == draws::pool);
 }
 
 BOOST_AUTO_TEST_CASE(OneFrisianKingEachIsADraw)

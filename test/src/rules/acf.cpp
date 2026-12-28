@@ -8,7 +8,7 @@
 #include <ludi/dctl/state.hpp>       // basic_state, initial_state
 #include <ludi/dctl/state/color.hpp> // color
 #include <ludi/dctl/transition.hpp>  // basic_successor
-#include <ludi/dctl/ui/hub.hpp>      // read_action, write_action
+#include <ludi/dctl/ui/hub.hpp>      // read_action
 #include <ludi/dctl/ui/pdn.hpp>      // read
 #include <ludi/dctl/variant.hpp>     // variants
 #include <boost/test/unit_test.hpp>  // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_REQUIRE_EQUAL
@@ -258,7 +258,7 @@ public:
 {
         auto result = std::vector<std::string>();
         for (auto const& a : actions) {
-                result.push_back(hub::write_action(a));
+                result.push_back(std::format("{:hub}", a));
         }
         std::ranges::sort(result);
         return result;
@@ -569,7 +569,7 @@ BOOST_AUTO_TEST_CASE(EveryOpeningOfTheThreeMoveDeckCanBePlayed)
                         auto const actions = each_move::actions(s);
                         auto num_played    = 0;
                         for (auto const& a : actions) {
-                                auto action = hub::write_action(a);
+                                auto action = std::format("{:hub}", a);
                                 if (a.is_jump()) {
                                         action                   = action.substr(0, action.find('x', action.find('x') + 1));
                                         action[action.find('x')] = '-';

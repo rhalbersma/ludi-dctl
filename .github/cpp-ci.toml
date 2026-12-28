@@ -9,8 +9,8 @@
 
 prefix = "LUDI_DCTL"
 copyright = "2010-2026"
-pin = "9af2bfa55e2cdd2f1c5177433631f91a344246b9"
-release = "v0.26.0"
+pin = "b8a8812cefbdab8185d009dacaa2e5d63ddc68ac"
+release = "v0.27.1"
 
 [readme]
 repository = "rhalbersma/ludi-dctl"
@@ -67,6 +67,8 @@ pr_test_analyzer: skip
 
 [jobs.coverage]
 with = """
+# The search has threads, whose counts are lost, and even go negative, unless they are atomic.
+debug_flags: "-g1 -fprofile-update=atomic"
 exclude: "test/.* example/.* build/.*"
 fail_under_line: 96
 fail_under_branch: 89
@@ -96,4 +98,4 @@ dependency_repos: |
 """
 
 [setup]
-boost = "accumulators,algorithm,container,integer,test"
+boost = "accumulators,algorithm,asio,container,integer,test"

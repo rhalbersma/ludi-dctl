@@ -76,7 +76,7 @@ private:
                 for (auto const part : std::views::split(line, ' ')) {
                         auto const word       = std::string(part.begin(), part.end());
                         auto const candidates = transition.actions(s);
-                        auto const it         = std::ranges::find(candidates, word, [](auto const& a) { return std::format("{:n}", a); });
+                        auto const it         = std::ranges::find(candidates, word, [](auto const& a) { return std::format("{:numeric}", a); });
                         BOOST_REQUIRE_MESSAGE(it != candidates.end(), word << " is not an action");
                         actions.push_back(*it);
                         s = transition.result(s, *it);

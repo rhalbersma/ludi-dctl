@@ -40,7 +40,7 @@ auto divide(auto const& transition, State const& state, int depth)
 
         auto actions = transition.actions(state);
         std::ranges::sort(actions, [](auto const& lhs, auto const& rhs) {
-                return std::format("{:n}", lhs) < std::format("{:n}", rhs);
+                return std::format("{:numeric}", lhs) < std::format("{:numeric}", rhs);
         });
 
         detail::perft::announce(state, depth, actions.size());
