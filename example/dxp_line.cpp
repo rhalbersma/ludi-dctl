@@ -66,7 +66,11 @@ struct options
 [[nodiscard]] auto open(options const& o)
         -> layer1::connection
 {
-        return o.serial.empty() ? layer1::tcp_socket(o.is_initiator, o.host, o.port, report) : layer1::null_modem(o.is_initiator, o.serial);
+        // Not with a conditional operator: Visual Studio 2022 copies its result, and a connection cannot be copied.
+        if (o.serial.empty()) {
+                return layer1::tcp_socket(o.is_initiator, o.host, o.port, report);
+        }
+        return layer1::null_modem(o.is_initiator, o.serial);
 }
 
 } // namespace

@@ -119,7 +119,7 @@ class path_finder
         {
                 auto const is_last = num_captured == m_captured.size();
                 auto const first   = next(m_captured[num_captured - 1], dir);
-                for (auto p = first; is_empty(p, num_captured); p = next(p, dir)) {
+                auto const land_on = [&](point p) -> void {
                         m_path.crossed.push_back(p);
                         if (is_last) {
                                 if (p == m_dest) {
@@ -130,9 +130,13 @@ class path_finder
                                 find(p, num_captured);
                                 m_path.landings.pop_back();
                         }
-                        if constexpr (not rules_type::is_long_ranged_king or rules_type::is_land_behind_piece) {
-                                return;
+                };
+                if constexpr (rules_type::is_long_ranged_king and not rules_type::is_land_behind_piece) {
+                        for (auto p = first; is_empty(p, num_captured); p = next(p, dir)) {
+                                land_on(p);
                         }
+                } else if (is_empty(first, num_captured)) {
+                        land_on(first);
                 }
         }
 
