@@ -6,18 +6,18 @@
 #ifndef LUDI_DCTL_DETAIL_UI_HUB_MATCH_HPP
 #define LUDI_DCTL_DETAIL_UI_HUB_MATCH_HPP
 
-#include <ludi/dctl/detail/game/record.hpp>                // record
-#include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state
-#include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/ui/hub/action.hpp>              // read_action
-#include <ludi/dctl/detail/ui/squares.hpp>                 // hub_token_set, read_squares
-#include <ludi/dctl/detail/variant.hpp>                    // variant
-#include <expected>                                        // expected, unexpected
-#include <format>                                          // format
-#include <ranges>                                          // split
-#include <string>                                          // string
-#include <string_view>                                     // string_view
-#include <vector>                                          // vector
+#include <ludi/dctl/detail/game/record.hpp>          // record
+#include <ludi/dctl/detail/state/state.hpp>          // state
+#include <ludi/dctl/detail/transition/successor.hpp> // successor
+#include <ludi/dctl/detail/ui/hub/action.hpp>        // read_action
+#include <ludi/dctl/detail/ui/squares.hpp>           // hub_token_set, read_squares
+#include <ludi/dctl/detail/variant.hpp>              // variant
+#include <expected>                                  // expected, unexpected
+#include <format>                                    // format
+#include <ranges>                                    // split
+#include <string>                                    // string
+#include <string_view>                               // string_view
+#include <vector>                                    // vector
 
 namespace ludi::dctl::hub {
 
@@ -25,8 +25,8 @@ namespace ludi::dctl::hub {
 template<variant const& V>
 struct match
 {
-        using state_type  = basic_state<V>;                  // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using action_type = basic_successor<V>::action_type; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using state_type  = state<V>;                  // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using action_type = successor<V>::action_type; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         state_type start;
         std::vector<action_type> actions;
@@ -38,13 +38,13 @@ template<variant const& V>
 [[nodiscard]] auto read_match(std::string_view position, std::string_view actions)
         -> std::expected<match<V>, std::string> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 {
-        using transition = basic_successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using transition = successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         auto const s = detail::read_squares<V, detail::hub_token_set>(position); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         if (not s) {
                 return std::unexpected(std::format("illegal position {}", position));
         }
-        auto m = match<V>{.start = *s, .actions = {}, .record = record<basic_state<V>>(*s, V.draws)}; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        auto m = match<V>{.start = *s, .actions = {}, .record = record<state<V>>(*s, V.draws)}; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         for (auto const part : std::views::split(actions, ' ')) {
                 auto const text = std::string_view(part);
                 if (text.empty()) {

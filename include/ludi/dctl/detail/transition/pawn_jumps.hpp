@@ -7,7 +7,7 @@
 #define LUDI_DCTL_DETAIL_TRANSITION_PAWN_JUMPS_HPP
 
 #include <ludi/dctl/detail/board/direction.hpp>        // compass, remove_if, reverse, transform
-#include <ludi/dctl/detail/board/mask.hpp>             // basic_mask
+#include <ludi/dctl/detail/board/mask.hpp>             // mask
 #include <ludi/dctl/detail/state/color.hpp>            // color, color_
 #include <ludi/dctl/detail/state/piece.hpp>            // empty_c, pawn_c
 #include <ludi/dctl/detail/transition/king_jumps.hpp>  // king_jumps
@@ -28,7 +28,7 @@ class pawn_jumps<Rules, Board, color_<Side>>
 {
         using rules_type = Rules;
         using board_type = Board;
-        using mask_type  = basic_mask<board_type>;
+        using mask_type  = mask<board_type>;
         using set_type   = set_t<mask_type>;
         using king_jumps = detail::king_jumps<rules_type, board_type, color_<Side>>;
 

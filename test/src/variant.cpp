@@ -6,8 +6,8 @@
 #include <ludi/dctl/board.hpp>      // board, boards
 #include <ludi/dctl/game.hpp>       // draws, endgames, goals, repetitions
 #include <ludi/dctl/rules.hpp>      // rules
-#include <ludi/dctl/state.hpp>      // basic_state, initial_state, variant_board
-#include <ludi/dctl/transition.hpp> // basic_successor
+#include <ludi/dctl/state.hpp>      // state, initial_state, variant_board
+#include <ludi/dctl/transition.hpp> // successor
 #include <ludi/dctl/ui/pdn.hpp>     // read
 #include <ludi/dctl/variant.hpp>    // variant, variants
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK
@@ -42,12 +42,12 @@ BOOST_AUTO_TEST_CASE(AGameStartsFromItsSetup)
 
 BOOST_AUTO_TEST_CASE(OnlyRulesAndBoardMakeStatesAndActions)
 {
-        static_assert(std::same_as<basic_state<variants::frysk>, basic_state<variants::frisian>>);
-        static_assert(std::same_as<basic_state<variants::suicide>, basic_state<variants::checkers>>);
-        static_assert(std::same_as<basic_successor<variants::kingscourt>, basic_successor<variants::checkers>>);
-        static_assert(std::same_as<basic_successor<variants::checkers>, basic_successor<basic_state<variants::checkers>::spec>>);
-        static_assert(not std::same_as<basic_state<variants::pool>, basic_state<variants::checkers>>);
-        static_assert(not std::same_as<basic_state<variants::killer>, basic_state<variants::international>>);
+        static_assert(std::same_as<state<variants::frysk>, state<variants::frisian>>);
+        static_assert(std::same_as<state<variants::suicide>, state<variants::checkers>>);
+        static_assert(std::same_as<successor<variants::kingscourt>, successor<variants::checkers>>);
+        static_assert(std::same_as<successor<variants::checkers>, successor<state<variants::checkers>::spec>>);
+        static_assert(not std::same_as<state<variants::pool>, state<variants::checkers>>);
+        static_assert(not std::same_as<state<variants::killer>, state<variants::international>>);
         BOOST_CHECK(true);
 }
 

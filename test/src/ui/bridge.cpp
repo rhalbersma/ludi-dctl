@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/transition.hpp> // basic_successor
+#include <ludi/dctl/transition.hpp> // successor
 #include <ludi/dctl/ui/cb.hpp>      // engine, exact_time, games, host, increment_unit_shift, position, read_fen, reset_moves, response, session, with_time, write_fen
 #include <ludi/dctl/ui/dxp.hpp>     // arrival, host, session
 #include <ludi/dctl/ui/hub.hpp>     // bridge, games, level, line, match, parameter, reply
@@ -151,7 +151,7 @@ public:
                 if (not m_match) {
                         return std::nullopt;
                 }
-                return basic_successor<G::variant>::actions(m_match->record.state())[0]; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                return successor<G::variant>::actions(m_match->record.state())[0]; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         }
 };
 

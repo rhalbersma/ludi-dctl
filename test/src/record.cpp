@@ -6,8 +6,8 @@
 #include <ludi/dctl/detail/game/draw.hpp> // is_endgame, max_balance_moves, max_reversible_moves
 #include <ludi/dctl/game.hpp>             // draw_type, draws, draws_def, endgames, record, repetitions
 #include <ludi/dctl/search.hpp>           // search
-#include <ludi/dctl/state.hpp>            // basic_state
-#include <ludi/dctl/transition.hpp>       // basic_successor
+#include <ludi/dctl/state.hpp>            // state
+#include <ludi/dctl/transition.hpp>       // successor
 #include <ludi/dctl/ui/hub.hpp>           // read_action
 #include <ludi/dctl/ui/pdn.hpp>           // read
 #include <ludi/dctl/variant.hpp>          // variant, variants
@@ -28,8 +28,8 @@ constexpr auto hash_size = 1UZ << 12U; // NOLINT(readability-magic-numbers)
 template<variant const& V, draws_def D>
 class played
 {
-        using transition = basic_successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using state_type = basic_state<V>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using transition = successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using state_type = state<V>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
 public:
         record<state_type> game;
@@ -325,11 +325,11 @@ BOOST_AUTO_TEST_CASE(ASearchSeesTheDrawsOfTheGameSoFar)
 
 BOOST_AUTO_TEST_CASE(ASearchOfAStateAloneKnowsOfNoDraws)
 {
-        using state_type = basic_state<variants::international>;
+        using state_type = state<variants::international>;
         auto const g     = international("W:WK47,K48:BK5").make({"48-25", "5-10", "25-48", "10-5", "48-43", "5-10", "43-48", "10-4"});
         auto s           = search<state_type>();
         s.resize_hash(hash_size);
-        auto const found = s.deepen(basic_successor<variants::international>(), g.game.state(), {.first = 1, .last = 3}, [](std::size_t) -> bool { return false; }, [](auto const&) -> bool { return true; });
+        auto const found = s.deepen(successor<variants::international>(), g.game.state(), {.first = 1, .last = 3}, [](std::size_t) -> bool { return false; }, [](auto const&) -> bool { return true; });
         BOOST_CHECK_GT(found.value, 0);
 }
 

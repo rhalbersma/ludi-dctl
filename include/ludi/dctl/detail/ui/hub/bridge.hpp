@@ -6,27 +6,27 @@
 #ifndef LUDI_DCTL_DETAIL_UI_HUB_BRIDGE_HPP
 #define LUDI_DCTL_DETAIL_UI_HUB_BRIDGE_HPP
 
-#include <ludi/dctl/detail/action/format.hpp>              // IWYU pragma: keep; formatter
-#include <ludi/dctl/detail/game/record.hpp>                // record
-#include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state, initial_state
-#include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/ui/hub/game.hpp>                // game
-#include <ludi/dctl/detail/ui/hub/limits.hpp>              // level, read_level
-#include <ludi/dctl/detail/ui/hub/line.hpp>                // line, quoted
-#include <ludi/dctl/detail/ui/hub/match.hpp>               // match, read_match
-#include <algorithm>                                       // contains
-#include <chrono>                                          // milliseconds
-#include <concepts>                                        // convertible_to, same_as
-#include <deque>                                           // deque
-#include <expected>                                        // expected
-#include <format>                                          // format
-#include <optional>                                        // nullopt, optional
-#include <string>                                          // string
-#include <string_view>                                     // string_view
-#include <type_traits>                                     // remove_cvref_t, type_identity
-#include <utility>                                         // exchange, move
-#include <variant>                                         // holds_alternative, monostate, variant, visit
-#include <vector>                                          // vector
+#include <ludi/dctl/detail/action/format.hpp>        // IWYU pragma: keep; formatter
+#include <ludi/dctl/detail/game/record.hpp>          // record
+#include <ludi/dctl/detail/state/state.hpp>          // state, initial_state
+#include <ludi/dctl/detail/transition/successor.hpp> // successor
+#include <ludi/dctl/detail/ui/hub/game.hpp>          // game
+#include <ludi/dctl/detail/ui/hub/limits.hpp>        // level, read_level
+#include <ludi/dctl/detail/ui/hub/line.hpp>          // line, quoted
+#include <ludi/dctl/detail/ui/hub/match.hpp>         // match, read_match
+#include <algorithm>                                 // contains
+#include <chrono>                                    // milliseconds
+#include <concepts>                                  // convertible_to, same_as
+#include <deque>                                     // deque
+#include <expected>                                  // expected
+#include <format>                                    // format
+#include <optional>                                  // nullopt, optional
+#include <string>                                    // string
+#include <string_view>                               // string_view
+#include <type_traits>                               // remove_cvref_t, type_identity
+#include <utility>                                   // exchange, move
+#include <variant>                                   // holds_alternative, monostate, variant, visit
+#include <vector>                                    // vector
 
 namespace ludi::dctl::hub {
 
@@ -148,8 +148,8 @@ class bridge
                 // Many engines load what they need as they search for the first time, which is not to count in a game.
                 m_is_preparing = session_type<G>::has_slow_start;
                 if (m_is_preparing) {
-                        auto const s  = initial_state<G::variant>();                                                                                                                            // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                        m_is_thinking = t.session.go({.start = s, .actions = {}, .record = record<basic_state<G::variant>>(s, G::variant.draws)}, {.move_time = std::chrono::milliseconds(1)}); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                        auto const s  = initial_state<G::variant>();                                                                                                                      // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                        m_is_thinking = t.session.go({.start = s, .actions = {}, .record = record<state<G::variant>>(s, G::variant.draws)}, {.move_time = std::chrono::milliseconds(1)}); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 } else {
                         m_channel->send("ready");
                 }
@@ -193,7 +193,7 @@ class bridge
         template<game G>
         void think(table<G>& t, level const& l)
         {
-                using transition = basic_successor<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                using transition = successor<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
                 if (not t.match) {
                         send_error("there is no position to search");

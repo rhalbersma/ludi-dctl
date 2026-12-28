@@ -6,40 +6,40 @@
 #ifndef LUDI_DCTL_DETAIL_UI_CB_ENGINE_HPP
 #define LUDI_DCTL_DETAIL_UI_CB_ENGINE_HPP
 
-#include <ludi/dctl/detail/game/record.hpp>                // record
-#include <ludi/dctl/detail/game/terminal.hpp>              // terminal
-#include <ludi/dctl/detail/game/utility.hpp>               // utility
-#include <ludi/dctl/detail/search/limits.hpp>              // limits, stopper
-#include <ludi/dctl/detail/search/score.hpp>               // in_men
-#include <ludi/dctl/detail/search/search.hpp>              // search
-#include <ludi/dctl/detail/search/table.hpp>               // num_sets
-#include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state
-#include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/ui/cb/game.hpp>                 // game
-#include <ludi/dctl/detail/ui/cb/interface.hpp>            // board, exact_time, increment_unit_mask, increment_unit_shift, move, reset_moves, result
-#include <ludi/dctl/detail/ui/cb/moves.hpp>                // list_moves, square_coor, to_move
-#include <ludi/dctl/detail/ui/cb/position.hpp>             // position, read_fen, to_position, to_state
-#include <ludi/dctl/detail/ui/routes.hpp>                  // routes
-#include <ludi/dctl/detail/ui/cb/squares.hpp>              // renumber, to_number
-#include <ludi/dctl/detail/ui/hub/limits.hpp>              // default_num_actions, limits, max_time, read_number, time_per_action
-#include <ludi/dctl/detail/ui/version.hpp>                 // version
-#include <ludi/tree/search/score.hpp>                      // is_loss, is_mate, is_win
-#include <algorithm>                                       // clamp, copy_n, find_if, min
-#include <atomic>                                          // atomic_ref, memory_order_relaxed
-#include <array>                                           // array
-#include <chrono>                                          // duration, milliseconds
-#include <cstddef>                                         // size_t
-#include <cstdint>                                         // uint64_t
-#include <format>                                          // format
-#include <new>                                             // bad_alloc
-#include <mutex>                                           // mutex, unique_lock
-#include <optional>                                        // nullopt, optional
-#include <ranges>                                          // split
-#include <span>                                            // span
-#include <stop_token>                                      // stop_token
-#include <string>                                          // string
-#include <string_view>                                     // string_view
-#include <utility>                                         // exchange, move
+#include <ludi/dctl/detail/game/record.hpp>          // record
+#include <ludi/dctl/detail/game/terminal.hpp>        // terminal
+#include <ludi/dctl/detail/game/utility.hpp>         // utility
+#include <ludi/dctl/detail/search/limits.hpp>        // limits, stopper
+#include <ludi/dctl/detail/search/score.hpp>         // in_men
+#include <ludi/dctl/detail/search/search.hpp>        // search
+#include <ludi/dctl/detail/search/table.hpp>         // num_sets
+#include <ludi/dctl/detail/state/state.hpp>          // state
+#include <ludi/dctl/detail/transition/successor.hpp> // successor
+#include <ludi/dctl/detail/ui/cb/game.hpp>           // game
+#include <ludi/dctl/detail/ui/cb/interface.hpp>      // board, exact_time, increment_unit_mask, increment_unit_shift, move, reset_moves, result
+#include <ludi/dctl/detail/ui/cb/moves.hpp>          // list_moves, square_coor, to_move
+#include <ludi/dctl/detail/ui/cb/position.hpp>       // position, read_fen, to_position, to_state
+#include <ludi/dctl/detail/ui/routes.hpp>            // routes
+#include <ludi/dctl/detail/ui/cb/squares.hpp>        // renumber, to_number
+#include <ludi/dctl/detail/ui/hub/limits.hpp>        // default_num_actions, limits, max_time, read_number, time_per_action
+#include <ludi/dctl/detail/ui/version.hpp>           // version
+#include <ludi/tree/search/score.hpp>                // is_loss, is_mate, is_win
+#include <algorithm>                                 // clamp, copy_n, find_if, min
+#include <atomic>                                    // atomic_ref, memory_order_relaxed
+#include <array>                                     // array
+#include <chrono>                                    // duration, milliseconds
+#include <cstddef>                                   // size_t
+#include <cstdint>                                   // uint64_t
+#include <format>                                    // format
+#include <new>                                       // bad_alloc
+#include <mutex>                                     // mutex, unique_lock
+#include <optional>                                  // nullopt, optional
+#include <ranges>                                    // split
+#include <span>                                      // span
+#include <stop_token>                                // stop_token
+#include <string>                                    // string
+#include <string_view>                               // string_view
+#include <utility>                                   // exchange, move
 
 namespace ludi::dctl::cb {
 
@@ -77,8 +77,8 @@ inline void write(std::span<char> buffer, std::string_view text)
 template<game G>
 class engine
 {
-        using state_type = basic_state<G::variant>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using transition = basic_successor<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using state_type = state<G::variant>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using transition = successor<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         // The size of the hash table, in MiB.
         static constexpr std::uint64_t min_hash     = 1;

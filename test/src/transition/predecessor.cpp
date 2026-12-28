@@ -8,7 +8,7 @@
 #include <ludi/dctl/state.hpp>        // initial_state
 #include <ludi/dctl/state/color.hpp>  // black_c, white_c
 #include <ludi/dctl/state/piece.hpp>  // king_c
-#include <ludi/dctl/transition.hpp>   // basic_predecessor, basic_successor
+#include <ludi/dctl/transition.hpp>   // predecessor, successor
 #include <ludi/dctl/ui/pdn/state.hpp> // read
 #include <ludi/dctl/variant.hpp>      // variants
 #include <boost/test/unit_test.hpp>   // BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_CASE, BOOST_CHECK, BOOST_AUTO_TEST_SUITE_END
@@ -32,13 +32,13 @@ auto check_retractions_undone(State const& after, auto const& retractions)
         -> void
 {
         for (auto const& retraction : retractions) {
-                auto const before = basic_predecessor<State::spec>::result(after, retraction);
-                auto const moves  = basic_successor<State::spec, keep_duplicates_tag>::actions(before);
+                auto const before = predecessor<State::spec>::result(after, retraction);
+                auto const moves  = successor<State::spec, keep_duplicates_tag>::actions(before);
                 if (moves.empty() or moves.front().is_jump()) {
                         continue;
                 }
                 BOOST_CHECK(std::ranges::any_of(moves, [&](auto const& move) {
-                        return is_same_position(basic_successor<State::spec>::result(before, move), after);
+                        return is_same_position(successor<State::spec>::result(before, move), after);
                 }));
         }
 }
@@ -48,14 +48,14 @@ template<class State>
 auto check_retractions(State const& state, int depth, std::size_t& num_checked)
         -> void
 {
-        for (auto const& action : basic_successor<State::spec, keep_duplicates_tag>::actions(state)) {
-                auto const after = basic_successor<State::spec>::result(state, action);
+        for (auto const& action : successor<State::spec, keep_duplicates_tag>::actions(state)) {
+                auto const after = successor<State::spec>::result(state, action);
                 if (not action.is_jump() and not action.is_promotion()) {
-                        auto const retractions = basic_predecessor<State::spec>::actions(after);
-                        BOOST_CHECK_EQUAL(retractions.size(), basic_predecessor<State::spec>::size(after));
-                        BOOST_CHECK(not basic_predecessor<State::spec>::empty(after));
+                        auto const retractions = predecessor<State::spec>::actions(after);
+                        BOOST_CHECK_EQUAL(retractions.size(), predecessor<State::spec>::size(after));
+                        BOOST_CHECK(not predecessor<State::spec>::empty(after));
                         BOOST_CHECK(std::ranges::any_of(retractions, [&](auto const& retraction) {
-                                return is_same_position(basic_predecessor<State::spec>::result(after, retraction), state);
+                                return is_same_position(predecessor<State::spec>::result(after, retraction), state);
                         }));
                         check_retractions_undone(after, retractions);
                         ++num_checked;

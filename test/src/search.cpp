@@ -7,8 +7,8 @@
 #include <ludi/dctl/detail/search/table.hpp>  // cache, state_hash, table_ref
 #include <ludi/dctl/eval.hpp>                 // score
 #include <ludi/dctl/search.hpp>               // goals, terminal_value
-#include <ludi/dctl/state.hpp>                // basic_state, initial_state
-#include <ludi/dctl/transition.hpp>           // basic_successor
+#include <ludi/dctl/state.hpp>                // state, initial_state
+#include <ludi/dctl/transition.hpp>           // successor
 #include <ludi/dctl/ui/pdn/state.hpp>         // read
 #include <ludi/dctl/variant.hpp>              // international
 #include <ludi/tree/search/score.hpp>         // loss_value, win_value
@@ -24,8 +24,8 @@ using namespace ludi::dctl;
 
 BOOST_AUTO_TEST_SUITE(Search)
 
-using state     = basic_state<variants::international>;
-using successor = basic_successor<variants::international>;
+using state     = ludi::dctl::state<variants::international>;
+using successor = ludi::dctl::successor<variants::international>;
 using read      = pdn::read<variants::international>;
 
 using small_fixture = search_suite::fixture<state, search_suite::small_table>;

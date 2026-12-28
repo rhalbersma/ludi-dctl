@@ -5,7 +5,7 @@
 
 #include <board/sequence.hpp>
 #include <ludi/dctl/action.hpp>
-#include <ludi/dctl/board.hpp> // basic_mask
+#include <ludi/dctl/board.hpp> // mask
 #include <ludi/dctl/rules.hpp>
 #include <ludi/dctl/state.hpp>            // initial_state, variant_board
 #include <ludi/dctl/state/color.hpp>      // color
@@ -52,10 +52,10 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(initial, T, BoardSequence)
 BOOST_AUTO_TEST_CASE_TEMPLATE(ActionSize, V, VSequence)
 {
         using T = basic_rules<V::value.rules>;
-        using A = basic_action<T, variant_board<V::value>>;
+        using A = action<T, variant_board<V::value>>;
         std::println("sizeof(Action) = {}", sizeof(A));
         if constexpr (not T::tracks_num_captured_kings and not T::tracks_piece_order) {
-                using mask = basic_mask<variant_board<V::value>>;
+                using mask = ludi::dctl::mask<variant_board<V::value>>;
                 // Both precedence members absent: their two empty types take no room beside the members held.
                 auto const held = sizeof(set_t<mask>) + (2 * sizeof(square_t<mask>)) + (2 * sizeof(piece));
                 BOOST_CHECK_EQUAL(sizeof(A), (held + alignof(A) - 1) / alignof(A) * alignof(A));
@@ -65,8 +65,8 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(ActionSize, V, VSequence)
 BOOST_AUTO_TEST_CASE_TEMPLATE(StateSize, V, VSequence)
 {
         using T     = basic_rules<V::value.rules>;
-        using state = basic_state<V::value>;
-        std::println("sizeof(state) = {}({})", sizeof(state), sizeof(square_t<basic_mask<board_t<state>>>));
+        using state = ludi::dctl::state<V::value>;
+        std::println("sizeof(state) = {}({})", sizeof(state), sizeof(square_t<mask<board_t<state>>>));
         if constexpr (not T::is_restricted_king_move) {
                 // The king-move counter absent: its empty type takes no room beside the position and the side to move.
                 auto const held = sizeof(typename state::position_type) + sizeof(color);

@@ -6,26 +6,26 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/detail/board/mask.hpp>        // basic_mask
-#include <ludi/dctl/detail/state/basic_state.hpp> // basic_state
-#include <ludi/dctl/detail/state/piece.hpp>       // occup_c
-#include <ludi/dctl/detail/ui/pdn/game_type.hpp>  // capture_separator, is_algebraic
-#include <ludi/dctl/detail/ui/routes.hpp>         // route, routes
-#include <ludi/dctl/detail/ui/scanner.hpp>        // scanner
-#include <ludi/dctl/detail/util/type_traits.hpp>  // board_t, rules_t, square_t
-#include <ludi/dctl/detail/variant.hpp>           // variant
-#include <ludi/geom/board.hpp>                    // contains
-#include <ludi/geom/labels.hpp>                   // from_algebraic, from_numeric, to_algebraic, to_numeric
-#include <ludi/geom/point.hpp>                    // point
-#include <algorithm>                              // all_of, any_of, equal, find, for_each
-#include <cstddef>                                // ptrdiff_t, size_t
-#include <cstdlib>                                // abs
-#include <optional>                               // nullopt, optional
-#include <span>                                   // span
-#include <stdexcept>                              // logic_error
-#include <string>                                 // string, to_string
-#include <string_view>                            // string_view
-#include <vector>                                 // vector
+#include <ludi/dctl/detail/board/mask.hpp>       // mask
+#include <ludi/dctl/detail/state/state.hpp>      // state
+#include <ludi/dctl/detail/state/piece.hpp>      // occup_c
+#include <ludi/dctl/detail/ui/pdn/game_type.hpp> // capture_separator, is_algebraic
+#include <ludi/dctl/detail/ui/routes.hpp>        // route, routes
+#include <ludi/dctl/detail/ui/scanner.hpp>       // scanner
+#include <ludi/dctl/detail/util/type_traits.hpp> // board_t, rules_t, square_t
+#include <ludi/dctl/detail/variant.hpp>          // variant
+#include <ludi/geom/board.hpp>                   // contains
+#include <ludi/geom/labels.hpp>                  // from_algebraic, from_numeric, to_algebraic, to_numeric
+#include <ludi/geom/point.hpp>                   // point
+#include <algorithm>                             // all_of, any_of, equal, find, for_each
+#include <cstddef>                               // ptrdiff_t, size_t
+#include <cstdlib>                               // abs
+#include <optional>                              // nullopt, optional
+#include <span>                                  // span
+#include <stdexcept>                             // logic_error
+#include <string>                                // string, to_string
+#include <string_view>                           // string_view
+#include <vector>                                // vector
 
 namespace ludi::dctl::pdn {
 namespace detail {
@@ -94,7 +94,7 @@ class path_finder
                                 return true;
                         }
                 }
-                return not m_state.pieces(occup_c).contains(square_t<basic_mask<board_type>>(p));
+                return not m_state.pieces(occup_c).contains(square_t<mask<board_type>>(p));
         }
 
         void find(point from, std::size_t num_captured) // NOLINT(misc-no-recursion): one capture after the other
@@ -216,9 +216,9 @@ template<class Board>
 // than one. The squares between are those where the piece lands, or else any that it comes over, and may be left out where the
 // action is clear without.
 template<variant const& V>
-[[nodiscard]] auto read_action(basic_state<V> const& s, std::string_view text) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+[[nodiscard]] auto read_action(state<V> const& s, std::string_view text) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 {
-        using state_type  = basic_state<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using state_type  = state<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using action_type = decltype(dctl::detail::routes(s))::value_type::action_type;
 
         auto result        = std::optional<action_type>();
@@ -254,10 +254,10 @@ template<variant const& V>
 
 // Writes an action by its first and its last square, and with every landing between them where another one has the same.
 template<variant const& V>
-[[nodiscard]] auto write_action(basic_state<V> const& s, auto const& a) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+[[nodiscard]] auto write_action(state<V> const& s, auto const& a) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         -> std::string
 {
-        using state_type = basic_state<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using state_type = state<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using board_type = board_t<state_type>;
 
         auto squares   = std::vector{static_cast<ludi::geom::point>(a.from()), static_cast<ludi::geom::point>(a.dest())};

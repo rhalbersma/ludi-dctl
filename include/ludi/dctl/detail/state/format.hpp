@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_STATE_FORMAT_HPP
 #define LUDI_DCTL_DETAIL_STATE_FORMAT_HPP
 
-#include <ludi/dctl/detail/state/basic_state.hpp> // state
+#include <ludi/dctl/detail/state/state.hpp>       // state
 #include <ludi/dctl/detail/ui/diagram.hpp>        // diagram
 #include <ludi/dctl/detail/ui/pdn/state.hpp>      // token_set, write
 #include <ludi/dctl/detail/ui/squares.hpp>        // dxp_token_set, hub_token_set, write_squares

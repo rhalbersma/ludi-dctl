@@ -6,30 +6,30 @@
 #ifndef LUDI_DCTL_DETAIL_UI_CB_HOST_HPP
 #define LUDI_DCTL_DETAIL_UI_CB_HOST_HPP
 
-#include <ludi/dctl/detail/state/piece.hpp>                // piece
-#include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/ui/cb/game.hpp>                 // game
-#include <ludi/dctl/detail/ui/cb/interface.hpp>            // board, exact_time, increment_unit_shift, king, move, reply_size, reset_moves, result
-#include <ludi/dctl/detail/ui/cb/moves.hpp>                // square_coor
-#include <ludi/dctl/detail/ui/cb/position.hpp>             // position, to_position, write_fen
-#include <ludi/dctl/detail/ui/cb/squares.hpp>              // renumber, to_number
-#include <ludi/dctl/detail/ui/hub/bridge.hpp>              // parameter, reply
-#include <ludi/dctl/detail/ui/hub/limits.hpp>              // level, read_number, to_limits
-#include <ludi/dctl/detail/ui/hub/match.hpp>               // match
-#include <algorithm>                                       // find_if, max, min
-#include <array>                                           // array
-#include <atomic>                                          // atomic_ref, memory_order_relaxed
-#include <chrono>                                          // duration, milliseconds, seconds
-#include <concepts>                                        // same_as
-#include <expected>                                        // unexpected
-#include <format>                                          // format
-#include <optional>                                        // nullopt, optional
-#include <span>                                            // span
-#include <string>                                          // string
-#include <string_view>                                     // string_view
-#include <type_traits>                                     // type_identity
-#include <utility>                                         // exchange, move, to_underlying
-#include <vector>                                          // vector
+#include <ludi/dctl/detail/state/piece.hpp>          // piece
+#include <ludi/dctl/detail/transition/successor.hpp> // successor
+#include <ludi/dctl/detail/ui/cb/game.hpp>           // game
+#include <ludi/dctl/detail/ui/cb/interface.hpp>      // board, exact_time, increment_unit_shift, king, move, reply_size, reset_moves, result
+#include <ludi/dctl/detail/ui/cb/moves.hpp>          // square_coor
+#include <ludi/dctl/detail/ui/cb/position.hpp>       // position, to_position, write_fen
+#include <ludi/dctl/detail/ui/cb/squares.hpp>        // renumber, to_number
+#include <ludi/dctl/detail/ui/hub/bridge.hpp>        // parameter, reply
+#include <ludi/dctl/detail/ui/hub/limits.hpp>        // level, read_number, to_limits
+#include <ludi/dctl/detail/ui/hub/match.hpp>         // match
+#include <algorithm>                                 // find_if, max, min
+#include <array>                                     // array
+#include <atomic>                                    // atomic_ref, memory_order_relaxed
+#include <chrono>                                    // duration, milliseconds, seconds
+#include <concepts>                                  // same_as
+#include <expected>                                  // unexpected
+#include <format>                                    // format
+#include <optional>                                  // nullopt, optional
+#include <span>                                      // span
+#include <string>                                    // string
+#include <string_view>                               // string_view
+#include <type_traits>                               // type_identity
+#include <utility>                                   // exchange, move, to_underlying
+#include <vector>                                    // vector
 
 // The other side of the API: what CheckerBoard does with an engine.
 namespace ludi::dctl::cb {
@@ -244,8 +244,8 @@ public:
 template<game G, class Host>
 class session
 {
-        using match_type  = hub::match<G::variant>;      // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using transition  = basic_successor<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using match_type  = hub::match<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using transition  = successor<G::variant>;  // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using action_type = transition::action_type;
 
         Host* m_host;

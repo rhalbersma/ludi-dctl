@@ -4,8 +4,8 @@
 //          http://www.boost.org/LICENSE_1_0.txt)
 
 #include <ludi/dctl/rules/type_traits.hpp>   // drop_duplicates_tag, keep_duplicates_tag
-#include <ludi/dctl/state.hpp>               // basic_state, initial_state
-#include <ludi/dctl/transition.hpp>          // basic_predecessor, basic_successor
+#include <ludi/dctl/state.hpp>               // state, initial_state
+#include <ludi/dctl/transition.hpp>          // predecessor, successor
 #include <ludi/dctl/variant.hpp>             // variants
 #include <ludi/tree/concepts/transition.hpp> // transition, transition_action_t, transition_state_t
 #include <ludi/tree/algorithm/perft.hpp>     // divide, perft
@@ -22,8 +22,8 @@ namespace {
 
 using namespace ludi::dctl;
 
-using international_state = basic_state<variants::international>;
-using frisian_state       = basic_state<variants::frisian>;
+using international_state = state<variants::international>;
+using frisian_state       = state<variants::frisian>;
 
 BOOST_AUTO_TEST_SUITE(Transition)
 
@@ -31,12 +31,12 @@ BOOST_AUTO_TEST_CASE(StatesAndActionsKeyOrderedContainers)
 {
         static_assert(std::regular<international_state> and std::three_way_comparable<international_state, std::strong_ordering>);
         static_assert(std::regular<frisian_state> and std::three_way_comparable<frisian_state, std::strong_ordering>);
-        static_assert(std::regular<international_state> and std::regular<ludi::tree::transition_action_t<basic_successor<variants::international>>>);
-        using frisian_action = ludi::tree::transition_action_t<basic_successor<variants::frisian>>;
+        static_assert(std::regular<international_state> and std::regular<ludi::tree::transition_action_t<successor<variants::international>>>);
+        using frisian_action = ludi::tree::transition_action_t<successor<variants::frisian>>;
         static_assert(std::regular<frisian_action> and std::three_way_comparable<frisian_action, std::strong_ordering>);
         auto const state = initial_state<variants::international>();
-        auto successors  = std::map<ludi::tree::transition_action_t<basic_successor<variants::international>>, international_state>();
-        using t          = basic_successor<variants::international>;
+        auto successors  = std::map<ludi::tree::transition_action_t<successor<variants::international>>, international_state>();
+        using t          = successor<variants::international>;
         for (auto const& a : t::actions(state)) {
                 successors.emplace(a, t::result(state, a));
         }
@@ -46,18 +46,18 @@ BOOST_AUTO_TEST_CASE(StatesAndActionsKeyOrderedContainers)
 // A successor, with duplicate captures kept or dropped, and a predecessor model the transition over a variant's states.
 BOOST_AUTO_TEST_CASE(SuccessorsAndPredecessorsAreTransitions)
 {
-        static_assert(ludi::tree::transition<basic_successor<variants::international, keep_duplicates_tag>>);
-        static_assert(ludi::tree::transition<basic_successor<variants::international, drop_duplicates_tag>>);
-        static_assert(ludi::tree::transition<basic_successor<variants::frisian>>);
-        static_assert(ludi::tree::transition<basic_predecessor<variants::international>>);
-        static_assert(std::same_as<ludi::tree::transition_state_t<basic_predecessor<variants::international>>, international_state>);
-        static_assert(std::same_as<ludi::tree::transition_action_t<basic_predecessor<variants::international>>, ludi::tree::transition_action_t<basic_successor<variants::international>>>);
+        static_assert(ludi::tree::transition<successor<variants::international, keep_duplicates_tag>>);
+        static_assert(ludi::tree::transition<successor<variants::international, drop_duplicates_tag>>);
+        static_assert(ludi::tree::transition<successor<variants::frisian>>);
+        static_assert(ludi::tree::transition<predecessor<variants::international>>);
+        static_assert(std::same_as<ludi::tree::transition_state_t<predecessor<variants::international>>, international_state>);
+        static_assert(std::same_as<ludi::tree::transition_action_t<predecessor<variants::international>>, ludi::tree::transition_action_t<successor<variants::international>>>);
         BOOST_CHECK(true);
 }
 
 BOOST_AUTO_TEST_CASE(SizeAndEmptyAgreeWithTheGeneratedActions)
 {
-        using t          = basic_successor<variants::international>;
+        using t          = successor<variants::international>;
         auto const state = initial_state<variants::international>();
         BOOST_CHECK_EQUAL(t::size(state), std::ranges::size(t::actions(state)));
         BOOST_CHECK_EQUAL(t::empty(state), std::ranges::empty(t::actions(state)));
@@ -70,8 +70,8 @@ BOOST_AUTO_TEST_CASE(SizeAndEmptyAgreeWithTheGeneratedActions)
 // A retraction is the reversed move, so each quiet move is undone by one of the retractions out of where it leads.
 BOOST_AUTO_TEST_CASE(EachMoveIsUndoneByARetraction)
 {
-        using forward    = basic_successor<variants::international>;
-        using retro      = basic_predecessor<variants::international>;
+        using forward    = successor<variants::international>;
+        using retro      = predecessor<variants::international>;
         auto const state = initial_state<variants::international>();
         for (auto const& a : forward::actions(state)) {
                 auto const next = forward::result(state, a);
@@ -81,7 +81,7 @@ BOOST_AUTO_TEST_CASE(EachMoveIsUndoneByARetraction)
 
 BOOST_AUTO_TEST_CASE(DivideSplitsPerftByTheFirstAction)
 {
-        constexpr auto t     = basic_successor<variants::international>{};
+        constexpr auto t     = successor<variants::international>{};
         auto const state     = initial_state<variants::international>();
         auto const subtotals = ludi::tree::divide(t, state, 3);
         BOOST_CHECK_EQUAL(subtotals.size(), 9);

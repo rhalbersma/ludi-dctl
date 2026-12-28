@@ -5,7 +5,7 @@
 
 #include <ludi/dctl/game.hpp>          // basic_game, game, goals, setup, terminal, terminal_type, utility
 #include <ludi/dctl/state/color.hpp>   // color
-#include <ludi/dctl/transition.hpp>    // basic_successor
+#include <ludi/dctl/transition.hpp>    // successor
 #include <ludi/dctl/ui/pdn/state.hpp>  // read
 #include <ludi/dctl/variant.hpp>       // variants
 #include <ludi/tree/concepts/game.hpp> // game, game_action_t, game_player_t, game_state_t
@@ -36,8 +36,8 @@ BOOST_AUTO_TEST_CASE(InternationalAndGiveawayAreGames)
 // A game is its transition, setup, terminal test and utility, and the alias takes them from a variant.
 BOOST_AUTO_TEST_CASE(AGameComposesItsTransitionTerminalAndUtility)
 {
-        static_assert(std::same_as<giveaway, basic_game<basic_successor<variants::international>, setup{}, terminal<goals::giveaway>, utility<goals::giveaway>>>);
-        static_assert(std::same_as<international::transition_type, basic_successor<variants::international>>);
+        static_assert(std::same_as<giveaway, detail::basic_game<successor<variants::international>, setup{}, terminal<goals::giveaway>, utility<goals::giveaway>>>);
+        static_assert(std::same_as<international::transition_type, successor<variants::international>>);
         BOOST_CHECK(true);
 }
 

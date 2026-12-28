@@ -9,7 +9,7 @@
 
 using namespace ludi::dctl;
 
-using F = search_suite::fixture<basic_state<variants::international>>;
+using F = search_suite::fixture<state<variants::international>>;
 
 namespace {
 
@@ -19,7 +19,7 @@ BOOST_FIXTURE_TEST_CASE(I, F)
 {
         auto const s         = initial_state<variants::international>();
         constexpr auto plies = 15;
-        m_search.analyze(basic_successor<variants::international>{}, s, plies);
+        m_search.analyze(successor<variants::international>{}, s, plies);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

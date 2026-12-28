@@ -4,7 +4,7 @@
 //          http://www.boost.org/LICENSE_1_0.txt)
 
 #include <board/sequence.hpp>             // BoardSequence
-#include <ludi/dctl/board/mask.hpp>       // basic_mask
+#include <ludi/dctl/board/mask.hpp>       // mask
 #include <ludi/dctl/util/type_traits.hpp> // set_t, square_t
 #include <ludi/geom/labels/numeric.hpp>   // from_numeric, to_numeric
 #include <ludi/geom/point.hpp>            // point
@@ -20,7 +20,7 @@ BOOST_AUTO_TEST_SUITE(TestBoard)
 // Every square number names one of the board's squares, and they name them all.
 BOOST_AUTO_TEST_CASE_TEMPLATE(SquareNumbersIndexEverySquare, T, BoardSequence)
 {
-        using mask_type = basic_mask<T>;
+        using mask_type = mask<T>;
         auto numbered   = set_t<mask_type>{};
         for (auto const n : std::views::iota(1UZ, T::squares() + 1)) {
                 auto const i = square_t<mask_type>(ludi::geom::from_numeric(T::spec, n));

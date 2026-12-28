@@ -4,7 +4,7 @@
 //          http://www.boost.org/LICENSE_1_0.txt)
 
 #include <ludi/dctl/rules.hpp>        // drop_duplicates_tag, keep_duplicates_tag
-#include <ludi/dctl/transition.hpp>   // basic_successor
+#include <ludi/dctl/transition.hpp>   // successor
 #include <ludi/dctl/ui/pdn/state.hpp> // read
 #include <ludi/dctl/variant.hpp>      // international
 #include <boost/test/unit_test.hpp>   // BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_CASE, BOOST_CHECK_EQUAL, BOOST_AUTO_TEST_SUITE_END
@@ -18,8 +18,8 @@ auto check_actions(char const* const fen, std::size_t with_duplicates, std::size
         -> void
 {
         auto const state      = pdn::read<variants::international>{}(fen);
-        using keep_duplicates = basic_successor<variants::international, keep_duplicates_tag>;
-        using drop_duplicates = basic_successor<variants::international, drop_duplicates_tag>;
+        using keep_duplicates = successor<variants::international, keep_duplicates_tag>;
+        using drop_duplicates = successor<variants::international, drop_duplicates_tag>;
         static_assert(noexcept(keep_duplicates::actions(state)) and noexcept(keep_duplicates::size(state)));
         static_assert(noexcept(drop_duplicates::actions(state)) and noexcept(drop_duplicates::size(state)));
         BOOST_CHECK_EQUAL(keep_duplicates::size(state), with_duplicates);

@@ -17,7 +17,7 @@ namespace ludi::dctl {
 // The sets of squares a draughts game asks of its board beyond ludi-geom's geometry: ranks and files counted from the
 // side to move, the promotion rank and the starting rows.
 template<class Board>
-class basic_mask
+class mask
 {
         static constexpr auto E = Board::embedding;
 

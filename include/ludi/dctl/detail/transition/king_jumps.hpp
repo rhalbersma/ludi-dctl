@@ -7,7 +7,7 @@
 #define LUDI_DCTL_DETAIL_TRANSITION_KING_JUMPS_HPP
 
 #include <ludi/dctl/detail/board/direction.hpp>        // compass, compass_set, remove_if, reverse
-#include <ludi/dctl/detail/board/mask.hpp>             // basic_mask
+#include <ludi/dctl/detail/board/mask.hpp>             // mask
 #include <ludi/dctl/detail/state/color.hpp>            // color, color_
 #include <ludi/dctl/detail/state/piece.hpp>            // empty_c, king_c
 #include <ludi/dctl/detail/transition/orientation.hpp> // is_up, oriented
@@ -30,7 +30,7 @@ class king_jumps<Rules, Board, color_<Side>>
 {
         using rules_type = Rules;
         using board_type = Board;
-        using mask_type  = basic_mask<board_type>;
+        using mask_type  = mask<board_type>;
         using set_type   = set_t<mask_type>;
 
         static constexpr auto king_jump_directions = rules_type::king_jump_directions;

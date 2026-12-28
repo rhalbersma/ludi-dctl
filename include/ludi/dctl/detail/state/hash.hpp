@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_STATE_HASH_HPP
 #define LUDI_DCTL_DETAIL_STATE_HASH_HPP
 
-#include <ludi/dctl/detail/state/basic_state.hpp>               // state
+#include <ludi/dctl/detail/state/state.hpp>                     // state
 #include <ludi/dctl/detail/state/color.hpp>                     // black_c, color, white_c
 #include <ludi/dctl/detail/state/most_recently_pushed_king.hpp> // most_recently_pushed_king
 #include <ludi/dctl/detail/state/piece.hpp>                     // king_c

@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/state.hpp>       // basic_state
+#include <ludi/dctl/state.hpp>       // state
 #include <ludi/dctl/state/color.hpp> // color
 #include <ludi/dctl/ui/dxp.hpp>      // default_num_actions, end_mark, engine, match, read_text
 #include <ludi/dctl/ui/hub.hpp>      // games, read_number
@@ -166,7 +166,7 @@ void save(std::string const& file, int round, auto const& g)
 template<class Game>
 void play(options const& o)
 {
-        using state_type = ludi::dctl::basic_state<Game::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using state_type = ludi::dctl::state<Game::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         auto games = dxp::match<state_type>{
                 .num_games   = o.games,

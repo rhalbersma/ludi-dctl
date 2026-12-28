@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_ACTION_HPP
 #define LUDI_DCTL_ACTION_HPP
 
-#include <ludi/dctl/action/basic_action.hpp> // IWYU pragma: export
-#include <ludi/dctl/action/format.hpp>       // IWYU pragma: export
+#include <ludi/dctl/action/action.hpp> // IWYU pragma: export
+#include <ludi/dctl/action/format.hpp> // IWYU pragma: export
 
 #endif // LUDI_DCTL_ACTION_HPP

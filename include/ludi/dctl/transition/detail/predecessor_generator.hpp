@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_TRANSITION_DETAIL_PREDECESSOR_GENERATOR_HPP
 #define LUDI_DCTL_TRANSITION_DETAIL_PREDECESSOR_GENERATOR_HPP
 
-#include <ludi/dctl/detail/action/basic_action.hpp>  // basic_action
+#include <ludi/dctl/detail/action/action.hpp>        // action
 #include <ludi/dctl/detail/state/color.hpp>          // black_, color, white_
 #include <ludi/dctl/detail/transition/container.hpp> // default_container
 #include <ludi/dctl/detail/transition/moves.hpp>     // moves
@@ -41,7 +41,7 @@ public:
                 return state.to_move() == color::black ? moves<white_>::all_of(state, pred) : moves<black_>::all_of(state, pred);
         }
 
-        template<class State, class SequenceContainer = default_container<basic_action<rules_t<State>, board_t<State>>>>
+        template<class State, class SequenceContainer = default_container<action<rules_t<State>, board_t<State>>>>
         [[nodiscard]] static constexpr auto generate(State const& state)
                 -> SequenceContainer
         {

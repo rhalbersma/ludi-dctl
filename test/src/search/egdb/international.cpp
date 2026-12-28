@@ -14,7 +14,7 @@ namespace {
 
 BOOST_AUTO_TEST_SUITE(SearchEGDBInternational)
 
-using F = search_suite::fixture<basic_state<variants::international>>;
+using F = search_suite::fixture<state<variants::international>>;
 
 BOOST_FIXTURE_TEST_CASE(DavidGoliath, F)
 {

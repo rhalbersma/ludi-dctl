@@ -3,18 +3,20 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef LUDI_DCTL_GAME_BASIC_GAME_HPP
-#define LUDI_DCTL_GAME_BASIC_GAME_HPP
+#ifndef LUDI_DCTL_GAME_GAME_HPP
+#define LUDI_DCTL_GAME_GAME_HPP
 
-#include <ludi/dctl/detail/game/setup.hpp>                 // setup
-#include <ludi/dctl/detail/game/terminal.hpp>              // terminal, terminal_type
-#include <ludi/dctl/detail/game/utility.hpp>               // utility
-#include <ludi/dctl/detail/state/color.hpp>                // color
-#include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/variant.hpp>                    // variant
-#include <optional>                                        // optional
+#include <ludi/dctl/detail/game/setup.hpp>           // setup
+#include <ludi/dctl/detail/game/terminal.hpp>        // terminal, terminal_type
+#include <ludi/dctl/detail/game/utility.hpp>         // utility
+#include <ludi/dctl/detail/state/color.hpp>          // color
+#include <ludi/dctl/detail/transition/successor.hpp> // successor
+#include <ludi/dctl/detail/variant.hpp>              // variant
+#include <optional>                                  // optional
 
 namespace ludi::dctl {
+
+namespace detail {
 
 // A game composed of a transition, which plays it, a setup, where it starts, and a terminal test and a utility, which score
 // where play ends.
@@ -60,10 +62,12 @@ public:
         }
 };
 
+} // namespace detail
+
 // The game that a variant is, without its draws, which take more than a state to tell.
 template<variant const& V>
-using game = basic_game<basic_successor<V>, V.setup, ludi::dctl::terminal<V.goals>, ludi::dctl::utility<V.goals>>;
+using game = detail::basic_game<successor<V>, V.setup, ludi::dctl::terminal<V.goals>, ludi::dctl::utility<V.goals>>;
 
 } // namespace ludi::dctl
 
-#endif // LUDI_DCTL_GAME_BASIC_GAME_HPP
+#endif // LUDI_DCTL_GAME_GAME_HPP

@@ -41,7 +41,7 @@ BOOST_AUTO_TEST_CASE(FrontRows)
                 462'333'827,
                 1'824'763'597
         };
-        perft_suite::check(basic_successor<variants::international, keep_duplicates_tag>{}, state, leafs);
+        perft_suite::check(successor<variants::international, keep_duplicates_tag>{}, state, leafs);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

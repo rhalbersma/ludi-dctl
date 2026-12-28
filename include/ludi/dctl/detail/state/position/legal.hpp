@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_STATE_POSITION_LEGAL_HPP
 #define LUDI_DCTL_DETAIL_STATE_POSITION_LEGAL_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp>  // basic_mask
+#include <ludi/dctl/detail/board/mask.hpp>  // mask
 #include <ludi/dctl/detail/state/color.hpp> // black_c, white_c
 
 namespace ludi::dctl {
@@ -21,13 +21,13 @@ template<class Set>
 template<class Board, class Set>
 [[nodiscard]] constexpr auto is_off_board_pieces(Set const& occupied) noexcept
 {
-        return not(occupied - basic_mask<Board>::squares).empty();
+        return not(occupied - mask<Board>::squares).empty();
 }
 
 template<class Board, class Set>
 [[nodiscard]] constexpr auto is_promoted_pawns(Set const& black_pawns, Set const& white_pawns) noexcept
 {
-        using mask_type = basic_mask<Board>;
+        using mask_type = mask<Board>;
         return intersects(black_pawns, mask_type::promotion(black_c)) or
                intersects(white_pawns, mask_type::promotion(white_c));
 }

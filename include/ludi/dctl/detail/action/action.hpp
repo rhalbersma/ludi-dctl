@@ -3,10 +3,10 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef LUDI_DCTL_DETAIL_ACTION_BASIC_ACTION_HPP
-#define LUDI_DCTL_DETAIL_ACTION_BASIC_ACTION_HPP
+#ifndef LUDI_DCTL_DETAIL_ACTION_ACTION_HPP
+#define LUDI_DCTL_DETAIL_ACTION_ACTION_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp>                   // basic_mask
+#include <ludi/dctl/detail/board/mask.hpp>                   // mask
 #include <ludi/dctl/detail/state/piece.hpp>                  // pawn, king
 #include <ludi/dctl/detail/util/type_traits.hpp>             // set_t, square_t
 #include <boost/integer.hpp>                                 // uint_value_t
@@ -19,12 +19,12 @@
 namespace ludi::dctl {
 
 template<class Rules, class Board>
-class basic_action
+class action
 {
 public:
         using rules_type  = Rules;
         using board_type  = Board;
-        using mask_type   = basic_mask<Board>;
+        using mask_type   = mask<Board>;
         using set_type    = set_t<mask_type>;
         using square_type = square_t<mask_type>;
 
@@ -64,11 +64,11 @@ private:
         }
 
 public:
-        basic_action()                                                      = default;
-        auto operator==(basic_action const&) const -> bool                  = default;
-        auto operator<=>(basic_action const&) const -> std::strong_ordering = default;
+        action()                                                      = default;
+        auto operator==(action const&) const -> bool                  = default;
+        auto operator<=>(action const&) const -> std::strong_ordering = default;
 
-        [[nodiscard]] constexpr basic_action(square_type src, square_type dst, bool is_promotion) noexcept
+        [[nodiscard]] constexpr action(square_type src, square_type dst, bool is_promotion) noexcept
                 : m_captured_pieces()
                 , m_from(src)
                 , m_dest(dst)
@@ -78,7 +78,7 @@ public:
                 assert_invariants();
         }
 
-        [[nodiscard]] constexpr basic_action(square_type src, square_type dst) noexcept
+        [[nodiscard]] constexpr action(square_type src, square_type dst) noexcept
                 : m_captured_pieces()
                 , m_from(src)
                 , m_dest(dst)
@@ -207,4 +207,4 @@ public:
 
 } // namespace ludi::dctl
 
-#endif // LUDI_DCTL_DETAIL_ACTION_BASIC_ACTION_HPP
+#endif // LUDI_DCTL_DETAIL_ACTION_ACTION_HPP

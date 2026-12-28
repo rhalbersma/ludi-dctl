@@ -25,12 +25,12 @@ BOOST_AUTO_TEST_CASE(Board12x12)
 
         {
                 auto const state = initial_state<variants::canadian>();
-                perft_suite::check(basic_successor<variants::canadian>{}, state, leafs);
+                perft_suite::check(successor<variants::canadian>{}, state, leafs);
         }
 
         {
                 auto const state = initial_state<variants::sri_lankan>();
-                perft_suite::check(basic_successor<variants::sri_lankan>{}, state, leafs);
+                perft_suite::check(successor<variants::sri_lankan>{}, state, leafs);
         }
 }
 
@@ -42,7 +42,7 @@ BOOST_AUTO_TEST_CASE(Board14x14)
         auto const state = initial_state<test_variants::international_14x14>();
         auto const leafs = std::vector<std::uint64_t>{13, 169, 2'042, 20'513, 195'333, 1'710'812, 15'007'858, 127'249'292, 1'093'968'733};
 
-        perft_suite::check(basic_successor<test_variants::international_14x14>{}, state, leafs);
+        perft_suite::check(successor<test_variants::international_14x14>{}, state, leafs);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

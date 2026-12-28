@@ -3,8 +3,8 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef LUDI_DCTL_DETAIL_STATE_BASIC_STATE_HPP
-#define LUDI_DCTL_DETAIL_STATE_BASIC_STATE_HPP
+#ifndef LUDI_DCTL_DETAIL_STATE_STATE_HPP
+#define LUDI_DCTL_DETAIL_STATE_STATE_HPP
 
 #include <ludi/dctl/detail/board/basic_board.hpp> // basic_board, padding
 #include <ludi/dctl/detail/game/setup.hpp>        // setup
@@ -211,20 +211,20 @@ public:
 
 // The board of a variant, with the padding that its rules need: an orthogonal jump steps over two columns at a time.
 template<variant const& V>
-using variant_board = basic_board<V.board, padding(V.board, contains(V.rules.flags, rule::orthogonal_jumps) ? 2 : 1)>;
+using variant_board = detail::basic_board<V.board, padding(V.board, contains(V.rules.flags, rule::orthogonal_jumps) ? 2 : 1)>;
 
 // The states of a variant, which it shares with every other one that has the same rules and board.
 template<variant const& V>
-using basic_state = detail::state<basic_rules<V.rules>, variant_board<V>>;
+using state = detail::state<basic_rules<V.rules>, variant_board<V>>;
 
 // The state that a game of a variant starts from.
 template<variant const& V>
 [[nodiscard]] constexpr auto initial_state() noexcept
-        -> basic_state<V> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        -> state<V> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 {
-        return basic_state<V>::initial(V.setup); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        return state<V>::initial(V.setup); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 }
 
 } // namespace ludi::dctl
 
-#endif // LUDI_DCTL_DETAIL_STATE_BASIC_STATE_HPP
+#endif // LUDI_DCTL_DETAIL_STATE_STATE_HPP

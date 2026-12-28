@@ -21,7 +21,7 @@ using namespace ludi::dctl;
 
 BOOST_AUTO_TEST_SUITE(Diagram)
 
-using board_type = basic_board<boards::international>;
+using board_type = detail::basic_board<boards::international>;
 
 using Positions = std::tuple<
         bwk::position<board_type>,

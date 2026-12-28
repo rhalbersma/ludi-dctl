@@ -9,7 +9,7 @@
 #include <ludi/dctl/action.hpp>     // IWYU pragma: keep; formatter
 #include <ludi/dctl/search.hpp>     // search
 #include <ludi/dctl/state.hpp>      // read
-#include <ludi/dctl/transition.hpp> // basic_successor
+#include <ludi/dctl/transition.hpp> // successor
 #include <ludi/dctl/util/units.hpp>
 #include <ludi/tree/search/score.hpp> // win_value
 #include <boost/test/unit_test.hpp>   // BOOST_CHECK_EQUAL, BOOST_REQUIRE_MESSAGE, BOOST_TEST_CONTEXT
@@ -60,7 +60,7 @@ public:
                         auto const s = pdn::read<State::spec>{}(fen);
                         BOOST_TEST_CONTEXT(fen)
                         {
-                                auto const transition  = basic_successor<State::spec>{};
+                                auto const transition  = successor<State::spec>{};
                                 auto const first_depth = line.empty() ? 1 : plies;
                                 m_search.remember_line(transition, s, read_line(transition, s, line));
                                 BOOST_CHECK_EQUAL(m_search.analyze(transition, s, plies, first_depth), ludi::tree::win_value(plies));

@@ -6,23 +6,23 @@
 #ifndef LUDI_DCTL_DETAIL_UI_HUB_PLAYER_HPP
 #define LUDI_DCTL_DETAIL_UI_HUB_PLAYER_HPP
 
-#include <ludi/dctl/detail/action/format.hpp>              // IWYU pragma: keep; formatter
-#include <ludi/dctl/detail/game/record.hpp>                // record
-#include <ludi/dctl/detail/search/iteration.hpp>           // iteration
-#include <ludi/dctl/detail/search/limits.hpp>              // limits
-#include <ludi/dctl/detail/search/score.hpp>               // in_men
-#include <ludi/dctl/detail/search/search_thread.hpp>       // search_thread
-#include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state, initial_state
-#include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/ui/hub/match.hpp>               // read_match
-#include <ludi/dctl/detail/variant.hpp>                    // variant
-#include <chrono>                                          // duration
-#include <cstddef>                                         // size_t
-#include <format>                                          // format
-#include <optional>                                        // nullopt, optional
-#include <string>                                          // string
-#include <string_view>                                     // string_view
-#include <utility>                                         // move
+#include <ludi/dctl/detail/action/format.hpp>        // IWYU pragma: keep; formatter
+#include <ludi/dctl/detail/game/record.hpp>          // record
+#include <ludi/dctl/detail/search/iteration.hpp>     // iteration
+#include <ludi/dctl/detail/search/limits.hpp>        // limits
+#include <ludi/dctl/detail/search/score.hpp>         // in_men
+#include <ludi/dctl/detail/search/search_thread.hpp> // search_thread
+#include <ludi/dctl/detail/state/state.hpp>          // state, initial_state
+#include <ludi/dctl/detail/transition/successor.hpp> // successor
+#include <ludi/dctl/detail/ui/hub/match.hpp>         // read_match
+#include <ludi/dctl/detail/variant.hpp>              // variant
+#include <chrono>                                    // duration
+#include <cstddef>                                   // size_t
+#include <format>                                    // format
+#include <optional>                                  // nullopt, optional
+#include <string>                                    // string
+#include <string_view>                               // string_view
+#include <utility>                                   // move
 
 namespace ludi::dctl::hub {
 
@@ -31,8 +31,8 @@ namespace ludi::dctl::hub {
 template<variant const& V>
 class player
 {
-        using state_type  = basic_state<V>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using transition  = basic_successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using state_type  = state<V>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using transition  = successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using action_type = transition::action_type;
 
         record<state_type> m_game;
