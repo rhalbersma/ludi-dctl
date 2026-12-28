@@ -313,6 +313,30 @@ BOOST_AUTO_TEST_CASE(OneFrisianKingEachIsADraw)
         BOOST_CHECK(frisian("W:WK46:BK41").draw() == std::nullopt); // there is a capture
 }
 
+// Black gives up a king for the last one of White, which takes until its next move. On its seventh move that is too late.
+BOOST_AUTO_TEST_CASE(TwoFrisianKingsHaveSevenMovesToWinIn)
+{
+        auto g = frisian("B:WK1:BK4,K5");
+        g.make({"4-9", "1-6", "9-4", "6-1", "4-9", "1-6", "9-4", "6-1"});
+        BOOST_CHECK_GT(g.score(3), 0);
+        g.make({"4-31", "1x41x31"});
+        BOOST_CHECK_EQUAL(g.game.endgame_moves(0), 10);
+        BOOST_CHECK(g.draw() == std::nullopt);
+
+        auto h = frisian("B:WK1:BK4,K5");
+        h.make({"4-9", "1-6", "9-4", "6-1", "4-9", "1-6", "9-4", "6-1", "4-9", "1-6", "9-4", "6-1"});
+        BOOST_CHECK(h.draw() == std::nullopt);
+        BOOST_CHECK_EQUAL(h.score(3), 0);
+        h.make({"4-31", "1x41x31"});
+        BOOST_CHECK_EQUAL(h.game.endgame_moves(0), 14);
+        BOOST_CHECK(h.draw() == draw_type::endgame_limit);
+
+        // Without two kings against one before it, there is nothing to count.
+        auto const i = frisian("W:WK46:BK41");
+        BOOST_CHECK_EQUAL(i.game.endgame_moves(0), 0);
+        BOOST_CHECK(i.draw() == std::nullopt);
+}
+
 BOOST_AUTO_TEST_CASE(ASearchSeesTheDrawsOfTheGameSoFar)
 {
         // White is a king ahead, until both sides have only one move left to win with.

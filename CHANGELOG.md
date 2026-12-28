@@ -65,6 +65,8 @@ numbers are this repository's pull requests.
 - `rules::czech` writes a capture with an `x`, by articles 8 and 9 of its rulebook, not with a colon.
 - `draws::pool` gives three kings 13 moves against one, or 5 when that is on the main diagonal, by rules 27 and 28. The 30
   moves of rule 26 are those of each side, not of both together.
+- `draws::frisian` gives two kings seven moves to win against one in, also where they give up a king: the count goes on until the
+  last capture, which used to be able to come on the eighth. An `endgame` says so with `is_until_won`.
 
 ## 0.1.0 (2026-12-26)
 

@@ -30,6 +30,7 @@ struct endgame
 
         main_diagonal held_by = main_diagonal::anyone; // or else it is no such endgame
         bool is_exclusive     = false;                 // whether the limit on reversible moves does not hold meanwhile
+        bool is_until_won     = false;                 // whether the count goes on once there is only one king left on each side
 
         [[nodiscard]] friend auto operator==(endgame const&, endgame const&) -> bool = default;
 };
@@ -78,11 +79,11 @@ inline constexpr auto international = draws_def{
         },
 };
 
-// It says nothing of repetition.
+// It says nothing of repetition. The seven moves of two kings are to win in, so a king given up on the last of them comes too late.
 // https://www.frisiandraughts.com/spagina/104/7/rules-of-the-game.html
 inline constexpr auto frisian = draws_def{
         .is_lone_kings_draw = true,
-        .endgames           = {endgame{.num_pieces = 2, .min_kings = 2, .max_moves = 14}},
+        .endgames           = {endgame{.num_pieces = 2, .min_kings = 2, .max_moves = 14, .is_until_won = true}},
 };
 
 // http://www.usacheckers.com/rulesofcheckers.php

@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_SEARCH_DRAW_HPP
 #define LUDI_DCTL_DETAIL_SEARCH_DRAW_HPP
 
-#include <ludi/dctl/detail/game/draw.hpp>   // is_endgame, is_lone_kings_draw, is_reversible, is_same_balance, max_balance_moves, max_reversible_moves, min_repetition_moves, repetition_moves_step
+#include <ludi/dctl/detail/game/draw.hpp>   // is_endgame, is_endgame_or_rest, is_lone_kings_draw, is_reversible, is_same_balance, max_balance_moves, max_reversible_moves, min_repetition_moves, repetition_moves_step
 #include <ludi/dctl/detail/game/draws.hpp>  // max_endgames
 #include <ludi/dctl/detail/game/record.hpp> // record
 #include <algorithm>                        // any_of
@@ -21,15 +21,18 @@ template<class State>
 {
         return std::ranges::any_of(std::views::iota(0UZ, max_endgames), [&](auto kind) -> bool {
                 auto const& e = game.draws().endgames.at(kind);
-                if (not is_endgame(e, n.state())) {
+                if (not is_endgame_or_rest(e, n.state())) {
                         return false;
                 }
-                auto length   = 0;
-                auto const* m = &n;
-                for (; m->parent() and is_endgame(e, m->parent()->state()); m = m->parent()) {
+                auto length     = 0;
+                auto is_counted = is_endgame(e, n.state());
+                auto const* m   = &n;
+                for (; m->parent() and is_endgame_or_rest(e, m->parent()->state()); m = m->parent()) {
                         ++length;
+                        is_counted = is_counted or is_endgame(e, m->parent()->state());
                 }
-                return length + (m->parent() ? 0 : game.endgame_moves(kind)) >= e.max_moves;
+                auto const before = m->parent() ? 0 : game.endgame_moves(kind);
+                return (is_counted or before != 0) and length + before >= e.max_moves;
         });
 }
 
