@@ -26,9 +26,9 @@ class pawn_moves<Rules, Board, color_<Side>, ReverseGenerator>
         using mask_type = mask<Board>;
         using set_type  = set_t<mask_type>;
 
+public:
         static constexpr auto pawn_move_directions = transform(Rules::pawn_move_directions, oriented<(Side == color::black) != ReverseGenerator::value>);
 
-public:
         [[nodiscard]] static constexpr auto detect(set_type const& pawns, set_type const& empty) noexcept
         {
                 return ludi::geom::any_of<pawn_move_directions>([&](auto dir) {

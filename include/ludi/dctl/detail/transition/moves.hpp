@@ -67,8 +67,16 @@ public:
         template<class State>
         [[nodiscard]] static constexpr auto detect(State const& s) noexcept
         {
-                return (has_pawns and pawn_moves<State>::detect(s.pieces(color_c<Side>, pawn_c), destinations(s))) or
-                       (has_kings and king_moves<State>::detect(kings(s), s.pieces(empty_c)));
+                if constexpr (Stage == move_stage::all) {
+                        // A king steps wherever a pawn does: the two go together, which leaves the king its other directions.
+                        constexpr auto forward = pawn_moves<State>::pawn_move_directions;
+                        return pawn_moves<State>::detect(s.pieces(color_c<Side>, pawn_c) | kings(s), s.pieces(empty_c)) or
+                               king_moves<State>::template detect<forward>(kings(s), s.pieces(empty_c));
+                } else if constexpr (Stage == move_stage::king_moves) {
+                        return king_moves<State>::detect(kings(s), s.pieces(empty_c));
+                } else {
+                        return pawn_moves<State>::detect(s.pieces(color_c<Side>, pawn_c), destinations(s));
+                }
         }
 
         template<class State>
