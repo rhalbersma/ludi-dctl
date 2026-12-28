@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_TRANSITION_MOVES_HPP
 #define LUDI_DCTL_DETAIL_TRANSITION_MOVES_HPP
 
-#include <ludi/dctl/detail/action/basic_action.hpp>   // basic_action
+#include <ludi/dctl/detail/action/action.hpp>         // action
 #include <ludi/dctl/detail/state/color.hpp>           // color, color_
 #include <ludi/dctl/detail/state/piece.hpp>           // empty_c, king_c, pawn_c
 #include <ludi/dctl/detail/transition/king_moves.hpp> // king_moves
@@ -83,7 +83,7 @@ public:
         [[nodiscard]] static constexpr auto all_of(State const& s, auto&& pred)
                 -> bool
         {
-                return visit(s, [&](auto... args) -> bool { return pred(basic_action<rules_t<State>, board_t<State>>(args...)); });
+                return visit(s, [&](auto... args) -> bool { return pred(action<rules_t<State>, board_t<State>>(args...)); });
         }
 
         template<class State>

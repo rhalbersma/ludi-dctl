@@ -14,7 +14,7 @@ using namespace ludi::dctl;
 auto main()
         -> int
 {
-        using state = basic_state<variants::international>;
+        using state = ludi::dctl::state<variants::international>;
 
         auto const states = std::vector<state>{
                 initial_state<variants::international>(),
@@ -27,6 +27,6 @@ auto main()
         auto const depths = std::vector<int>{11, 9, 15, 11, 9};
 
         for (auto i = 0UZ; i < states.size(); ++i) {
-                ludi::dctl::perft(basic_successor<variants::international>{}, states[i], depths[i]);
+                ludi::dctl::perft(successor<variants::international>{}, states[i], depths[i]);
         }
 }

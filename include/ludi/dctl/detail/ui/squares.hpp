@@ -6,8 +6,8 @@
 #ifndef LUDI_DCTL_DETAIL_UI_SQUARES_HPP
 #define LUDI_DCTL_DETAIL_UI_SQUARES_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp>           // basic_mask
-#include <ludi/dctl/detail/state/basic_state.hpp>    // basic_state, variant_board
+#include <ludi/dctl/detail/board/mask.hpp>           // mask
+#include <ludi/dctl/detail/state/state.hpp>          // state, variant_board
 #include <ludi/dctl/detail/state/color.hpp>          // black_c, color
 #include <ludi/dctl/detail/state/piece.hpp>          // empty_c, king_c
 #include <ludi/dctl/detail/state/position/legal.hpp> // is_legal
@@ -30,10 +30,10 @@ using dxp_token_set = basic_token_set<'Z', 'W', 'e'>;
 // where the text has another length or another character, or a position that the rules do not allow.
 template<variant const& V, class Token>
 [[nodiscard]] auto read_squares(std::string_view text)
-        -> std::optional<basic_state<V>> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        -> std::optional<dctl::state<V>> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 {
         using board_type = variant_board<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using mask_type  = basic_mask<board_type>;
+        using mask_type  = mask<board_type>;
         using set_type   = set_t<mask_type>;
 
         if (text.size() != 1 + board_type::squares() or (text[0] != Token::black and text[0] != Token::white)) {
@@ -69,7 +69,7 @@ template<variant const& V, class Token>
         if (not is_legal<board_type>(black_pawns, white_pawns, black_kings, white_kings)) {
                 return std::nullopt;
         }
-        return basic_state<V>({black_pawns, white_pawns, black_kings, white_kings}, to_move); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        return dctl::state<V>({black_pawns, white_pawns, black_kings, white_kings}, to_move); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 }
 
 // Writes a state as read_squares reads it.
@@ -78,7 +78,7 @@ template<class Token>
         -> std::string
 {
         using board_type = std::remove_cvref_t<decltype(s)>::board_type;
-        using mask_type  = basic_mask<board_type>;
+        using mask_type  = mask<board_type>;
 
         auto const piece_of = [&](std::size_t n) -> char {
                 auto const sq = square_t<mask_type>(board_type::from_numeric(n));

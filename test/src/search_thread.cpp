@@ -5,8 +5,8 @@
 
 #include <ludi/dctl/game.hpp>       // record
 #include <ludi/dctl/search.hpp>     // iteration, limits, search_thread, stopper
-#include <ludi/dctl/state.hpp>      // basic_state, initial_state
-#include <ludi/dctl/transition.hpp> // basic_successor
+#include <ludi/dctl/state.hpp>      // state, initial_state
+#include <ludi/dctl/transition.hpp> // successor
 #include <ludi/dctl/variant.hpp>    // variants
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_CHECK_GE
 #include <atomic>                   // atomic
@@ -20,8 +20,8 @@ namespace {
 
 using namespace ludi::dctl;
 
-using state     = basic_state<variants::checkers>;
-using successor = basic_successor<variants::checkers>;
+using state     = ludi::dctl::state<variants::checkers>;
+using successor = ludi::dctl::successor<variants::checkers>;
 using game      = record<state>;
 using found     = iteration<successor::action_type>;
 

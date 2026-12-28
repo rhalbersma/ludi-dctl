@@ -25,6 +25,8 @@ namespace ludi::dctl {
         return needed + ((b.region.bounding_rect().width() + needed) % 2 == 0 ? 1 : 0);
 }
 
+namespace detail {
+
 namespace block_adl {
 
 // A board embedded in its narrowest orientation: ludi-geom numbers, names and indexes its squares.
@@ -77,6 +79,8 @@ public:
 } // namespace block_adl
 
 using block_adl::basic_board;
+
+} // namespace detail
 
 } // namespace ludi::dctl
 

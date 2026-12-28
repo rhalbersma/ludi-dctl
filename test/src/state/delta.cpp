@@ -3,9 +3,9 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/state/basic_state.hpp>        // basic_state, initial_state
+#include <ludi/dctl/state/state.hpp>              // state, initial_state
 #include <ludi/dctl/state/hash.hpp>               // IWYU pragma: keep; tag_invoke
-#include <ludi/dctl/transition.hpp>               // basic_successor
+#include <ludi/dctl/transition.hpp>               // successor
 #include <ludi/dctl/ui/pdn/state.hpp>             // read
 #include <ludi/dctl/variant.hpp>                  // variant, variants
 #include <xstd/misc/functional/digest.hpp>        // digest
@@ -28,7 +28,7 @@ template<class State>
 auto check_deltas(State const& s)
         -> void
 {
-        using transition = basic_successor<State::spec>;
+        using transition = successor<State::spec>;
         for (auto const& a : transition::actions(s)) {
                 auto const next  = transition::result(s, a);
                 auto const delta = s.delta(a);
@@ -43,10 +43,10 @@ auto check_deltas(State const& s)
 
 // Along games of random actions, a new one whenever the last is over.
 template<variant const& V>
-auto check_random_games(basic_state<V> const& start) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+auto check_random_games(state<V> const& start) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         -> void
 {
-        using transition           = basic_successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using transition           = successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         constexpr auto num_states  = 2'000;
         constexpr auto game_length = 200;
         auto generator             = std::mt19937(); // NOLINT(cert-msc32-c,cert-msc51-cpp,bugprone-random-generator-seed): the same games every run
@@ -88,7 +88,7 @@ BOOST_AUTO_TEST_CASE(FollowsTheCountedKings)
 // A king that captures all round a square and ends where it began.
 BOOST_AUTO_TEST_CASE(LeavesAKingThatReturnsToItsSquare)
 {
-        using transition = basic_successor<variants::international>;
+        using transition = successor<variants::international>;
         for (auto const* const fen : {"W:B27,30,7,44:WK35", "W:B24,17,44,32:WK35", "W:B33,30,12,40:WK35", "W:B41,29,14,31:WK9"}) {
                 auto const s = pdn::read<variants::international>{}(fen);
                 BOOST_CHECK(not transition::all_of(s, [](auto const& a) -> bool { return a.from() != a.dest(); }));

@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_TRANSITION_TABLES_HPP
 #define LUDI_DCTL_DETAIL_TRANSITION_TABLES_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp>       // basic_mask
+#include <ludi/dctl/detail/board/mask.hpp>       // mask
 #include <ludi/dctl/detail/util/type_traits.hpp> // set_t, square_t
 #include <ludi/geom/bit_board.hpp>               // edge, ray
 #include <ludi/geom/fold.hpp>                    // for_each
@@ -18,7 +18,7 @@ namespace ludi::dctl::detail {
 // The squares a long-ranged king could capture on, per square and compass: a ray less the square that ends it.
 template<class Rules, class Board>
 inline constexpr auto king_jump_table = [] -> auto {
-        using mask_type  = basic_mask<Board>;
+        using mask_type  = mask<Board>;
         using set_type   = set_t<mask_type>;
         using table_type = std::array<std::array<set_type, Rules::king_jump_directions.size()>, Board::embedding.size()>;
         table_type result{};
@@ -34,11 +34,11 @@ inline constexpr auto king_jump_table = [] -> auto {
 
 // The squares beyond a king along a constant compass that hold a piece, up to the farthest square it could capture on.
 template<class Rules, class Board>
-constexpr auto king_jump(auto dir, auto sq, set_t<basic_mask<Board>> const& empty) noexcept
+constexpr auto king_jump(auto dir, auto sq, set_t<mask<Board>> const& empty) noexcept
 {
         static_assert(Rules::is_long_ranged_king);
         constexpr auto index = Rules::king_jump_directions.index_of(dir());
-        return king_jump_table<Rules, Board>[static_cast<std::size_t>(square_t<basic_mask<Board>>(sq))][index] - empty;
+        return king_jump_table<Rules, Board>[static_cast<std::size_t>(square_t<mask<Board>>(sq))][index] - empty;
 }
 
 } // namespace ludi::dctl::detail

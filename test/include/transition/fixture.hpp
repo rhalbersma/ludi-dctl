@@ -10,7 +10,7 @@
 #include <ludi/dctl/board.hpp>
 #include <ludi/dctl/rules.hpp>
 #include <ludi/dctl/state.hpp>
-#include <ludi/dctl/transition.hpp>   // basic_successor
+#include <ludi/dctl/transition.hpp>   // successor
 #include <ludi/dctl/variant.hpp>      // variant
 #include <boost/algorithm/string.hpp> // trim_copy
 #include <boost/test/unit_test.hpp>   // BOOST_CHECK, BOOST_CHECK_EQUAL
@@ -28,8 +28,8 @@ struct Fixture
         template<class Range>
         void test(std::string const& fen, Range const& rng)
         {
-                auto const state   = pdn::read<V>{}(fen);                // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                auto const actions = basic_successor<V>::actions(state); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                auto const state   = pdn::read<V>{}(fen);          // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                auto const actions = successor<V>::actions(state); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
                 BOOST_CHECK_EQUAL(actions.size(), rng.size());
 

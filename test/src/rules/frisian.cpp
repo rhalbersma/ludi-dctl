@@ -6,7 +6,7 @@
 #include <rules/precedence.hpp>            // is_strictly_sorted
 #include <ludi/dctl/rules/frisian.hpp>     // frisian
 #include <ludi/dctl/rules/type_traits.hpp> // to_precedence
-#include <ludi/dctl/state/basic_state.hpp> // variant_board
+#include <ludi/dctl/state/state.hpp>       // variant_board
 #include <ludi/dctl/state/piece.hpp>       // king, pawn
 #include <ludi/dctl/variant.hpp>           // variants
 #include <boost/test/unit_test.hpp>        // BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE_END

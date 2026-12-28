@@ -3,12 +3,12 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl.hpp> // initial_state, international, basic_successor
+#include <ludi/dctl.hpp> // initial_state, international, successor
 
 auto main() -> int
 {
         using namespace ludi::dctl;
         auto const state = initial_state<variants::international>();
         // Each side opens international draughts with nine moves.
-        return basic_successor<variants::international>::size(state) == 9 ? 0 : 1;
+        return successor<variants::international>::size(state) == 9 ? 0 : 1;
 }

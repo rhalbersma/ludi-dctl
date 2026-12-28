@@ -6,17 +6,17 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state, initial_state
-#include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/ui/pdn/action.hpp>              // read_action, write_action
-#include <ludi/dctl/detail/ui/pdn/game.hpp>                // change, game, ply, turn
-#include <ludi/dctl/detail/ui/pdn/game_type.hpp>           // game_type
-#include <ludi/dctl/detail/ui/pdn/state.hpp>               // read, write
-#include <ludi/dctl/detail/variant.hpp>                    // variant
-#include <optional>                                        // optional
-#include <string>                                          // string
-#include <variant>                                         // get_if
-#include <vector>                                          // vector
+#include <ludi/dctl/detail/state/state.hpp>          // state, initial_state
+#include <ludi/dctl/detail/transition/successor.hpp> // successor
+#include <ludi/dctl/detail/ui/pdn/action.hpp>        // read_action, write_action
+#include <ludi/dctl/detail/ui/pdn/game.hpp>          // change, game, ply, turn
+#include <ludi/dctl/detail/ui/pdn/game_type.hpp>     // game_type
+#include <ludi/dctl/detail/ui/pdn/state.hpp>         // read, write
+#include <ludi/dctl/detail/variant.hpp>              // variant
+#include <optional>                                  // optional
+#include <string>                                    // string
+#include <variant>                                   // get_if
+#include <vector>                                    // vector
 
 namespace ludi::dctl::pdn {
 
@@ -26,8 +26,8 @@ struct line
 {
         static constexpr auto const& variant = V; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
-        using state_type  = basic_state<V>;                  // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using action_type = basic_successor<V>::action_type; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using state_type  = state<V>;                  // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using action_type = successor<V>::action_type; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         state_type start = initial_state<V>(); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         std::vector<action_type> actions;

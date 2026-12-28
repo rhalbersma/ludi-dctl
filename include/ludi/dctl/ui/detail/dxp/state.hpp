@@ -6,9 +6,9 @@
 #ifndef LUDI_DCTL_UI_DETAIL_DXP_STATE_HPP
 #define LUDI_DCTL_UI_DETAIL_DXP_STATE_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp>        // basic_mask
+#include <ludi/dctl/detail/board/mask.hpp>        // mask
 #include <ludi/dctl/detail/rules/basic_rules.hpp> // basic_rules
-#include <ludi/dctl/detail/state/basic_state.hpp> // basic_state, variant_board
+#include <ludi/dctl/detail/state/state.hpp>       // state, variant_board
 #include <ludi/dctl/detail/state/color.hpp>
 #include <ludi/dctl/detail/ui/basic_token_set.hpp> // basic_token_set
 #include <ludi/dctl/detail/ui/color.hpp>           // read_color, write_color
@@ -34,9 +34,9 @@ struct read
         using Board = variant_board<V>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         auto operator()(std::string_view s) const
-                -> basic_state<V> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                -> state<V> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         {
-                using mask_type = basic_mask<Board>;
+                using mask_type = mask<Board>;
                 using set_type  = set_t<mask_type>;
                 std::array<std::array<set_type, 2>, 2> by_color_piece{};
                 auto p_side = dctl::color::black;

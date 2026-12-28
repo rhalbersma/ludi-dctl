@@ -5,10 +5,10 @@
 
 #include <ludi/dctl/board.hpp>               // basic_board, boards
 #include <ludi/dctl/detail/search/table.hpp> // state_hash
-#include <ludi/dctl/state/basic_state.hpp>   // basic_state, initial_state, nullmove
+#include <ludi/dctl/state/state.hpp>         // state, initial_state, nullmove
 #include <ludi/dctl/state/hash.hpp>          // IWYU pragma: keep; tag_invoke
 #include <ludi/dctl/state/position.hpp>      // position
-#include <ludi/dctl/transition.hpp>          // basic_successor
+#include <ludi/dctl/transition.hpp>          // successor
 #include <ludi/dctl/ui/pdn/state.hpp>        // read
 #include <ludi/dctl/util/type_traits.hpp>    // mask_t, set_t, square_t
 #include <ludi/dctl/variant.hpp>             // variants
@@ -33,7 +33,7 @@ template<variant const& V>
 auto hash_of(std::string const& fen)
         -> std::size_t
 {
-        using state_type = basic_state<V>;                    // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using state_type = state<V>;                          // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         return xstd::hash<state_type>()(pdn::read<V>{}(fen)); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 }
 
@@ -41,7 +41,7 @@ template<class State>
 auto collect(State const& s, int depth, std::vector<State>& states)
         -> void
 {
-        using transition = basic_successor<State::spec>;
+        using transition = successor<State::spec>;
         states.push_back(s);
         if (depth == 0) {
                 return;
@@ -116,7 +116,7 @@ auto digest_of_two_pawns()
 
 BOOST_AUTO_TEST_CASE(EveryLayoutOfAPositionHashesAlike)
 {
-        using board_type = basic_board<boards::international>;
+        using board_type = detail::basic_board<boards::international>;
         auto const hash  = digest_of_two_pawns<bwk::position<board_type>>();
         BOOST_CHECK_EQUAL(digest_of_two_pawns<bwke::position<board_type>>(), hash);
         BOOST_CHECK_EQUAL(digest_of_two_pawns<c2p2e::position<board_type>>(), hash);
@@ -152,7 +152,7 @@ BOOST_AUTO_TEST_CASE(AStateHashesAtCompileTime)
 // The search's own hash, on the states of its own table.
 BOOST_AUTO_TEST_CASE(EverySquareAndSideToMoveHashesApart)
 {
-        using hash                 = detail::search::state_hash<basic_state<variants::international>>;
+        using hash                 = detail::search::state_hash<state<variants::international>>;
         constexpr auto num_squares = 45;
         auto hashes                = std::vector<std::size_t>();
         for (auto sq = 1; sq <= num_squares; ++sq) {
@@ -168,9 +168,9 @@ BOOST_AUTO_TEST_CASE(EverySquareAndSideToMoveHashesApart)
 // The chi-squared statistic of states over a table's sets, within six standard deviations of a random hash's.
 BOOST_AUTO_TEST_CASE(SpreadsStatesOverATable)
 {
-        using state_type          = basic_state<variants::international>;
+        using state_type          = state<variants::international>;
         using hash                = detail::search::state_hash<state_type>;
-        using transition          = basic_successor<variants::international>;
+        using transition          = successor<variants::international>;
         constexpr auto num_sets   = 1024UZ;
         constexpr auto num_states = num_sets * 16;
         auto states               = std::vector{initial_state<variants::international>()};

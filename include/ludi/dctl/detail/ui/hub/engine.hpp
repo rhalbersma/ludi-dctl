@@ -42,7 +42,7 @@ concept channel = requires (T& t, std::string_view text) {
 // It plays the given games, and the first of them until it is told which.
 template<channel Channel, game... Games>
         requires (sizeof...(Games) > 0)
-class basic_engine
+class engine_for
 {
         // The size of the hash table, in MiB.
         static constexpr std::uint64_t min_hash     = 1;
@@ -210,7 +210,7 @@ class basic_engine
         }
 
 public:
-        [[nodiscard]] explicit basic_engine(Channel* c) noexcept
+        [[nodiscard]] explicit engine_for(Channel* c) noexcept
                 : m_channel(c)
         {}
 
@@ -230,11 +230,11 @@ public:
 
 // An engine for the games that the protocol itself has names for.
 template<channel Channel>
-class engine : public basic_engine<Channel, games::normal, games::killer, games::breakthrough, games::frisian, games::losing>
+class engine : public engine_for<Channel, games::normal, games::killer, games::breakthrough, games::frisian, games::losing>
 {
 public:
         [[nodiscard]] explicit engine(Channel* c) noexcept
-                : engine::basic_engine(c)
+                : engine::engine_for(c)
         {}
 };
 

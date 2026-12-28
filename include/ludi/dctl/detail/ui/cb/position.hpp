@@ -7,8 +7,8 @@
 #define LUDI_DCTL_DETAIL_UI_CB_POSITION_HPP
 
 #include <ludi/dctl/detail/board/board.hpp>          // board
-#include <ludi/dctl/detail/board/mask.hpp>           // basic_mask
-#include <ludi/dctl/detail/state/basic_state.hpp>    // basic_state, variant_board
+#include <ludi/dctl/detail/board/mask.hpp>           // mask
+#include <ludi/dctl/detail/state/state.hpp>          // state, variant_board
 #include <ludi/dctl/detail/state/color.hpp>          // black_c, color, white_c
 #include <ludi/dctl/detail/state/piece.hpp>          // king_c, pawn_c
 #include <ludi/dctl/detail/state/position/legal.hpp> // is_legal
@@ -45,10 +45,10 @@ struct position
 // The state of a position, or nullopt where that is not one of the game.
 template<game G>
 [[nodiscard]] auto to_state(position const& p)
-        -> std::optional<basic_state<G::variant>> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        -> std::optional<state<G::variant>> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 {
         using board_type = variant_board<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using mask_type  = basic_mask<board_type>;
+        using mask_type  = mask<board_type>;
         using set_type   = set_t<mask_type>;
 
         if (p.to_move != black and p.to_move != white) {
@@ -82,15 +82,15 @@ template<game G>
         if (not is_legal<board_type>(black_pawns, white_pawns, black_kings, white_kings)) {
                 return std::nullopt;
         }
-        return basic_state<G::variant>({black_pawns, white_pawns, black_kings, white_kings}, p.to_move == black ? color::black : color::white); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        return state<G::variant>({black_pawns, white_pawns, black_kings, white_kings}, p.to_move == black ? color::black : color::white); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 }
 
 template<game G>
-[[nodiscard]] auto to_position(basic_state<G::variant> const& s) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+[[nodiscard]] auto to_position(state<G::variant> const& s) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         -> position
 {
         using board_type = variant_board<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using mask_type  = basic_mask<board_type>;
+        using mask_type  = mask<board_type>;
 
         auto result = position{.to_move = s.to_move() == color::black ? black : white};
         for (auto n = 1; n <= num_squares; ++n) {

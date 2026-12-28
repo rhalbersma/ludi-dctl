@@ -6,27 +6,27 @@
 #ifndef LUDI_DCTL_DETAIL_UI_DXP_HOST_HPP
 #define LUDI_DCTL_DETAIL_UI_DXP_HOST_HPP
 
-#include <ludi/dctl/detail/state/color.hpp>                // color
-#include <ludi/dctl/detail/state/format.hpp>               // IWYU pragma: keep; formatter
-#include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/ui/dxp/action.hpp>              // to_move
-#include <ludi/dctl/detail/ui/dxp/message.hpp>             // acceptance_code, back_code, backacc, backreq, color, gameacc, gameend, gamereq, max_number_of_moves, max_thinking_time, message, move, read_message, reason_code, starting_position, stop_code, write_message
-#include <ludi/dctl/detail/ui/find_action.hpp>             // find_action
-#include <ludi/dctl/detail/ui/hub/bridge.hpp>              // parameter, reply
-#include <ludi/dctl/detail/ui/hub/limits.hpp>              // level, read_number
-#include <ludi/dctl/detail/ui/hub/match.hpp>               // match
-#include <algorithm>                                       // clamp, find_if, min
-#include <chrono>                                          // floor, minutes, steady_clock
-#include <concepts>                                        // same_as
-#include <expected>                                        // unexpected
-#include <format>                                          // format
-#include <optional>                                        // nullopt, optional
-#include <string>                                          // string, to_string
-#include <string_view>                                     // string_view
-#include <type_traits>                                     // type_identity
-#include <utility>                                         // exchange
-#include <variant>                                         // visit
-#include <vector>                                          // vector
+#include <ludi/dctl/detail/state/color.hpp>          // color
+#include <ludi/dctl/detail/state/format.hpp>         // IWYU pragma: keep; formatter
+#include <ludi/dctl/detail/transition/successor.hpp> // successor
+#include <ludi/dctl/detail/ui/dxp/action.hpp>        // to_move
+#include <ludi/dctl/detail/ui/dxp/message.hpp>       // acceptance_code, back_code, backacc, backreq, color, gameacc, gameend, gamereq, max_number_of_moves, max_thinking_time, message, move, read_message, reason_code, starting_position, stop_code, write_message
+#include <ludi/dctl/detail/ui/find_action.hpp>       // find_action
+#include <ludi/dctl/detail/ui/hub/bridge.hpp>        // parameter, reply
+#include <ludi/dctl/detail/ui/hub/limits.hpp>        // level, read_number
+#include <ludi/dctl/detail/ui/hub/match.hpp>         // match
+#include <algorithm>                                 // clamp, find_if, min
+#include <chrono>                                    // floor, minutes, steady_clock
+#include <concepts>                                  // same_as
+#include <expected>                                  // unexpected
+#include <format>                                    // format
+#include <optional>                                  // nullopt, optional
+#include <string>                                    // string, to_string
+#include <string_view>                               // string_view
+#include <type_traits>                               // type_identity
+#include <utility>                                   // exchange
+#include <variant>                                   // visit
+#include <vector>                                    // vector
 
 namespace ludi::dctl::dxp {
 
@@ -132,8 +132,8 @@ public:
 template<class G, class Host>
 class session
 {
-        using match_type  = hub::match<G::variant>;      // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using transition  = basic_successor<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using match_type  = hub::match<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using transition  = successor<G::variant>;  // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using state_type  = match_type::state_type;
         using action_type = transition::action_type;
         using clock       = std::chrono::steady_clock;

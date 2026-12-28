@@ -44,6 +44,11 @@ numbers are this repository's pull requests.
 
 ### Changed
 
+- A name has the prefix `basic_` only where the plain name is a finished type, as `basic_string` is to `string`. What takes a
+  variant is a template like `vector`, and has the plain name: `state<V>`, `successor<V>`, `predecessor<V>` and the stages
+  `jumps<V>`, `promotions<V>`, `pawn_moves<V>` and `king_moves<V>`, for the same names with `basic_`. So have `action` and
+  `mask`, and their headers. `hub::engine_for` is the engine for any list of games, for `hub::basic_engine`. `basic_board` and
+  `basic_game` are now in `detail`: `variant_board<V>` and `game<V>` name them.
 - CI runs on cpp-ci v0.27.1, which leaves out the tests whose inputs are what they were when they last passed.
 - **Breaking:** the format specs have whole names. A state takes `{:diagram}` and `{:fen}`, for `d` and `f`, and an action
   `{:algebraic}` and `{:numeric}`, for `a` and `n`. New are `{:hub}` for both, and `{:dxp}` for a state, as those protocols

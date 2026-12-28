@@ -4,7 +4,7 @@
 //          http://www.boost.org/LICENSE_1_0.txt)
 
 #include <ludi/dctl/state.hpp>      // initial_state
-#include <ludi/dctl/transition.hpp> // basic_successor
+#include <ludi/dctl/transition.hpp> // successor
 #include <ludi/dctl/ui/pdn.hpp>     // comment, change, game, game_type, glyph, line, ply, read, read_action, read_games, read_line, result, to_game, turn, variation, write, write_action
 #include <ludi/dctl/variant.hpp>    // variants
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_CASE_TEMPLATE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_CHECK_EXCEPTION, BOOST_CHECK_THROW, BOOST_REQUIRE, BOOST_REQUIRE_EQUAL, BOOST_TEST_CONTEXT
@@ -41,8 +41,8 @@ template<variant const& V>
 {
         auto const s = pdn::read<V>()(fen); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         auto result  = std::set<std::string>();
-        for (auto const& a : basic_successor<V>::actions(s)) { // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                result.insert(pdn::write_action<V>(s, a));     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        for (auto const& a : successor<V>::actions(s)) {   // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                result.insert(pdn::write_action<V>(s, a)); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         }
         return result;
 }
@@ -294,7 +294,7 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(ReadsWhatItWrites, T, all_variants) // NOLINT(read
                 auto l = pdn::line<V>(); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 auto s = l.start;
                 for ([[maybe_unused]] auto const ply : std::views::iota(0, max_plies)) {
-                        auto const actions = basic_successor<V>::actions(s); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                        auto const actions = successor<V>::actions(s); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                         if (actions.empty()) {
                                 break;
                         }

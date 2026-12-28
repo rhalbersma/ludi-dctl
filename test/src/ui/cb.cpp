@@ -5,7 +5,7 @@
 
 #include <ludi/dctl/rules.hpp>      // rule
 #include <ludi/dctl/state.hpp>      // initial_state
-#include <ludi/dctl/transition.hpp> // basic_successor
+#include <ludi/dctl/transition.hpp> // successor
 #include <ludi/dctl/ui/cb.hpp>      // board, coor, engine, game, games, list_moves, move, moves, position, read_fen, renumber, reply_size, result, time_for_move, to_coor, to_number, to_position, to_state, write_moves
 #include <ludi/dctl/variant.hpp>    // variants
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_CASE_TEMPLATE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_REQUIRE, BOOST_TEST_CONTEXT
@@ -174,7 +174,7 @@ template<cb::game G>
 [[nodiscard]] auto lead_to_the_same(auto const& s, auto const& actions)
         -> bool
 {
-        using transition = basic_successor<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using transition = successor<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         auto expected = std::set<cb::board>();
         for (auto const& a : actions) {
@@ -192,7 +192,7 @@ template<cb::game G>
 
 BOOST_AUTO_TEST_CASE_TEMPLATE(MovesLeadToTheStatesOfTheActions, G, all_games)
 {
-        using transition = basic_successor<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using transition = successor<G::variant>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
 
         constexpr auto num_games  = 200;
         constexpr auto max_length = 200;

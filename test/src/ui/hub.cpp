@@ -5,8 +5,8 @@
 
 #include <ludi/dctl/game.hpp>       // draws, goals, repetitions
 #include <ludi/dctl/search.hpp>     // limits
-#include <ludi/dctl/transition.hpp> // basic_successor
-#include <ludi/dctl/ui/hub.hpp>     // basic_engine, engine, line, quoted, read_action, read_limits, read_seconds, time_per_action
+#include <ludi/dctl/transition.hpp> // successor
+#include <ludi/dctl/ui/hub.hpp>     // engine_for, engine, line, quoted, read_action, read_limits, read_seconds, time_per_action
 #include <ludi/dctl/ui/pdn.hpp>     // read
 #include <ludi/dctl/variant.hpp>    // variants
 #include <ui/script.hpp>            // script
@@ -77,7 +77,7 @@ struct canadian_breakthrough
         -> std::vector<std::string>
 {
         auto s = ui_suite::script(all);
-        hub::basic_engine<ui_suite::script, russian, italian_losing, canadian_breakthrough>(&s).run();
+        hub::engine_for<ui_suite::script, russian, italian_losing, canadian_breakthrough>(&s).run();
         return s.sent();
 }
 
@@ -152,7 +152,7 @@ BOOST_AUTO_TEST_CASE(AnActionLeavesSomeTime)
 
 BOOST_AUTO_TEST_CASE(AnActionListsWhatItCaptures)
 {
-        using successor   = basic_successor<variants::international>;
+        using successor   = ludi::dctl::successor<variants::international>;
         auto const read   = pdn::read<variants::international>{};
         auto const pushes = successor::actions(read("W:W32:B1"));
         auto const jumps  = successor::actions(read("W:W32:B19,28"));

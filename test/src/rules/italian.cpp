@@ -34,7 +34,7 @@ BOOST_AUTO_TEST_CASE(RuleTraits)
         static_assert(T::is_regality_precedence);
         static_assert(T::is_priority_precedence);
 
-        // As basic_action keeps it: whether the n-th captured piece is a king.
+        // As action keeps it: whether the n-th captured piece is a king.
         static constexpr auto max_size = std::size_t{64};
         using piece_order_type         = xstd::bit_array<max_size>;
 

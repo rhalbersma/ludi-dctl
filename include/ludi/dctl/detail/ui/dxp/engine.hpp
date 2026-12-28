@@ -6,36 +6,36 @@
 #ifndef LUDI_DCTL_DETAIL_UI_DXP_ENGINE_HPP
 #define LUDI_DCTL_DETAIL_UI_DXP_ENGINE_HPP
 
-#include <ludi/dctl/detail/game/record.hpp>                // record
-#include <ludi/dctl/detail/game/setup.hpp>                 // setup
-#include <ludi/dctl/detail/game/terminal.hpp>              // terminal
-#include <ludi/dctl/detail/game/utility.hpp>               // utility
-#include <ludi/dctl/detail/search/iteration.hpp>           // iteration
-#include <ludi/dctl/detail/search/limits.hpp>              // limits
-#include <ludi/dctl/detail/search/search_thread.hpp>       // search_thread
-#include <ludi/dctl/detail/search/table.hpp>               // num_sets
-#include <ludi/dctl/detail/state/basic_state.hpp>          // basic_state, initial_state
-#include <ludi/dctl/detail/state/format.hpp>               // IWYU pragma: keep; formatter
-#include <ludi/dctl/detail/state/color.hpp>                // color
-#include <ludi/dctl/detail/transition/basic_successor.hpp> // basic_successor
-#include <ludi/dctl/detail/ui/dxp/action.hpp>              // to_move
-#include <ludi/dctl/detail/ui/dxp/connection.hpp>          // connection
-#include <ludi/dctl/detail/ui/dxp/message.hpp>             // acceptance_code, back_code, backacc, backreq, chat, color, gameacc, gameend, gamereq, message, move, protocol_version, read_message, reason_code, starting_position, stop_code, write_message
-#include <ludi/dctl/detail/ui/find_action.hpp>             // find_action
-#include <ludi/dctl/detail/ui/hub/limits.hpp>              // time_per_action
-#include <ludi/dctl/detail/ui/squares.hpp>                 // dxp_token_set, read_squares
-#include <ludi/dctl/detail/variant.hpp>                    // variant
-#include <chrono>                                          // duration_cast, milliseconds, minutes, steady_clock
-#include <cstddef>                                         // size_t
-#include <cstdint>                                         // uint64_t
-#include <format>                                          // format
-#include <functional>                                      // function
-#include <optional>                                        // nullopt, optional
-#include <string>                                          // string
-#include <string_view>                                     // string_view
-#include <utility>                                         // cmp_greater_equal, exchange, move, to_underlying
-#include <variant>                                         // get_if, holds_alternative
-#include <vector>                                          // vector
+#include <ludi/dctl/detail/game/record.hpp>          // record
+#include <ludi/dctl/detail/game/setup.hpp>           // setup
+#include <ludi/dctl/detail/game/terminal.hpp>        // terminal
+#include <ludi/dctl/detail/game/utility.hpp>         // utility
+#include <ludi/dctl/detail/search/iteration.hpp>     // iteration
+#include <ludi/dctl/detail/search/limits.hpp>        // limits
+#include <ludi/dctl/detail/search/search_thread.hpp> // search_thread
+#include <ludi/dctl/detail/search/table.hpp>         // num_sets
+#include <ludi/dctl/detail/state/state.hpp>          // state, initial_state
+#include <ludi/dctl/detail/state/format.hpp>         // IWYU pragma: keep; formatter
+#include <ludi/dctl/detail/state/color.hpp>          // color
+#include <ludi/dctl/detail/transition/successor.hpp> // successor
+#include <ludi/dctl/detail/ui/dxp/action.hpp>        // to_move
+#include <ludi/dctl/detail/ui/dxp/connection.hpp>    // connection
+#include <ludi/dctl/detail/ui/dxp/message.hpp>       // acceptance_code, back_code, backacc, backreq, chat, color, gameacc, gameend, gamereq, message, move, protocol_version, read_message, reason_code, starting_position, stop_code, write_message
+#include <ludi/dctl/detail/ui/find_action.hpp>       // find_action
+#include <ludi/dctl/detail/ui/hub/limits.hpp>        // time_per_action
+#include <ludi/dctl/detail/ui/squares.hpp>           // dxp_token_set, read_squares
+#include <ludi/dctl/detail/variant.hpp>              // variant
+#include <chrono>                                    // duration_cast, milliseconds, minutes, steady_clock
+#include <cstddef>                                   // size_t
+#include <cstdint>                                   // uint64_t
+#include <format>                                    // format
+#include <functional>                                // function
+#include <optional>                                  // nullopt, optional
+#include <string>                                    // string
+#include <string_view>                               // string_view
+#include <utility>                                   // cmp_greater_equal, exchange, move, to_underlying
+#include <variant>                                   // get_if, holds_alternative
+#include <vector>                                    // vector
 
 namespace ludi::dctl::dxp {
 
@@ -84,8 +84,8 @@ template<variant const& V, connection Connection>
 class engine
 {
         using clock       = std::chrono::steady_clock;
-        using state_type  = basic_state<V>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        using transition  = basic_successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using state_type  = state<V>;     // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        using transition  = successor<V>; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         using action_type = transition::action_type;
 
 public:

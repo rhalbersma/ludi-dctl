@@ -5,9 +5,9 @@
 
 #include <ludi/dctl/game.hpp>        // draw_type, draws, goals, record, terminal
 #include <ludi/dctl/rules.hpp>       // drop_duplicates_tag, keep_duplicates_tag
-#include <ludi/dctl/state.hpp>       // basic_state, initial_state
+#include <ludi/dctl/state.hpp>       // state, initial_state
 #include <ludi/dctl/state/color.hpp> // color
-#include <ludi/dctl/transition.hpp>  // basic_successor
+#include <ludi/dctl/transition.hpp>  // successor
 #include <ludi/dctl/ui/hub.hpp>      // read_action
 #include <ludi/dctl/ui/pdn.hpp>      // read
 #include <ludi/dctl/variant.hpp>     // variants
@@ -33,9 +33,9 @@ namespace {
 
 using namespace ludi::dctl;
 
-using state_type = basic_state<variants::checkers>;
-using each_path  = basic_successor<variants::checkers, keep_duplicates_tag>;
-using each_move  = basic_successor<variants::checkers, drop_duplicates_tag>;
+using state_type = state<variants::checkers>;
+using each_path  = successor<variants::checkers, keep_duplicates_tag>;
+using each_move  = successor<variants::checkers, drop_duplicates_tag>;
 
 // A second opinion: the rules as they read, on an array of squares, without any of the library.
 class referee

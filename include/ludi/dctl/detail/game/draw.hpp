@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_GAME_DRAW_HPP
 #define LUDI_DCTL_DETAIL_GAME_DRAW_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp>  // basic_mask
+#include <ludi/dctl/detail/board/mask.hpp>  // mask
 #include <ludi/dctl/detail/game/draws.hpp>  // draws_def, endgame, main_diagonal
 #include <ludi/dctl/detail/state/color.hpp> // black_c, white_c
 #include <ludi/dctl/detail/state/piece.hpp> // king_c
@@ -32,7 +32,7 @@ inline constexpr auto repetition_moves_step = 2;
 [[nodiscard]] constexpr auto is_endgame(endgame const& e, auto const& s) noexcept
         -> bool
 {
-        using mask_type = basic_mask<typename std::remove_cvref_t<decltype(s)>::board_type>;
+        using mask_type = mask<typename std::remove_cvref_t<decltype(s)>::board_type>;
 
         auto const is_against = [&](auto lone) -> bool {
                 if (s.num_pieces(lone) != 1 or s.num_pieces(lone, king_c) != 1) {

@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_TRANSITION_KING_MOVES_HPP
 #define LUDI_DCTL_DETAIL_TRANSITION_KING_MOVES_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp>       // basic_mask
+#include <ludi/dctl/detail/board/mask.hpp>       // mask
 #include <ludi/dctl/detail/util/type_traits.hpp> // set_t, square_t
 #include <ludi/geom/bit_board.hpp>               // ray, step
 #include <ludi/geom/fold.hpp>                    // any_of, fold_or
@@ -19,7 +19,7 @@ namespace ludi::dctl::detail {
 template<class Rules, class Board>
 class king_moves
 {
-        using mask_type = basic_mask<Board>;
+        using mask_type = mask<Board>;
         using set_type  = set_t<mask_type>;
 
         static constexpr auto king_move_directions = Rules::king_move_directions;

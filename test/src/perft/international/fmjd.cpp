@@ -35,7 +35,7 @@ BOOST_AUTO_TEST_CASE(Random178)
                 86'724'219,
                 1'216'917'193
         };
-        perft_suite::check(basic_successor<variants::international>{}, state, leafs);
+        perft_suite::check(successor<variants::international>{}, state, leafs);
 }
 
 // The "Perft" thread on the FMJD forum (results until depth=15)
@@ -63,7 +63,7 @@ BOOST_AUTO_TEST_CASE(Woldouby)
                 58'360'286,
                 346'184'885
         };
-        perft_suite::check(basic_successor<variants::international>{}, state, leafs);
+        perft_suite::check(successor<variants::international>{}, state, leafs);
 }
 
 // The "Perft" thread on the FMJD forum (results until depth=11)
@@ -87,7 +87,7 @@ BOOST_AUTO_TEST_CASE(AllKings)
                 58'381'162,
                 417'920'283
         };
-        perft_suite::check(basic_successor<variants::international>{}, state, leafs);
+        perft_suite::check(successor<variants::international>{}, state, leafs);
 }
 
 // The "Perft" thread on the FMJD forum (results until depth=9)
@@ -109,7 +109,7 @@ BOOST_AUTO_TEST_CASE(AlmostPromotion)
                 138'362'698,
                 1'799'526'674
         };
-        perft_suite::check(basic_successor<variants::international>{}, state, leafs);
+        perft_suite::check(successor<variants::international>{}, state, leafs);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

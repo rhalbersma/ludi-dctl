@@ -3,9 +3,9 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef LUDI_DCTL_ACTION_BASIC_ACTION_HPP
-#define LUDI_DCTL_ACTION_BASIC_ACTION_HPP
+#ifndef LUDI_DCTL_ACTION_ACTION_HPP
+#define LUDI_DCTL_ACTION_ACTION_HPP
 
-#include <ludi/dctl/detail/action/basic_action.hpp> // IWYU pragma: export
+#include <ludi/dctl/detail/action/action.hpp> // IWYU pragma: export
 
-#endif // LUDI_DCTL_ACTION_BASIC_ACTION_HPP
+#endif // LUDI_DCTL_ACTION_ACTION_HPP

@@ -42,7 +42,7 @@ BOOST_AUTO_TEST_CASE(Position1)
                 212'130'912,
                 1'021'757'399
         };
-        perft_suite::check(basic_successor<variants::italian, keep_duplicates_tag>{}, state, leafs);
+        perft_suite::check(successor<variants::italian, keep_duplicates_tag>{}, state, leafs);
 }
 
 BOOST_AUTO_TEST_CASE(Position2)
@@ -64,7 +64,7 @@ BOOST_AUTO_TEST_CASE(Position2)
                 396'940'628,
                 2'365'222'285
         };
-        perft_suite::check(basic_successor<variants::italian, keep_duplicates_tag>{}, state, leafs);
+        perft_suite::check(successor<variants::italian, keep_duplicates_tag>{}, state, leafs);
 }
 
 BOOST_AUTO_TEST_CASE(Position3)
@@ -85,7 +85,7 @@ BOOST_AUTO_TEST_CASE(Position3)
                 1'056'217'651,
                 6'894'949'061
         };
-        perft_suite::check(basic_successor<variants::italian, keep_duplicates_tag>{}, state, leafs);
+        perft_suite::check(successor<variants::italian, keep_duplicates_tag>{}, state, leafs);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

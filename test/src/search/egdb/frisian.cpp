@@ -15,7 +15,7 @@ namespace {
 
 BOOST_AUTO_TEST_SUITE(SearchEGDBfrisian)
 
-using F = search_suite::fixture<basic_state<variants::frisian>>;
+using F = search_suite::fixture<state<variants::frisian>>;
 
 // H. Walinga, Secrets of an endgame (1976), whose tentative conclusion is a draw. The limit of three moves in a row by the
 // same king makes it one: from six moves onwards White wins, in 39 plies.
@@ -36,18 +36,18 @@ inline constexpr auto variant_with_limit = variant{.rules = rules_with_limit<N>,
 BOOST_FIXTURE_TEST_CASE(WalingaIsNotWonWithinTheLimit, F)
 {
         constexpr auto plies = 41;
-        BOOST_CHECK_LT(m_search.analyze(basic_successor<variants::frisian>{}, pdn::read<variants::frisian>{}(walinga), plies), ludi::tree::win_value(plies));
+        BOOST_CHECK_LT(m_search.analyze(successor<variants::frisian>{}, pdn::read<variants::frisian>{}(walinga), plies), ludi::tree::win_value(plies));
 }
 
 constexpr auto limit = 6;
 
-using G = search_suite::fixture<basic_state<variant_with_limit<limit>>>;
+using G = search_suite::fixture<state<variant_with_limit<limit>>>;
 
 BOOST_FIXTURE_TEST_CASE(WalingaIsWonWithALimitOfSix, G)
 {
         // Two plies beyond the win, which a deeper search has to keep.
         constexpr auto plies = 41;
-        BOOST_CHECK_EQUAL(m_search.analyze(basic_successor<variant_with_limit<limit>>{}, pdn::read<variant_with_limit<limit>>{}(walinga), plies), ludi::tree::win_value(plies - 2));
+        BOOST_CHECK_EQUAL(m_search.analyze(successor<variant_with_limit<limit>>{}, pdn::read<variant_with_limit<limit>>{}(walinga), plies), ludi::tree::win_value(plies - 2));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

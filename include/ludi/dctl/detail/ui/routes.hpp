@@ -6,16 +6,16 @@
 #ifndef LUDI_DCTL_DETAIL_UI_ROUTES_HPP
 #define LUDI_DCTL_DETAIL_UI_ROUTES_HPP
 
-#include <ludi/dctl/detail/action/basic_action.hpp>        // basic_action
-#include <ludi/dctl/detail/rules/type_traits.hpp>          // keep_duplicates_tag
-#include <ludi/dctl/detail/state/color.hpp>                // black_c, color, color_, white_c
-#include <ludi/dctl/detail/state/piece.hpp>                // piece
-#include <ludi/dctl/detail/transition/basic_successor.hpp> // successor
-#include <ludi/dctl/detail/transition/builder.hpp>         // builder
-#include <ludi/dctl/detail/transition/king_jumps.hpp>      // king_jumps
-#include <ludi/dctl/detail/transition/pawn_jumps.hpp>      // pawn_jumps
-#include <ludi/dctl/detail/util/type_traits.hpp>           // board_t, rules_t, square_t
-#include <vector>                                          // vector
+#include <ludi/dctl/detail/action/action.hpp>         // action
+#include <ludi/dctl/detail/rules/type_traits.hpp>     // keep_duplicates_tag
+#include <ludi/dctl/detail/state/color.hpp>           // black_c, color, color_, white_c
+#include <ludi/dctl/detail/state/piece.hpp>           // piece
+#include <ludi/dctl/detail/transition/successor.hpp>  // successor
+#include <ludi/dctl/detail/transition/builder.hpp>    // builder
+#include <ludi/dctl/detail/transition/king_jumps.hpp> // king_jumps
+#include <ludi/dctl/detail/transition/pawn_jumps.hpp> // pawn_jumps
+#include <ludi/dctl/detail/util/type_traits.hpp>      // board_t, rules_t, square_t
+#include <vector>                                     // vector
 
 namespace ludi::dctl::detail {
 
@@ -92,7 +92,7 @@ template<class State>
 {
         using rules_type  = rules_t<State>;
         using board_type  = board_t<State>;
-        using action_type = basic_action<rules_type, board_type>;
+        using action_type = action<rules_type, board_type>;
 
         auto actions        = std::vector<action_type>();
         auto result         = std::vector<route<action_type>>();

@@ -3,9 +3,9 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef LUDI_DCTL_STATE_BASIC_STATE_HPP
-#define LUDI_DCTL_STATE_BASIC_STATE_HPP
+#ifndef LUDI_DCTL_STATE_STATE_HPP
+#define LUDI_DCTL_STATE_STATE_HPP
 
-#include <ludi/dctl/detail/state/basic_state.hpp> // IWYU pragma: export
+#include <ludi/dctl/detail/state/state.hpp> // IWYU pragma: export
 
-#endif // LUDI_DCTL_STATE_BASIC_STATE_HPP
+#endif // LUDI_DCTL_STATE_STATE_HPP

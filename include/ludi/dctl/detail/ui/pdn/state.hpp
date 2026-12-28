@@ -6,8 +6,8 @@
 #ifndef LUDI_DCTL_DETAIL_UI_PDN_STATE_HPP
 #define LUDI_DCTL_DETAIL_UI_PDN_STATE_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp> // basic_mask
-#include <ludi/dctl/detail/state/basic_state.hpp>
+#include <ludi/dctl/detail/board/mask.hpp> // mask
+#include <ludi/dctl/detail/state/state.hpp>
 #include <ludi/dctl/detail/state/color.hpp>
 #include <ludi/dctl/detail/state/most_recently_pushed_king.hpp> // most_recently_pushed_king
 #include <ludi/dctl/detail/state/piece.hpp>
@@ -54,7 +54,7 @@ class fen_reader
 {
         using rules_type  = rules_t<State>;
         using board_type  = board_t<State>;
-        using mask_type   = basic_mask<board_type>;
+        using mask_type   = mask<board_type>;
         using set_type    = set_t<mask_type>;
         using square_type = square_t<mask_type>;
         using pushed_king = std::conditional_t<rules_type::is_restricted_king_move, most_recently_pushed_king<rules_type, board_type>, std::monostate>;
@@ -196,9 +196,9 @@ template<variant const& V, class Token = token_set>
 struct read
 {
         constexpr auto operator()(std::string_view s) const
-                -> basic_state<V> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                -> state<V> // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         {
-                return detail::fen_reader<basic_state<V>, Token>(s)(); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                return detail::fen_reader<state<V>, Token>(s)(); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         }
 };
 

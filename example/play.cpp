@@ -20,7 +20,7 @@ using namespace ludi::dctl;
 
 auto main() -> int
 {
-        using State = basic_state<variants::international>;
+        using State = state<variants::international>;
 
         auto initial = pdn::read<variants::international>{}("B:BK17,K24:W6,9,10,11,20,21,22,23,30,K31,33,37,41,42,43,44,46");
 
@@ -31,7 +31,7 @@ auto main() -> int
                 auto const state = game.top();
                 std::println("{0:diagram}{0:fen}", state);
 
-                auto actions = ludi::dctl::basic_successor<variants::international>::actions(state);
+                auto actions = ludi::dctl::successor<variants::international>::actions(state);
                 std::ranges::sort(actions, [](auto const& lhs, auto const& rhs) {
                         return std::format("{:numeric}", lhs) < std::format("{:numeric}", rhs);
                 });
@@ -94,6 +94,6 @@ auto main() -> int
                 }
 
                 auto const a = actions[static_cast<std::size_t>(choice)];
-                game.push(basic_successor<variants::international>::result(state, a));
+                game.push(successor<variants::international>::result(state, a));
         }
 }

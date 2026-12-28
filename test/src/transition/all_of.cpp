@@ -5,7 +5,7 @@
 
 #include <ludi/dctl/game/setup.hpp>        // setup
 #include <ludi/dctl/rules/type_traits.hpp> // keep_duplicates_tag
-#include <ludi/dctl/transition.hpp>        // basic_predecessor, basic_successor
+#include <ludi/dctl/transition.hpp>        // predecessor, successor
 #include <ludi/dctl/ui/pdn/state.hpp>      // read
 #include <ludi/dctl/variant.hpp>           // variants
 #include <boost/test/unit_test.hpp>        // BOOST_AUTO_TEST_CASE_TEMPLATE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL
@@ -21,10 +21,10 @@ using namespace ludi::dctl;
 BOOST_AUTO_TEST_SUITE(Transition)
 
 using Successors = std::tuple<
-        basic_successor<variants::international>,
-        basic_successor<variants::frisian>,
-        basic_successor<variants::italian>,
-        basic_successor<variants::checkers, keep_duplicates_tag>>;
+        successor<variants::international>,
+        successor<variants::frisian>,
+        successor<variants::italian>,
+        successor<variants::checkers, keep_duplicates_tag>>;
 
 template<class T>
 void check_all_of(typename T::state_type const& s)
@@ -67,7 +67,7 @@ void walk(typename T::state_type const& s, std::size_t depth)
 
 BOOST_AUTO_TEST_CASE_TEMPLATE(AllOfVisitsTheActionsInOrderUntilOneFails, T, Successors)
 {
-        using retro          = basic_predecessor<T::state_type::spec>;
+        using retro          = predecessor<T::state_type::spec>;
         constexpr auto depth = 7UZ;
         walk<T, retro>(T::state_type::initial(setup{}), depth);
         walk<T, retro>(pdn::read<T::state_type::spec>()("W:WK29,K30,22:BK3,10"), depth - 2);

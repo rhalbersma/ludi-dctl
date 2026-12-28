@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_STATE_POSITION_BWK_HPP
 #define LUDI_DCTL_DETAIL_STATE_POSITION_BWK_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp>           // basic_mask
+#include <ludi/dctl/detail/board/mask.hpp>           // mask
 #include <ludi/dctl/detail/state/color.hpp>          // color, black_c, white_c
 #include <ludi/dctl/detail/state/piece.hpp>          // piece,  pawn_c,  king_c, board_, empty_, occup_
 #include <ludi/dctl/detail/state/position/legal.hpp> // is_legal
@@ -23,7 +23,7 @@ class position
 {
 public:
         using board_type = Board;
-        using mask_type  = basic_mask<board_type>;
+        using mask_type  = mask<board_type>;
         using set_type   = set_t<mask_type>;
 
 private:

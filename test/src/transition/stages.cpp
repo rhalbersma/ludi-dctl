@@ -3,9 +3,9 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/state.hpp>               // basic_state, initial_state
+#include <ludi/dctl/state.hpp>               // state, initial_state
 #include <ludi/dctl/state/piece.hpp>         // piece
-#include <ludi/dctl/transition.hpp>          // basic_jumps, basic_king_moves, basic_pawn_moves, basic_promotions, basic_successor
+#include <ludi/dctl/transition.hpp>          // jumps, king_moves, pawn_moves, promotions, successor
 #include <ludi/dctl/ui/pdn/state.hpp>        // read
 #include <ludi/dctl/variant.hpp>             // variants
 #include <ludi/tree/concepts/transition.hpp> // transition
@@ -49,20 +49,20 @@ struct counts
 // Plays on from a state with every third action.
 template<variant const& V>
 // NOLINTNEXTLINE(misc-no-recursion): a depth-limited tree walk recurses once per ply
-void walk(basic_state<V> const& s, std::size_t depth, counts& met)
+void walk(state<V> const& s, std::size_t depth, counts& met)
 {
-        using T        = basic_successor<V>;
+        using T        = successor<V>;
         auto const all = T::actions(s);
-        check_stage<basic_jumps<V>>(s, all, [](auto const& a) -> bool { return a.is_jump(); });
-        if (basic_jumps<V>::empty(s)) {
-                check_stage<basic_promotions<V>>(s, all, [](auto const& a) -> bool { return a.is_promotion(); });
-                check_stage<basic_pawn_moves<V>>(s, all, [](auto const& a) -> bool { return a.with() == piece::pawn and not a.is_promotion(); });
-                check_stage<basic_king_moves<V>>(s, all, [](auto const& a) -> bool { return a.with() == piece::king; });
-                met.promotions += basic_promotions<V>::size(s);
-                met.pawn_moves += basic_pawn_moves<V>::size(s);
-                met.king_moves += basic_king_moves<V>::size(s);
+        check_stage<jumps<V>>(s, all, [](auto const& a) -> bool { return a.is_jump(); });
+        if (jumps<V>::empty(s)) {
+                check_stage<promotions<V>>(s, all, [](auto const& a) -> bool { return a.is_promotion(); });
+                check_stage<pawn_moves<V>>(s, all, [](auto const& a) -> bool { return a.with() == piece::pawn and not a.is_promotion(); });
+                check_stage<king_moves<V>>(s, all, [](auto const& a) -> bool { return a.with() == piece::king; });
+                met.promotions += promotions<V>::size(s);
+                met.pawn_moves += pawn_moves<V>::size(s);
+                met.king_moves += king_moves<V>::size(s);
         } else {
-                met.jumps += basic_jumps<V>::size(s);
+                met.jumps += jumps<V>::size(s);
         }
         if (depth == 0) {
                 return;

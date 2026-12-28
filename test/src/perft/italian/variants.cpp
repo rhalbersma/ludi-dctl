@@ -78,9 +78,9 @@ void test(std::string_view name)
                         continue;
                 }
                 if (convention == "P") {
-                        perft_suite::check(basic_successor<V, drop_duplicates_tag>{}, state, leafs, first_depth);
+                        perft_suite::check(successor<V, drop_duplicates_tag>{}, state, leafs, first_depth);
                 } else if (convention == "S") {
-                        perft_suite::check(basic_successor<V, keep_duplicates_tag>{}, state, leafs, first_depth);
+                        perft_suite::check(successor<V, keep_duplicates_tag>{}, state, leafs, first_depth);
                 } else {
                         BOOST_FAIL("unknown convention " << convention);
                 }

@@ -14,22 +14,22 @@ namespace ludi::dctl {
 
 // NOLINTBEGIN(readability-magic-numbers): the sizes of boards
 using BoardSequence = std::tuple<
-        basic_board<boards::nano>,
-        basic_board<boards::micro>,
-        basic_board<boards::checkers>,
-        basic_board<boards::italian>,
-        basic_board<boards::spantsiretti>,
-        basic_board<board{.region = ludi::geom::rect(10, 9)}>,
-        basic_board<board{.region = ludi::geom::rect(11, 9)}>,
-        basic_board<boards::international>,
-        basic_board<boards::frisian, padding(boards::frisian, 2)>,
-        basic_board<boards::ktar(10, 11)>,
-        basic_board<boards::ktar(10, 12)>,
-        basic_board<board{.region = ludi::geom::rect(12, 10)}>,
-        basic_board<boards::canadian>,
-        basic_board<boards::sri_lankan>,
-        basic_board<boards::dumm>,
-        basic_board<board{.region = ludi::geom::rect(19, 10)}>>;
+        detail::basic_board<boards::nano>,
+        detail::basic_board<boards::micro>,
+        detail::basic_board<boards::checkers>,
+        detail::basic_board<boards::italian>,
+        detail::basic_board<boards::spantsiretti>,
+        detail::basic_board<board{.region = ludi::geom::rect(10, 9)}>,
+        detail::basic_board<board{.region = ludi::geom::rect(11, 9)}>,
+        detail::basic_board<boards::international>,
+        detail::basic_board<boards::frisian, padding(boards::frisian, 2)>,
+        detail::basic_board<boards::ktar(10, 11)>,
+        detail::basic_board<boards::ktar(10, 12)>,
+        detail::basic_board<board{.region = ludi::geom::rect(12, 10)}>,
+        detail::basic_board<boards::canadian>,
+        detail::basic_board<boards::sri_lankan>,
+        detail::basic_board<boards::dumm>,
+        detail::basic_board<board{.region = ludi::geom::rect(19, 10)}>>;
 // NOLINTEND(readability-magic-numbers)
 
 } // namespace ludi::dctl

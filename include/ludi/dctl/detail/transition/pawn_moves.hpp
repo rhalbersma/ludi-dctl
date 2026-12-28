@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_TRANSITION_PAWN_MOVES_HPP
 #define LUDI_DCTL_DETAIL_TRANSITION_PAWN_MOVES_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp>             // basic_mask
+#include <ludi/dctl/detail/board/mask.hpp>             // mask
 #include <ludi/dctl/detail/state/color.hpp>            // color, color_
 #include <ludi/dctl/detail/transition/orientation.hpp> // oriented
 #include <ludi/dctl/detail/util/type_traits.hpp>       // set_t, square_t
@@ -23,7 +23,7 @@ class pawn_moves;
 template<class Rules, class Board, color Side, class ReverseGenerator>
 class pawn_moves<Rules, Board, color_<Side>, ReverseGenerator>
 {
-        using mask_type = basic_mask<Board>;
+        using mask_type = mask<Board>;
         using set_type  = set_t<mask_type>;
 
         static constexpr auto pawn_move_directions = transform(Rules::pawn_move_directions, oriented<(Side == color::black) != ReverseGenerator::value>);

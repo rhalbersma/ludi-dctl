@@ -3,11 +3,11 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef LUDI_DCTL_TRANSITION_BASIC_PREDECESSOR_HPP
-#define LUDI_DCTL_TRANSITION_BASIC_PREDECESSOR_HPP
+#ifndef LUDI_DCTL_TRANSITION_PREDECESSOR_HPP
+#define LUDI_DCTL_TRANSITION_PREDECESSOR_HPP
 
-#include <ludi/dctl/detail/action/basic_action.hpp>              // basic_action
-#include <ludi/dctl/detail/state/basic_state.hpp>                // basic_state
+#include <ludi/dctl/detail/action/action.hpp>                    // action
+#include <ludi/dctl/detail/state/state.hpp>                      // state
 #include <ludi/dctl/detail/transition/container.hpp>             // default_container
 #include <ludi/dctl/transition/detail/predecessor_generator.hpp> // predecessor_generator
 #include <ludi/dctl/detail/util/type_traits.hpp>                 // board_t, rules_t
@@ -27,7 +27,7 @@ class predecessor
 
 public:
         using state_type  = State;
-        using action_type = basic_action<rules_t<state_type>, board_t<state_type>>;
+        using action_type = action<rules_t<state_type>, board_t<state_type>>;
 
         [[nodiscard]] static constexpr auto actions(state_type const& s)
                 -> default_container<action_type>
@@ -66,8 +66,8 @@ public:
 } // namespace detail
 
 template<variant const& V>
-using basic_predecessor = detail::predecessor<basic_state<V>>;
+using predecessor = detail::predecessor<state<V>>;
 
 } // namespace ludi::dctl
 
-#endif // LUDI_DCTL_TRANSITION_BASIC_PREDECESSOR_HPP
+#endif // LUDI_DCTL_TRANSITION_PREDECESSOR_HPP

@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_STATE_MOST_RECENTLY_PUSHED_KING_HPP
 #define LUDI_DCTL_DETAIL_STATE_MOST_RECENTLY_PUSHED_KING_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp>       // basic_mask
+#include <ludi/dctl/detail/board/mask.hpp>       // mask
 #include <ludi/dctl/detail/state/color.hpp>      // color
 #include <ludi/dctl/detail/state/piece.hpp>      // pawn_c
 #include <ludi/dctl/detail/util/type_traits.hpp> // set_t, square_t
@@ -25,7 +25,7 @@ namespace ludi::dctl {
 template<class Rules, class Board>
 class most_recently_pushed_king
 {
-        using mask_type   = basic_mask<Board>;
+        using mask_type   = mask<Board>;
         using square_type = square_t<mask_type>;
         using set_type    = set_t<mask_type>;
 

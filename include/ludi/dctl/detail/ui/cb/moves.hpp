@@ -6,27 +6,27 @@
 #ifndef LUDI_DCTL_DETAIL_UI_CB_MOVES_HPP
 #define LUDI_DCTL_DETAIL_UI_CB_MOVES_HPP
 
-#include <ludi/dctl/detail/state/basic_state.hpp> // basic_state, variant_board
-#include <ludi/dctl/detail/state/color.hpp>       // color
-#include <ludi/dctl/detail/state/piece.hpp>       // king_c, piece
-#include <ludi/dctl/detail/ui/cb/game.hpp>        // game
-#include <ludi/dctl/detail/ui/cb/interface.hpp>   // black, coor, king, man, max_jumps, move, reply_size, white
-#include <ludi/dctl/detail/ui/cb/position.hpp>    // read_fen, to_state
-#include <ludi/dctl/detail/ui/routes.hpp>         // routes
-#include <ludi/dctl/detail/ui/cb/squares.hpp>     // renumber, to_coor, to_number
-#include <ludi/geom/labels/numeric.hpp>           // to_numeric
-#include <ludi/geom/point.hpp>                    // point
-#include <algorithm>                              // all_of, any_of, contains, none_of
-#include <cstddef>                                // size_t
-#include <cstdlib>                                // abs
-#include <format>                                 // format, format_to
-#include <iterator>                               // back_inserter
-#include <optional>                               // nullopt, optional
-#include <ranges>                                 // iota
-#include <span>                                   // span
-#include <string>                                 // string
-#include <string_view>                            // string_view
-#include <vector>                                 // vector
+#include <ludi/dctl/detail/state/state.hpp>     // state, variant_board
+#include <ludi/dctl/detail/state/color.hpp>     // color
+#include <ludi/dctl/detail/state/piece.hpp>     // king_c, piece
+#include <ludi/dctl/detail/ui/cb/game.hpp>      // game
+#include <ludi/dctl/detail/ui/cb/interface.hpp> // black, coor, king, man, max_jumps, move, reply_size, white
+#include <ludi/dctl/detail/ui/cb/position.hpp>  // read_fen, to_state
+#include <ludi/dctl/detail/ui/routes.hpp>       // routes
+#include <ludi/dctl/detail/ui/cb/squares.hpp>   // renumber, to_coor, to_number
+#include <ludi/geom/labels/numeric.hpp>         // to_numeric
+#include <ludi/geom/point.hpp>                  // point
+#include <algorithm>                            // all_of, any_of, contains, none_of
+#include <cstddef>                              // size_t
+#include <cstdlib>                              // abs
+#include <format>                               // format, format_to
+#include <iterator>                             // back_inserter
+#include <optional>                             // nullopt, optional
+#include <ranges>                               // iota
+#include <span>                                 // span
+#include <string>                               // string
+#include <string_view>                          // string_view
+#include <vector>                               // vector
 
 namespace ludi::dctl::cb {
 namespace detail {
@@ -63,7 +63,7 @@ template<game G>
 
 // A route as CheckerBoard has it. There are at most twelve pieces to capture.
 template<game G>
-[[nodiscard]] auto to_move(basic_state<G::variant> const& s, auto const& r) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+[[nodiscard]] auto to_move(state<G::variant> const& s, auto const& r) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         -> move
 {
         auto const own   = s.to_move() == color::black ? black : white;
@@ -97,7 +97,7 @@ template<game G>
 
 // Every route of every action of a state.
 template<game G>
-[[nodiscard]] auto moves(basic_state<G::variant> const& s) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+[[nodiscard]] auto moves(state<G::variant> const& s) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         -> std::vector<move>
 {
         auto result = std::vector<move>();

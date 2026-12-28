@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_TRANSITION_JUMPS_HPP
 #define LUDI_DCTL_DETAIL_TRANSITION_JUMPS_HPP
 
-#include <ludi/dctl/detail/action/basic_action.hpp>   // basic_action
+#include <ludi/dctl/detail/action/action.hpp>         // action
 #include <ludi/dctl/detail/rules/type_traits.hpp>     // keep_duplicates_tag
 #include <ludi/dctl/detail/state/color.hpp>           // color, color_
 #include <ludi/dctl/detail/state/piece.hpp>           // empty_c, king_c, pawn_c
@@ -97,7 +97,7 @@ public:
         template<class State>
         [[nodiscard]] static constexpr auto count(State const& state)
         {
-                [[XSTD_INDETERMINATE]] container_type<State, basic_action<rules_t<State>, board_t<State>>> actions;
+                [[XSTD_INDETERMINATE]] container_type<State, action<rules_t<State>, board_t<State>>> actions;
                 generate(state, actions);
                 return actions.size();
         }
@@ -111,7 +111,7 @@ public:
                 return std::ranges::all_of(generate(state), pred);
         }
 
-        template<class State, class SequenceContainer = default_container<basic_action<rules_t<State>, board_t<State>>>>
+        template<class State, class SequenceContainer = default_container<action<rules_t<State>, board_t<State>>>>
         // NOLINTNEXTLINE(bugprone-exception-escape): a list that outgrows its place may run out of memory, which terminates
         [[nodiscard]] static constexpr auto generate(State const& state) noexcept
         {

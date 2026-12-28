@@ -14,7 +14,7 @@ namespace {
 
 BOOST_AUTO_TEST_SUITE(SearchEGDBKiller)
 
-using F = search_suite::fixture<basic_state<variants::killer>>;
+using F = search_suite::fixture<state<variants::killer>>;
 
 BOOST_FIXTURE_TEST_CASE(DavidGoliath, F)
 {

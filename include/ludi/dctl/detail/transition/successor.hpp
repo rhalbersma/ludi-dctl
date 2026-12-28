@@ -3,12 +3,12 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#ifndef LUDI_DCTL_DETAIL_TRANSITION_BASIC_SUCCESSOR_HPP
-#define LUDI_DCTL_DETAIL_TRANSITION_BASIC_SUCCESSOR_HPP
+#ifndef LUDI_DCTL_DETAIL_TRANSITION_SUCCESSOR_HPP
+#define LUDI_DCTL_DETAIL_TRANSITION_SUCCESSOR_HPP
 
-#include <ludi/dctl/detail/action/basic_action.hpp>            // basic_action
+#include <ludi/dctl/detail/action/action.hpp>                  // action
 #include <ludi/dctl/detail/rules/type_traits.hpp>              // drop_duplicates_tag
-#include <ludi/dctl/detail/state/basic_state.hpp>              // basic_state
+#include <ludi/dctl/detail/state/state.hpp>                    // state
 #include <ludi/dctl/detail/transition/container.hpp>           // default_container
 #include <ludi/dctl/detail/transition/successor_generator.hpp> // successor_generator
 #include <ludi/dctl/detail/util/type_traits.hpp>               // board_t, rules_t
@@ -29,7 +29,7 @@ class successor
 
 public:
         using state_type  = State;
-        using action_type = basic_action<rules_t<state_type>, board_t<state_type>>;
+        using action_type = action<rules_t<state_type>, board_t<state_type>>;
 
         // NOLINTNEXTLINE(bugprone-exception-escape): a list that outgrows its place may run out of memory, which terminates
         [[nodiscard]] static constexpr auto actions(state_type const& s) noexcept
@@ -72,8 +72,8 @@ public:
 
 // The transition of a variant, which it shares with every other one that has the same rules and board.
 template<variant const& V, class DuplicatesPolicy = drop_duplicates_tag>
-using basic_successor = detail::successor<basic_state<V>, DuplicatesPolicy>;
+using successor = detail::successor<state<V>, DuplicatesPolicy>;
 
 } // namespace ludi::dctl
 
-#endif // LUDI_DCTL_DETAIL_TRANSITION_BASIC_SUCCESSOR_HPP
+#endif // LUDI_DCTL_DETAIL_TRANSITION_SUCCESSOR_HPP

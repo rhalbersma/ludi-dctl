@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_UI_FIND_ACTION_HPP
 #define LUDI_DCTL_DETAIL_UI_FIND_ACTION_HPP
 
-#include <ludi/dctl/detail/board/mask.hpp>       // basic_mask
+#include <ludi/dctl/detail/board/mask.hpp>       // mask
 #include <ludi/dctl/detail/util/type_traits.hpp> // set_t, square_t
 #include <algorithm>                             // all_of, find_if
 #include <cstddef>                               // size_t
@@ -22,7 +22,7 @@ template<class Actions>
         -> std::optional<std::ranges::range_value_t<Actions>>
 {
         using board_type = std::ranges::range_value_t<Actions>::board_type;
-        using mask_type  = basic_mask<board_type>;
+        using mask_type  = mask<board_type>;
 
         auto const is_square = [](std::size_t n) -> bool { return 1 <= n and n <= board_type::squares(); };
         auto const square    = [](std::size_t n) -> square_t<mask_type> { return square_t<mask_type>(board_type::from_numeric(n)); };

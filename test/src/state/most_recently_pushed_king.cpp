@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/transition.hpp>   // basic_successor
+#include <ludi/dctl/transition.hpp>   // successor
 #include <ludi/dctl/ui/pdn/state.hpp> // read, write
 #include <ludi/dctl/variant.hpp>      // variants
 #include <boost/test/unit_test.hpp>   // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL
@@ -14,7 +14,7 @@ namespace {
 
 using namespace ludi::dctl;
 
-using transition = basic_successor<variants::frisian>;
+using transition = successor<variants::frisian>;
 using state_type = transition::state_type;
 
 auto read(std::string const& fen)

@@ -6,15 +6,15 @@
 #ifndef LUDI_DCTL_DETAIL_ACTION_FORMAT_HPP
 #define LUDI_DCTL_DETAIL_ACTION_FORMAT_HPP
 
-#include <ludi/dctl/detail/action/basic_action.hpp> // basic_action
-#include <ludi/dctl/detail/rules/basic_rules.hpp>   // notation
-#include <ludi/dctl/detail/util/format_style.hpp>   // parse_style
-#include <ludi/geom/labels.hpp>                     // to_algebraic, to_numeric
-#include <ludi/geom/point.hpp>                      // point
-#include <array>                                    // array
-#include <cstdint>                                  // uint8_t
-#include <format>                                   // format_to, formatter
-#include <string_view>                              // string_view
+#include <ludi/dctl/detail/action/action.hpp>     // action
+#include <ludi/dctl/detail/rules/basic_rules.hpp> // notation
+#include <ludi/dctl/detail/util/format_style.hpp> // parse_style
+#include <ludi/geom/labels.hpp>                   // to_algebraic, to_numeric
+#include <ludi/geom/point.hpp>                    // point
+#include <array>                                  // array
+#include <cstdint>                                // uint8_t
+#include <format>                                 // format_to, formatter
+#include <string_view>                            // string_view
 
 namespace ludi::dctl::detail {
 
@@ -33,7 +33,7 @@ inline constexpr auto action_styles = std::array<std::string_view, 3>{"algebraic
 // numeric, and without a name as the rules prescribe. As hub, it also has every square it captures: 32-28, or 28x19x23.
 template<class Rules, class Board>
 // NOLINTNEXTLINE(bugprone-std-namespace-modification): permitted by [namespace.std]/2 for a program-defined type
-struct std::formatter<ludi::dctl::basic_action<Rules, Board>>
+struct std::formatter<ludi::dctl::action<Rules, Board>>
 {
         using action_style = ludi::dctl::detail::action_style;
 
@@ -44,7 +44,7 @@ struct std::formatter<ludi::dctl::basic_action<Rules, Board>>
                 return ludi::dctl::detail::parse_style(ctx, ludi::dctl::detail::action_styles, style);
         }
 
-        auto format(ludi::dctl::basic_action<Rules, Board> const& a, auto& ctx) const
+        auto format(ludi::dctl::action<Rules, Board> const& a, auto& ctx) const
         {
                 auto const number    = [](auto sq) { return ludi::geom::to_numeric(Board::spec, static_cast<ludi::geom::point>(sq)); };
                 auto const separator = a.is_jump() ? Rules::jumpsep : Rules::pushsep;

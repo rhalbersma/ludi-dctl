@@ -129,14 +129,14 @@ target_sources(
     FILES
         include/ludi/dctl.hpp
         include/ludi/dctl/action.hpp
-        include/ludi/dctl/action/basic_action.hpp
+        include/ludi/dctl/action/action.hpp
         include/ludi/dctl/action/format.hpp
         include/ludi/dctl/board.hpp
         include/ludi/dctl/board/basic_board.hpp
         include/ludi/dctl/board/board.hpp
         include/ludi/dctl/board/direction.hpp
         include/ludi/dctl/board/mask.hpp
-        include/ludi/dctl/detail/action/basic_action.hpp
+        include/ludi/dctl/detail/action/action.hpp
         include/ludi/dctl/detail/action/format.hpp
         include/ludi/dctl/detail/board/basic_board.hpp
         include/ludi/dctl/detail/board/board.hpp
@@ -175,20 +175,19 @@ target_sources(
         include/ludi/dctl/detail/search/search_thread.hpp
         include/ludi/dctl/detail/search/table.hpp
         include/ludi/dctl/detail/search/terminal_value.hpp
-        include/ludi/dctl/detail/state/basic_state.hpp
         include/ludi/dctl/detail/state/color.hpp
         include/ludi/dctl/detail/state/hash.hpp
         include/ludi/dctl/detail/state/most_recently_pushed_king.hpp
         include/ludi/dctl/detail/state/format.hpp
         include/ludi/dctl/detail/state/piece.hpp
         include/ludi/dctl/detail/state/position.hpp
+        include/ludi/dctl/detail/state/state.hpp
         include/ludi/dctl/detail/state/position/bwk.hpp
         include/ludi/dctl/detail/state/position/bwke.hpp
         include/ludi/dctl/detail/state/position/c2p2e.hpp
         include/ludi/dctl/detail/state/position/cp22e.hpp
         include/ludi/dctl/detail/state/position/legal.hpp
         include/ludi/dctl/detail/state/position/wpo.hpp
-        include/ludi/dctl/detail/transition/basic_successor.hpp
         include/ludi/dctl/detail/transition/builder.hpp
         include/ludi/dctl/detail/transition/container.hpp
         include/ludi/dctl/detail/transition/jumps.hpp
@@ -199,6 +198,7 @@ target_sources(
         include/ludi/dctl/detail/transition/pawn_jumps.hpp
         include/ludi/dctl/detail/transition/pawn_moves.hpp
         include/ludi/dctl/detail/transition/raii.hpp
+        include/ludi/dctl/detail/transition/successor.hpp
         include/ludi/dctl/detail/transition/successor_generator.hpp
         include/ludi/dctl/detail/transition/tables.hpp
         include/ludi/dctl/detail/ui/basic_token_set.hpp
@@ -252,8 +252,8 @@ target_sources(
         include/ludi/dctl/eval/score.hpp
         include/ludi/dctl/eval/weight.hpp
         include/ludi/dctl/game.hpp
-        include/ludi/dctl/game/basic_game.hpp
         include/ludi/dctl/game/draws.hpp
+        include/ludi/dctl/game/game.hpp
         include/ludi/dctl/game/goals.hpp
         include/ludi/dctl/game/record.hpp
         include/ludi/dctl/game/setup.hpp
@@ -275,12 +275,12 @@ target_sources(
         include/ludi/dctl/rules/type_traits.hpp
         include/ludi/dctl/search.hpp
         include/ludi/dctl/state.hpp
-        include/ludi/dctl/state/basic_state.hpp
         include/ludi/dctl/state/color.hpp
         include/ludi/dctl/state/hash.hpp
         include/ludi/dctl/state/format.hpp
         include/ludi/dctl/state/piece.hpp
         include/ludi/dctl/state/position.hpp
+        include/ludi/dctl/state/state.hpp
         include/ludi/dctl/state/position/bwk.hpp
         include/ludi/dctl/state/position/bwke.hpp
         include/ludi/dctl/state/position/c2p2e.hpp
@@ -288,12 +288,12 @@ target_sources(
         include/ludi/dctl/state/position/legal.hpp
         include/ludi/dctl/state/position/wpo.hpp
         include/ludi/dctl/transition.hpp
-        include/ludi/dctl/transition/basic_predecessor.hpp
-        include/ludi/dctl/transition/basic_successor.hpp
         include/ludi/dctl/transition/container.hpp
         include/ludi/dctl/transition/detail/basic_stage.hpp
         include/ludi/dctl/transition/detail/predecessor_generator.hpp
+        include/ludi/dctl/transition/predecessor.hpp
         include/ludi/dctl/transition/stages.hpp
+        include/ludi/dctl/transition/successor.hpp
         include/ludi/dctl/ui/basic_token_set.hpp
         include/ludi/dctl/ui/cb.hpp
         include/ludi/dctl/ui/color.hpp

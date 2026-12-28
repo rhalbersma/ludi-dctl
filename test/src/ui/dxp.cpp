@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/state.hpp>       // basic_state
+#include <ludi/dctl/state.hpp>       // state
 #include <ludi/dctl/state/color.hpp> // color
 #include <ludi/dctl/ui/dxp.hpp>      // back_code, end_mark, engine, gameacc, gamereq, match, max_size, message, move, read_message, read_text, starting_position, tally, write_message
 #include <ludi/dctl/ui/pdn.hpp>      // read
@@ -365,7 +365,7 @@ BOOST_AUTO_TEST_CASE(AMessageEndsASearch)
 
 BOOST_AUTO_TEST_CASE(AnInitiatorAsksForItsGames)
 {
-        using state_type = basic_state<variants::international>;
+        using state_type = state<variants::international>;
 
         auto const initiate = [](std::initializer_list<std::string> lines, dxp::match<state_type> const& games) -> std::pair<std::vector<std::string>, dxp::tally> {
                 auto connection = script(lines);
@@ -405,7 +405,7 @@ BOOST_AUTO_TEST_CASE(AnInitiatorAsksForItsGames)
 
 // An initiator and a follower that play a match.
 template<variant const& V>
-[[nodiscard]] auto play_match(dxp::match<basic_state<V>> const& games) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+[[nodiscard]] auto play_match(dxp::match<state<V>> const& games) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         -> std::pair<dxp::tally, dxp::tally>
 {
         auto a  = pipe();

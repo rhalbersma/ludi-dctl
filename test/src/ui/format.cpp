@@ -5,7 +5,7 @@
 
 #include <ludi/dctl/action.hpp>     // IWYU pragma: keep; formatter
 #include <ludi/dctl/state.hpp>      // initial_state
-#include <ludi/dctl/transition.hpp> // basic_successor
+#include <ludi/dctl/transition.hpp> // successor
 #include <ludi/dctl/ui/pdn.hpp>     // read
 #include <ludi/dctl/variant.hpp>    // variants
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_CHECK_THROW, BOOST_REQUIRE_EQUAL
@@ -78,11 +78,11 @@ BOOST_AUTO_TEST_CASE(ASquareOffTheBoardIsAnError)
 
 BOOST_AUTO_TEST_CASE(AnActionIsInTheNotationOfItsRulesUnlessAskedOtherwise)
 {
-        auto const push = basic_successor<variants::international>::actions(pdn::read<variants::international>{}("W:W46"));
+        auto const push = successor<variants::international>::actions(pdn::read<variants::international>{}("W:W46"));
         BOOST_REQUIRE_EQUAL(push.size(), 1U);
         BOOST_CHECK_EQUAL(std::format("{0} {0:numeric} {0:algebraic}", push[0]), "46-41 46-41 a1-b2");
 
-        auto const jump = basic_successor<variants::russian>::actions(pdn::read<variants::russian>{}("W:W22:B18"));
+        auto const jump = successor<variants::russian>::actions(pdn::read<variants::russian>{}("W:W22:B18"));
         BOOST_REQUIRE_EQUAL(jump.size(), 1U);
         BOOST_CHECK_EQUAL(std::format("{0} {0:algebraic} {0:numeric}", jump[0]), "c3:e5 c3:e5 22:15");
         BOOST_CHECK_EQUAL(std::format("{:hub}", push[0]), "46-41");
@@ -99,7 +99,7 @@ BOOST_AUTO_TEST_CASE(AnyOtherSpecOfAStateIsAnError)
 
 BOOST_AUTO_TEST_CASE(AnyOtherSpecOfAnActionIsAnError)
 {
-        auto const actions = basic_successor<variants::international>::actions(pdn::read<variants::international>{}("W:W46"));
+        auto const actions = successor<variants::international>::actions(pdn::read<variants::international>{}("W:W46"));
         auto const& a      = actions[0];
         for (auto const* const spec : {"{:n}", "{:numeric }", "{:dxp}"}) {
                 BOOST_CHECK_THROW(static_cast<void>(std::vformat(spec, std::make_format_args(a))), std::format_error);
