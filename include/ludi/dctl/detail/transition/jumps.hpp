@@ -7,6 +7,7 @@
 #define LUDI_DCTL_DETAIL_TRANSITION_JUMPS_HPP
 
 #include <ludi/dctl/detail/action/action.hpp>         // action
+#include <ludi/dctl/detail/board/direction.hpp>       // compass, compass_set
 #include <ludi/dctl/detail/rules/type_traits.hpp>     // keep_duplicates_tag
 #include <ludi/dctl/detail/state/color.hpp>           // color, color_
 #include <ludi/dctl/detail/state/piece.hpp>           // empty_c, king_c, pawn_c
@@ -90,8 +91,16 @@ public:
         template<class State>
         [[nodiscard]] static constexpr auto detect(State const& state) noexcept
         {
-                return pawn_jumps<State>::detect(state.pieces(color_c<Side>, pawn_c), state.targets(color_c<Side>, pawn_c), state.pieces(empty_c)) or
-                       king_jumps<State>::detect(state.pieces(color_c<Side>, king_c), state.targets(color_c<Side>, king_c), state.pieces(empty_c));
+                // A king captures next to it in every direction a pawn does, and whatever a pawn does: the two go together. It is
+                // left with its other directions and its slides, or with all it can do where it captures more than a pawn.
+                using rules_type = rules_t<State>;
+                static_assert(std::ranges::all_of(rules_type::pawn_jump_directions, [](compass d) -> bool {
+                        return rules_type::king_jump_directions.contains(d);
+                }));
+                constexpr auto done = rules_type::is_superior_rank_jump ? compass_set{} : pawn_jumps<State>::pawn_jump_directions;
+                auto const kings    = state.pieces(color_c<Side>, king_c);
+                return pawn_jumps<State>::detect(state.pieces(color_c<Side>, pawn_c) | kings, state.targets(color_c<Side>, pawn_c), state.pieces(empty_c)) or
+                       king_jumps<State>::template detect<done>(kings, state.targets(color_c<Side>, king_c), state.pieces(empty_c));
         }
 
         template<class State>

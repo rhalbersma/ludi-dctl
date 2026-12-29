@@ -32,9 +32,9 @@ class pawn_jumps<Rules, Board, color_<Side>>
         using set_type   = set_t<mask_type>;
         using king_jumps = detail::king_jumps<rules_type, board_type, color_<Side>>;
 
+public:
         static constexpr auto pawn_jump_directions = transform(rules_type::pawn_jump_directions, oriented<Side == color::black>);
 
-public:
         [[nodiscard]] static constexpr auto detect(set_type const& pawns, set_type const& targets, set_type const& empty) noexcept
         {
                 return ludi::geom::any_of<pawn_jump_directions>([&](auto dir) {

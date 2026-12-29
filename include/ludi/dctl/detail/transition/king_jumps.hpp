@@ -36,22 +36,31 @@ class king_jumps<Rules, Board, color_<Side>>
         static constexpr auto king_jump_directions = rules_type::king_jump_directions;
 
 public:
+        // Whether a king can capture. In the directions Done none captures the piece next to it, as the caller has found.
+        template<compass_set Done = compass_set{}>
         [[nodiscard]] static constexpr auto detect(set_type const& kings, set_type const& targets, set_type const& empty) noexcept
+                -> bool
         {
-                return std::ranges::any_of(kings, [&](auto from_sq) {
-                        return ludi::geom::any_of<king_jump_directions>([&](auto dir) {
-                                if constexpr (rules_type::is_long_ranged_king) {
-                                        auto const blockers = king_jump<rules_type, board_type>(dir, from_sq, empty);
-                                        if (blockers.empty()) {
-                                                return false;
-                                        }
-                                        auto const first = ludi::geom::nearest<dir()>(blockers);
-                                        return ludi::geom::hop_over<dir()>(targets, empty)[first];
-                                } else {
-                                        return ludi::geom::hop_from<dir()>(targets, empty)[from_sq];
-                                }
-                        });
+                if (kings.empty()) {
+                        return false;
+                }
+                constexpr auto directions = remove_if(king_jump_directions, [](compass d) -> bool {
+                        return Done.contains(d);
                 });
+                // The pieces next to all kings at once, before the slides of each king.
+                auto const is_short = ludi::geom::any_of<directions>([&](auto dir) {
+                        return not(ludi::geom::step<dir()>(kings) & ludi::geom::hop_over<dir()>(targets, empty)).empty();
+                });
+                if constexpr (rules_type::is_long_ranged_king) {
+                        return is_short or std::ranges::any_of(kings, [&](auto from_sq) {
+                                       return ludi::geom::any_of<king_jump_directions>([&](auto dir) {
+                                               auto const blockers = king_jump<rules_type, board_type>(dir, from_sq, empty);
+                                               return not blockers.empty() and ludi::geom::hop_over<dir()>(targets, empty)[ludi::geom::nearest<dir()>(blockers)];
+                                       });
+                               });
+                } else {
+                        return is_short;
+                }
         }
 
         static constexpr auto generate(auto& builder)

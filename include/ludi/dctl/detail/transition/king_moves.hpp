@@ -6,6 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_TRANSITION_KING_MOVES_HPP
 #define LUDI_DCTL_DETAIL_TRANSITION_KING_MOVES_HPP
 
+#include <ludi/dctl/detail/board/direction.hpp>  // compass, compass_set, remove_if
 #include <ludi/dctl/detail/board/mask.hpp>       // mask
 #include <ludi/dctl/detail/util/type_traits.hpp> // set_t, square_t
 #include <ludi/geom/bit_board.hpp>               // ray, step
@@ -49,10 +50,15 @@ class king_moves
         }
 
 public:
+        // Whether a king has a move, one of any range exactly where a neighbouring square is empty. In the directions Done none
+        // has, as the caller has found.
+        template<compass_set Done = compass_set{}>
         [[nodiscard]] static constexpr auto detect(set_type const& kings, set_type const& empty) noexcept
         {
-                // A king of any range has a move exactly where a neighbouring square is empty.
-                return ludi::geom::any_of<king_move_directions>([&](auto dir) {
+                constexpr auto directions = remove_if(king_move_directions, [](compass d) -> bool {
+                        return Done.contains(d);
+                });
+                return ludi::geom::any_of<directions>([&](auto dir) {
                         return not(ludi::geom::step<dir()>(kings) & empty).empty();
                 });
         }
