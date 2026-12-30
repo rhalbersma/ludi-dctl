@@ -6,7 +6,7 @@
 cmake_minimum_required(VERSION 4.2)
 project(
     ludi-dctl
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "Draughts and Checkers Template Library"
     # Spelled out: project() expands its arguments before it sets PROJECT_NAME, so ${PROJECT_NAME} here is empty.
     HOMEPAGE_URL "https://github.com/rhalbersma/ludi-dctl"
@@ -23,34 +23,34 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # SYSTEM keeps their headers out of this project's warnings, as an installed package's already are.
 include(FetchContent)
 
-find_package(xstd-ints 0.6.0 CONFIG QUIET)
+find_package(xstd-ints 0.6.1 CONFIG QUIET)
 if(NOT xstd-ints_FOUND)
     FetchContent_Declare(
         xstd-ints
         GIT_REPOSITORY https://github.com/rhalbersma/xstd-ints.git
-        GIT_TAG adc723ddf1390599db9f1f776fab91d537ea34cc # v0.6.0
+        GIT_TAG b0c6b678c375109797c7b0eef3ad19eecda20915 # v0.6.1
         SYSTEM
     )
     FetchContent_MakeAvailable(xstd-ints)
 endif()
 
-find_package(xstd-misc 0.5.1 CONFIG QUIET)
+find_package(xstd-misc 0.5.2 CONFIG QUIET)
 if(NOT xstd-misc_FOUND)
     FetchContent_Declare(
         xstd-misc
         GIT_REPOSITORY https://github.com/rhalbersma/xstd-misc.git
-        GIT_TAG 04242b2617000ee1c44f873146661ebee3116210 # v0.5.1
+        GIT_TAG 4672d233e0349a03998030d9e7e9b834f825daaf # v0.5.2
         SYSTEM
     )
     FetchContent_MakeAvailable(xstd-misc)
 endif()
 
-find_package(xstd-bits 0.4.0 CONFIG QUIET)
+find_package(xstd-bits 0.5.0 CONFIG QUIET)
 if(NOT xstd-bits_FOUND)
     FetchContent_Declare(
         xstd-bits
         GIT_REPOSITORY https://github.com/rhalbersma/xstd-bits.git
-        GIT_TAG f706448efd24771ecdb2fd1c9d70d072321e04c0 # v0.4.0
+        GIT_TAG 84f07ecf65fbf7a74bb66554931c88f8bba0c69f # v0.5.0
         SYSTEM
     )
     FetchContent_MakeAvailable(xstd-bits)
@@ -67,12 +67,12 @@ if(NOT ludi-geom_FOUND)
     FetchContent_MakeAvailable(ludi-geom)
 endif()
 
-find_package(ludi-tree 0.3.0 CONFIG QUIET)
+find_package(ludi-tree 0.3.1 CONFIG QUIET)
 if(NOT ludi-tree_FOUND)
     FetchContent_Declare(
         ludi-tree
         GIT_REPOSITORY https://github.com/rhalbersma/ludi-tree.git
-        GIT_TAG 67d05c37d0d737c4e4a116c45727696ca0dc2db1 # v0.3.0
+        GIT_TAG 8721b7a0d2ce7bde58ce0b2020a51cb26d0370cd # v0.3.1
         SYSTEM
     )
     FetchContent_MakeAvailable(ludi-tree)
