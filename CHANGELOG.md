@@ -4,7 +4,7 @@ Each release of ludi-dctl (dctl before it joined the ludi family), newest first.
 `project(VERSION)` in [CMakeLists.txt](CMakeLists.txt), and an entry is grouped by what a user of the library meets. The
 numbers are this repository's pull requests.
 
-## Unreleased
+## 0.2.0 (2026-12-30)
 
 ### Added
 
