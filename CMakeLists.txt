@@ -56,12 +56,12 @@ if(NOT xstd-bits_FOUND)
     FetchContent_MakeAvailable(xstd-bits)
 endif()
 
-find_package(ludi-geom 0.7.0 CONFIG QUIET)
+find_package(ludi-geom 0.8.0 CONFIG QUIET)
 if(NOT ludi-geom_FOUND)
     FetchContent_Declare(
         ludi-geom
         GIT_REPOSITORY https://github.com/rhalbersma/ludi-geom.git
-        GIT_TAG ac1a512d8c38b7d0c3e81748f46b86ebaa8bcc69 # v0.7.0
+        GIT_TAG c6dc78c494bd3b08ae46210710850df3cbe96f06 # v0.8.0
         SYSTEM
     )
     FetchContent_MakeAvailable(ludi-geom)
