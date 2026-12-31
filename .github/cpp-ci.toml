@@ -9,8 +9,8 @@
 
 prefix = "LUDI_DCTL"
 copyright = "2010-2026"
-pin = "b8a8812cefbdab8185d009dacaa2e5d63ddc68ac"
-release = "v0.27.1"
+pin = "dd20cfc52b076838ba03c0eec7a13fd455657df0"
+release = "v0.29.0"
 
 [readme]
 repository = "rhalbersma/ludi-dctl"
@@ -78,11 +78,11 @@ fail_under_branch: 89
 with = """
 # The revisions CMakeLists.txt pins, as headers on the include path; Boost comes from vcpkg.json.
 dependency_repos: |
-  https://github.com/rhalbersma/xstd-ints.git adc723ddf1390599db9f1f776fab91d537ea34cc
-  https://github.com/rhalbersma/xstd-misc.git 04242b2617000ee1c44f873146661ebee3116210
-  https://github.com/rhalbersma/xstd-bits.git f706448efd24771ecdb2fd1c9d70d072321e04c0
-  https://github.com/rhalbersma/ludi-geom.git ac1a512d8c38b7d0c3e81748f46b86ebaa8bcc69
-  https://github.com/rhalbersma/ludi-tree.git 67d05c37d0d737c4e4a116c45727696ca0dc2db1
+  https://github.com/rhalbersma/xstd-ints.git b0c6b678c375109797c7b0eef3ad19eecda20915
+  https://github.com/rhalbersma/xstd-misc.git 4672d233e0349a03998030d9e7e9b834f825daaf
+  https://github.com/rhalbersma/xstd-bits.git 84f07ecf65fbf7a74bb66554931c88f8bba0c69f
+  https://github.com/rhalbersma/ludi-geom.git 2e07ef6c431a95eab4bc8391b0af05537ca924b2
+  https://github.com/rhalbersma/ludi-tree.git 8721b7a0d2ce7bde58ce0b2020a51cb26d0370cd
 """
 
 [jobs.consumption]
@@ -90,11 +90,11 @@ with = """
 vcpkg: true
 # The revisions CMakeLists.txt pins; install(EXPORT) cannot export a FetchContent build tree.
 dependency_repos: |
-  https://github.com/rhalbersma/xstd-ints.git adc723ddf1390599db9f1f776fab91d537ea34cc
-  https://github.com/rhalbersma/xstd-misc.git 04242b2617000ee1c44f873146661ebee3116210
-  https://github.com/rhalbersma/xstd-bits.git f706448efd24771ecdb2fd1c9d70d072321e04c0
-  https://github.com/rhalbersma/ludi-geom.git ac1a512d8c38b7d0c3e81748f46b86ebaa8bcc69
-  https://github.com/rhalbersma/ludi-tree.git 67d05c37d0d737c4e4a116c45727696ca0dc2db1
+  https://github.com/rhalbersma/xstd-ints.git b0c6b678c375109797c7b0eef3ad19eecda20915
+  https://github.com/rhalbersma/xstd-misc.git 4672d233e0349a03998030d9e7e9b834f825daaf
+  https://github.com/rhalbersma/xstd-bits.git 84f07ecf65fbf7a74bb66554931c88f8bba0c69f
+  https://github.com/rhalbersma/ludi-geom.git 2e07ef6c431a95eab4bc8391b0af05537ca924b2
+  https://github.com/rhalbersma/ludi-tree.git 8721b7a0d2ce7bde58ce0b2020a51cb26d0370cd
 """
 
 [setup]

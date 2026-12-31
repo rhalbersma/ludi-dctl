@@ -6,7 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_GAME_RECORD_HPP
 #define LUDI_DCTL_DETAIL_GAME_RECORD_HPP
 
-#include <ludi/dctl/detail/game/draw.hpp>  // is_endgame, is_lone_kings_draw, is_reversible, is_same_balance, max_balance_moves, max_reversible_moves, min_repetition_moves, repetition_moves_step
+#include <ludi/dctl/detail/game/draw.hpp>  // is_endgame, is_endgame_or_rest, is_lone_kings_draw, is_reversible, is_same_balance, max_balance_moves, max_reversible_moves, min_repetition_moves, repetition_moves_step
 #include <ludi/dctl/detail/game/draws.hpp> // draws_def, max_endgames
 #include <array>                           // array
 #include <algorithm>                       // max
@@ -113,7 +113,7 @@ public:
                 auto moves      = std::array<int, max_endgames>();
                 for (auto const kind : std::views::iota(0UZ, max_endgames)) {
                         auto const& e = m_draws.endgames.at(kind);
-                        if (detail::is_endgame(e, next) and detail::is_endgame(e, state())) {
+                        if (detail::is_endgame_or_rest(e, next) and (detail::is_endgame(e, state()) or endgame_moves(kind) != 0)) {
                                 moves.at(kind) = endgame_moves(kind) + 1;
                         }
                 }
@@ -146,7 +146,7 @@ public:
                 }
                 for (auto const kind : std::views::iota(0UZ, max_endgames)) {
                         auto const& e = m_draws.endgames.at(kind);
-                        if (detail::is_endgame(e, state()) and endgame_moves(kind) >= e.max_moves) {
+                        if (e.max_moves != 0 and endgame_moves(kind) >= e.max_moves) {
                                 return draw_type::endgame_limit;
                         }
                 }

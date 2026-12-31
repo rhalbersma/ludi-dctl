@@ -49,6 +49,21 @@ inline constexpr auto repetition_moves_step = 2;
         return is_against(black_c) or is_against(white_c);
 }
 
+// Whether both sides have one king left, and nothing else.
+[[nodiscard]] constexpr auto is_lone_kings(auto const& s) noexcept
+        -> bool
+{
+        auto const is_lone = [&](auto side) -> bool { return s.num_pieces(side) == 1 and s.num_pieces(side, king_c) == 1; };
+        return is_lone(black_c) and is_lone(white_c);
+}
+
+// Whether a state belongs to a kind of endgame with a limit, or can be what is left of one whose count goes on.
+[[nodiscard]] constexpr auto is_endgame_or_rest(endgame const& e, auto const& s) noexcept
+        -> bool
+{
+        return is_endgame(e, s) or (e.is_until_won and is_lone_kings(s));
+}
+
 // How many reversible moves in a row may lead to a state, or 0 where there is no limit.
 [[nodiscard]] constexpr auto max_reversible_moves(draws_def const& d, auto const& s) noexcept
         -> int
@@ -85,7 +100,7 @@ inline constexpr auto repetition_moves_step = 2;
 [[nodiscard]] constexpr auto is_lone_kings_draw(draws_def const& d, auto const& transition, auto const& s)
         -> bool
 {
-        if (not d.is_lone_kings_draw or s.num_pieces(black_c) != 1 or s.num_pieces(white_c) != 1 or s.num_pieces(black_c, king_c) != 1 or s.num_pieces(white_c, king_c) != 1) {
+        if (not d.is_lone_kings_draw or not is_lone_kings(s)) {
                 return false;
         }
         auto const can_capture = [&](auto const& t) -> bool {

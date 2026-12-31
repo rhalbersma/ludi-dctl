@@ -9,7 +9,7 @@
 #include <ludi/dctl/detail/board/direction.hpp>  // compass, compass_set, remove_if
 #include <ludi/dctl/detail/board/mask.hpp>       // mask
 #include <ludi/dctl/detail/util/type_traits.hpp> // set_t, square_t
-#include <ludi/geom/bit_board.hpp>               // ray, step
+#include <ludi/geom/bit_board.hpp>               // all_of, ray, step
 #include <ludi/geom/fold.hpp>                    // any_of, fold_or
 #include <array>                                 // array
 #include <cassert>                               // assert
@@ -76,14 +76,11 @@ public:
         [[nodiscard]] static constexpr auto all_of(set_type const& kings, set_type const& empty, auto& pred)
                 -> bool
         {
-                for (auto const from_sq : kings) {
-                        for (auto const dest_sq : attacks(from_sq, empty)) {
-                                if (not pred(from_sq, dest_sq)) {
-                                        return false;
-                                }
-                        }
-                }
-                return true;
+                return ludi::geom::all_of(kings, [&](square_t<mask_type> from_sq) -> bool {
+                        return ludi::geom::all_of(attacks(from_sq, empty), [&](square_t<mask_type> dest_sq) -> bool {
+                                return pred(from_sq, dest_sq);
+                        });
+                });
         }
 };
 

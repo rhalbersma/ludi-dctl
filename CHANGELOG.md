@@ -4,7 +4,7 @@ Each release of ludi-dctl (dctl before it joined the ludi family), newest first.
 `project(VERSION)` in [CMakeLists.txt](CMakeLists.txt), and an entry is grouped by what a user of the library meets. The
 numbers are this repository's pull requests.
 
-## Unreleased
+## 0.2.0 (2026-12-31)
 
 ### Added
 
@@ -49,7 +49,10 @@ numbers are this repository's pull requests.
   `jumps<V>`, `promotions<V>`, `pawn_moves<V>` and `king_moves<V>`, for the same names with `basic_`. So have `action` and
   `mask`, and their headers. `hub::engine_for` is the engine for any list of games, for `hub::basic_engine`. `basic_board` and
   `basic_game` are now in `detail`: `variant_board<V>` and `game<V>` name them.
-- CI runs on cpp-ci v0.27.1, which leaves out the tests whose inputs are what they were when they last passed.
+- The moves of men and kings are walked a block of squares at a time, through ludi-geom's `all_of`: ludi-egdb's database
+  builds run 3 to 4% faster under GCC 15, and the same under Clang 22.
+- It needs ludi-geom 0.8.0 and ludi-tree 0.3.1, with xstd-bits 0.5.0, xstd-ints 0.6.1 and xstd-misc 0.5.2. CI runs on
+  cpp-ci v0.29.0, which leaves out the tests whose inputs are what they were when they last passed.
 - **Breaking:** the format specs have whole names. A state takes `{:diagram}` and `{:fen}`, for `d` and `f`, and an action
   `{:algebraic}` and `{:numeric}`, for `a` and `n`. New are `{:hub}` for both, and `{:dxp}` for a state, as those protocols
   write them. `{:hub}` takes the place of `hub::write_action`.
@@ -65,6 +68,8 @@ numbers are this repository's pull requests.
 - `rules::czech` writes a capture with an `x`, by articles 8 and 9 of its rulebook, not with a colon.
 - `draws::pool` gives three kings 13 moves against one, or 5 when that is on the main diagonal, by rules 27 and 28. The 30
   moves of rule 26 are those of each side, not of both together.
+- `draws::frisian` gives two kings seven moves to win against one in, also where they give up a king: the count goes on until the
+  last capture, which used to be able to come on the eighth. An `endgame` says so with `is_until_won`.
 
 ## 0.1.0 (2026-12-26)
 

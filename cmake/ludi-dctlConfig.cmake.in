@@ -6,11 +6,11 @@
 @PACKAGE_INIT@
 
 include(CMakeFindDependencyMacro)
-find_dependency(xstd-ints 0.6.0 CONFIG)
-find_dependency(xstd-misc 0.5.1 CONFIG)
-find_dependency(xstd-bits 0.4.0 CONFIG)
-find_dependency(ludi-geom 0.7.0 CONFIG)
-find_dependency(ludi-tree 0.3.0 CONFIG)
+find_dependency(xstd-ints 0.6.1 CONFIG)
+find_dependency(xstd-misc 0.5.2 CONFIG)
+find_dependency(xstd-bits 0.5.0 CONFIG)
+find_dependency(ludi-geom 0.8.0 CONFIG)
+find_dependency(ludi-tree 0.3.1 CONFIG)
 find_dependency(Boost 1.92 CONFIG)
 find_dependency(Threads)
 

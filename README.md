@@ -1,18 +1,10 @@
 # DCTL: Draughts and Checkers Template Library
 
+[![Project Status: Active](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
+[![License](https://img.shields.io/badge/license-Boost-blue.svg)](https://opensource.org/licenses/BSL-1.0)
 [![Language](https://img.shields.io/badge/language-C++-blue.svg)](https://isocpp.org/)
 [![Standard](https://img.shields.io/badge/c%2B%2B-26-blue.svg)](https://en.wikipedia.org/wiki/C%2B%2B#Standardization)
-[![License](https://img.shields.io/badge/license-Boost-blue.svg)](https://opensource.org/licenses/BSL-1.0)
-[![GCC](https://github.com/rhalbersma/ludi-dctl/actions/workflows/gcc.yml/badge.svg)](https://github.com/rhalbersma/ludi-dctl/actions/workflows/gcc.yml)
-[![MinGW](https://github.com/rhalbersma/ludi-dctl/actions/workflows/mingw.yml/badge.svg)](https://github.com/rhalbersma/ludi-dctl/actions/workflows/mingw.yml)
-[![Clang](https://github.com/rhalbersma/ludi-dctl/actions/workflows/clang.yml/badge.svg)](https://github.com/rhalbersma/ludi-dctl/actions/workflows/clang.yml)
-[![Clang-libc++](https://github.com/rhalbersma/ludi-dctl/actions/workflows/clang-libc%2B%2B.yml/badge.svg)](https://github.com/rhalbersma/ludi-dctl/actions/workflows/clang-libc%2B%2B.yml)
-[![Apple Clang](https://github.com/rhalbersma/ludi-dctl/actions/workflows/apple-clang.yml/badge.svg)](https://github.com/rhalbersma/ludi-dctl/actions/workflows/apple-clang.yml)
-[![Clang-CL](https://github.com/rhalbersma/ludi-dctl/actions/workflows/clang-cl.yml/badge.svg)](https://github.com/rhalbersma/ludi-dctl/actions/workflows/clang-cl.yml)
-[![MSVC](https://github.com/rhalbersma/ludi-dctl/actions/workflows/msvc.yml/badge.svg)](https://github.com/rhalbersma/ludi-dctl/actions/workflows/msvc.yml)
-[![Coverage](https://codecov.io/gh/rhalbersma/ludi-dctl/branch/main/graph/badge.svg)](https://codecov.io/gh/rhalbersma/ludi-dctl)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/rhalbersma/ludi-dctl/badge)](https://scorecard.dev/viewer/?uri=github.com/rhalbersma/ludi-dctl)
-[![Lines of Code](https://tokei.rs/b1/github/rhalbersma/ludi-dctl?category=code)](https://github.com/rhalbersma/ludi-dctl)
 
 A [C++](http://isocpp.org) template library for the games of [draughts](http://en.wikipedia.org/wiki/Draughts) and [checkers](http://en.wikipedia.org/wiki/Checkers_(disambiguation)), supporting almost all known rules variations, board sizes and game objectives.
 
