@@ -24,6 +24,9 @@
 #include <variant>              // variant
 
 #ifdef _WIN32
+#include <array>   // array
+#include <cstdlib> // strtoul
+#include <vector>  // vector
 // The SDK and MinGW do not spell it alike.
 #ifdef _MSC_VER
 #include <Windows.h> // FreeLibrary, GetProcAddress, GetStdHandle, HMODULE, LoadLibraryA, SetStdHandle
@@ -92,6 +95,78 @@ public:
         auto operator=(library const&) -> library& = delete;
         auto operator=(library&&) -> library&      = delete;
 };
+
+#ifdef _WIN32
+// Engines keep their settings in the registry, below the key of the user, where two copies of one engine would change those of
+// each other, and where a match would change those that the user has in CheckerBoard. As long as this exists, this process has a
+// key of its own instead, in which each engine finds no settings and starts with its own defaults.
+class own_settings
+{
+        static constexpr auto parent = "Software\\ludi-dctl\\cb_bridge";
+
+        std::string m_name;
+
+        static void check(LSTATUS status)
+        {
+                if (status != ERROR_SUCCESS) {
+                        throw std::runtime_error(std::format("cannot keep the settings of the engine apart: error {} of the registry", status));
+                }
+        }
+
+        [[nodiscard]] static auto path(std::string_view name)
+                -> std::string
+        {
+                return std::format("{}\\{}", parent, name);
+        }
+
+        // Of processes that were ended before they could do so themselves.
+        static void clean_up()
+        {
+                HKEY key = nullptr;
+                if (RegOpenKeyExA(HKEY_CURRENT_USER, parent, 0, KEY_READ, &key) != ERROR_SUCCESS) {
+                        return;
+                }
+                auto names = std::vector<std::string>();
+                auto name  = std::array<char, 256>();
+                for (auto i = DWORD{0}; RegEnumKeyA(key, i, name.data(), static_cast<DWORD>(name.size())) == ERROR_SUCCESS; ++i) {
+                        names.emplace_back(name.data());
+                }
+                RegCloseKey(key);
+                for (auto const& n : names) {
+                        auto* const process = OpenProcess(SYNCHRONIZE, FALSE, std::strtoul(n.c_str(), nullptr, 10));
+                        if (process != nullptr) {
+                                CloseHandle(process);
+                        } else if (GetLastError() == ERROR_INVALID_PARAMETER) {
+                                RegDeleteTreeA(HKEY_CURRENT_USER, path(n).c_str());
+                        }
+                }
+        }
+
+public:
+        own_settings()
+                : m_name(path(std::format("{}", GetCurrentProcessId())))
+        {
+                clean_up();
+                RegDeleteTreeA(HKEY_CURRENT_USER, m_name.c_str());
+                HKEY key = nullptr;
+                check(RegCreateKeyExA(HKEY_CURRENT_USER, m_name.c_str(), 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, &key, nullptr));
+                auto const status = RegOverridePredefKey(HKEY_CURRENT_USER, key);
+                RegCloseKey(key);
+                check(status);
+        }
+
+        ~own_settings()
+        {
+                RegOverridePredefKey(HKEY_CURRENT_USER, nullptr);
+                RegDeleteTreeA(HKEY_CURRENT_USER, m_name.c_str());
+        }
+
+        own_settings(own_settings const&)                    = delete;
+        own_settings(own_settings&&)                         = delete;
+        auto operator=(own_settings const&) -> own_settings& = delete;
+        auto operator=(own_settings&&) -> own_settings&      = delete;
+};
+#endif
 
 // The functions that CheckerBoard calls in an engine.
 class plugin
@@ -174,7 +249,7 @@ public:
 } // namespace
 
 // An engine for a program that speaks Hub, made out of one for CheckerBoard. It is to start in the folder of CheckerBoard, where
-// the engines look for their files.
+// the engines look for their files. Each start is with the defaults of the engine, whatever its settings in CheckerBoard are.
 // NOLINTNEXTLINE(bugprone-exception-escape): an error in reporting an error may end the program
 auto main(int argc, char* argv[]) -> int
 {
@@ -189,6 +264,7 @@ auto main(int argc, char* argv[]) -> int
 #ifdef _WIN32
                 // Some engines print what they do, which would end up between the lines of Hub.
                 SetStdHandle(STD_OUTPUT_HANDLE, GetStdHandle(STD_ERROR_HANDLE));
+                auto const settings = own_settings();
 #endif
                 using host = cb::host<plugin, runner, mailbox<news>>;
 

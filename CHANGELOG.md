@@ -15,6 +15,8 @@ numbers are this repository's pull requests.
 
 - `hub::bridge` ends the game of a program that it leaves, and `dxp::session` has a program end the game that it is still in
   when it does not accept another. A match can then follow one that was broken off.
+- `example/cb_bridge.cpp` keeps the settings of its engine apart on Windows. Each start is with the defaults of the engine, and
+  changes neither those of another copy nor those that the engine has in CheckerBoard.
 - `example/cb_bridge.cpp` and `example/dxp_bridge.cpp` report over Hub what keeps them from starting, such as that no program is
   waiting at the host and the port.
 
