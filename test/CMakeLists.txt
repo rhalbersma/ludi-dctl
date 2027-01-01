@@ -95,12 +95,17 @@ if(EMSCRIPTEN)
     target_link_options(ludi_dctl_test_options INTERFACE -sPROXY_TO_PTHREAD=1)
 endif()
 
-# The perft and search suites measure the move generator, so they build for the machine they run on.
+# The perft and search suites measure the move generator, so they build for x86-64-v3, which has AVX2 and BMI2. A fixed
+# level, as native would change every suite's inputs from one CI runner to the next. Elsewhere, the compiler's default.
+set(LUDI_DCTL_SLOW_TEST_ARCH "")
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+    set(LUDI_DCTL_SLOW_TEST_ARCH x86-64-v3)
+endif()
 add_library(ludi_dctl_slow_test_options INTERFACE)
 target_compile_options(
     ludi_dctl_slow_test_options INTERFACE
     # Not on Windows, whose x64 ABI aligns the stack to 16 bytes, which GCC's 32-byte AVX spills assume it exceeds.
-    $<$<AND:$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:GNU>>,$<NOT:$<PLATFORM_ID:Windows>>>:-march=native>
+    $<$<AND:$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:GNU>>,$<BOOL:${LUDI_DCTL_SLOW_TEST_ARCH}>,$<NOT:$<PLATFORM_ID:Windows>>>:-march=${LUDI_DCTL_SLOW_TEST_ARCH}>
     # A perft unit inlines past GCC's default budget: at the default, GCC 15 runs board_large 1.9 times slower.
     $<$<CXX_COMPILER_ID:GNU>:--param=inline-unit-growth=200>
     # The king capture's recursion sits at GCC's per-function limit, where a few instructions decide whether it inlines.
