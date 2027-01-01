@@ -11,6 +11,13 @@ numbers are this repository's pull requests.
 - `example/dxp_bridge.cpp` connects over a null modem too, with `dxp_bridge serial=DEVICE`, for a program that is set to a
   serial port, real or virtual.
 
+### Changed
+
+- `hub::bridge` ends the game of a program that it leaves, and `dxp::session` has a program end the game that it is still in
+  when it does not accept another. A match can then follow one that was broken off.
+- `example/cb_bridge.cpp` and `example/dxp_bridge.cpp` report over Hub what keeps them from starting, such as that no program is
+  waiting at the host and the port.
+
 ## 0.2.0 (2026-12-31)
 
 ### Added

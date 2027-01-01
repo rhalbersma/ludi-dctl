@@ -32,6 +32,7 @@
 #include <format>                                          // format
 #include <functional>                                      // function
 #include <optional>                                        // optional
+#include <stdexcept>                                       // runtime_error
 #include <stop_token>                                      // stop_callback, stop_token
 #include <string>                                          // string
 #include <string_view>                                     // string_view
@@ -194,7 +195,15 @@ public:
         auto const open = [&](boost::asio::io_context& context) -> boost::asio::ip::tcp::socket {
                 auto s = boost::asio::ip::tcp::socket(context);
                 if (is_initiator) {
-                        boost::asio::connect(s, boost::asio::ip::tcp::resolver(context).resolve(host, std::format("{}", port)));
+                        auto error           = boost::system::error_code();
+                        auto const addresses = boost::asio::ip::tcp::resolver(context).resolve(host, std::format("{}", port), error);
+                        if (error) {
+                                throw std::runtime_error(std::format("there is no computer {}", host));
+                        }
+                        boost::asio::connect(s, addresses, error);
+                        if (error) {
+                                throw std::runtime_error(std::format("no program is waiting for a connection at {}:{}", host, port));
+                        }
                 } else {
                         auto a = boost::asio::ip::tcp::acceptor(context, boost::asio::ip::tcp::endpoint(boost::asio::ip::make_address(host), port));
                         log(std::format("waiting for an initiator at {}:{}", host, port));
@@ -215,7 +224,12 @@ public:
                 constexpr auto speed     = 9600U;
                 constexpr auto data_bits = 8U;
 
-                auto p = serial_port(context, device);
+                auto p     = serial_port(context);
+                auto error = boost::system::error_code();
+                p.open(device, error); // NOLINT(bugprone-unused-return-value): it returns what it writes
+                if (error) {
+                        throw std::runtime_error(std::format("cannot open the serial port {}: {}", device, error.message()));
+                }
                 p.set_option(serial_port::baud_rate(speed));
                 p.set_option(serial_port::character_size(data_bits));
                 p.set_option(serial_port::stop_bits(serial_port::stop_bits::one));

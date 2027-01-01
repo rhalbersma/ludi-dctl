@@ -186,7 +186,7 @@ BOOST_AUTO_TEST_CASE(IsReadyOnceTheEngineHasSearchedForTheFirstTime)
 {
         auto const [sent, calls] = run({"set-param name=hash value=8", "set-param name=book value=1", "init", "ping", answer(), "quit"});
         BOOST_CHECK(sent == lines({R"(error message="book is not set to 1")", "pong", "ready"}));
-        BOOST_CHECK(calls == lines({"set hash 8", "set book 1", "go after 0 for 1 ms"}));
+        BOOST_CHECK(calls == lines({"set hash 8", "set book 1", "go after 0 for 1 ms", "new game"}));
 }
 
 BOOST_AUTO_TEST_CASE(HasNoVariantThatTheEngineDoesNotPlay)
@@ -198,7 +198,7 @@ BOOST_AUTO_TEST_CASE(PlaysTheActionOfTheEngine)
 {
         auto const [sent, calls] = run({"init", answer(), "new-game", std::format(R"(pos pos={} moves="32-28 19-23")", start), "level move-time=0.25", "go think", answer(), "quit"});
         BOOST_CHECK(sent == lines({"ready", "done move=28x19x23"}));
-        BOOST_CHECK(calls == lines({"go after 0 for 1 ms", "new game", "go after 2 for 250 ms"}));
+        BOOST_CHECK(calls == lines({"go after 0 for 1 ms", "new game", "go after 2 for 250 ms", "new game"}));
 }
 
 // Nothing but these three can go on while the engine thinks.
@@ -208,7 +208,7 @@ BOOST_AUTO_TEST_CASE(AnswersAPingAndStopsAtOnceButPostponesTheRest)
         BOOST_REQUIRE(sent.size() == 3);
         BOOST_CHECK_EQUAL(sent[1], "pong");
         BOOST_CHECK(sent[2].starts_with("done move="));
-        BOOST_CHECK(calls == lines({"go after 0 for 1 ms", "go after 0 for 0 ms", "stop", "new game"}));
+        BOOST_CHECK(calls == lines({"go after 0 for 1 ms", "go after 0 for 0 ms", "stop", "new game", "new game"}));
 }
 
 BOOST_AUTO_TEST_CASE(QuitsWhileTheEngineThinks)
@@ -220,12 +220,12 @@ BOOST_AUTO_TEST_CASE(SearchesAfterAPonderHitOnly)
 {
         auto const [sent, calls] = run({"init", answer(), std::format("pos pos={}", start), "level move-time=0.25", "go ponder", "ping", "ponder-hit", answer(), "quit"});
         BOOST_CHECK_EQUAL(sent.size(), 3);
-        BOOST_CHECK(calls == lines({"go after 0 for 1 ms", "go after 0 for 250 ms"}));
+        BOOST_CHECK(calls == lines({"go after 0 for 1 ms", "go after 0 for 250 ms", "new game"}));
 
         // A stop still wants an answer, in as little time as there is.
         auto const stopped = run({"init", answer(), std::format("pos pos={}", start), "go ponder", "stop", answer(), "quit"});
         BOOST_CHECK_EQUAL(stopped.sent.size(), 2);
-        BOOST_CHECK(stopped.calls == lines({"go after 0 for 1 ms", "go after 0 for 1 ms"}));
+        BOOST_CHECK(stopped.calls == lines({"go after 0 for 1 ms", "go after 0 for 1 ms", "new game"}));
 }
 
 BOOST_AUTO_TEST_CASE(SaysWhatIsWrong)
@@ -474,16 +474,18 @@ BOOST_AUTO_TEST_CASE(AsksForAGameAndThenTellsTheMovesOnly)
 {
         auto const [sent, wired] = play({"set-param name=minutes value=5", "init", std::format("pos pos={}", start), "level time=60", "go think", accepts(), hears("M0001322800"), std::format(R"(pos pos={} moves="32-28 19-23")", start), "go think", hears("M000128190123"), "quit"});
         BOOST_CHECK(sent == lines({"ready", "done move=32-28", "done move=28x19x23"}));
-        BOOST_REQUIRE(wired.size() == 2);
+        BOOST_REQUIRE(wired.size() == 3);
         BOOST_CHECK_EQUAL(wired[0], std::format("R01{:<32}W005000BWzzzzzzzzzzzzzzzzzzzzeeeeeeeeeewwwwwwwwwwwwwwwwwwww", "Ludi"));
         BOOST_CHECK(wired[1].starts_with('M') and wired[1].ends_with("192300"));
+        // So that it does not wait for the rest of the game.
+        BOOST_CHECK_EQUAL(wired[2], "E00");
 }
 
 BOOST_AUTO_TEST_CASE(HasAnotherGameWhereThePositionIsNotTheNext)
 {
         auto const [sent, wired] = play({"init", std::format("pos pos={}", start), "go think", accepts(), hears("M0001322800"), std::format(R"(pos pos={} moves="31-27 19-23")", start), "go think", hears("E00"), accepts(), "quit"});
         BOOST_CHECK(sent == lines({"ready", "done move=32-28"}));
-        BOOST_REQUIRE(wired.size() == 3);
+        BOOST_REQUIRE(wired.size() == 4);
         BOOST_CHECK(wired[0].starts_with("R01"));
         BOOST_CHECK_EQUAL(wired[1], "E00");
         BOOST_CHECK(wired[2].starts_with("R01"));
@@ -513,7 +515,7 @@ BOOST_AUTO_TEST_CASE(HasANewGameWhenToldSo)
         auto const position      = std::format("pos pos={}", start);
         auto const [sent, wired] = play({"init", "new-game", position, "go think", accepts(), hears("M0001322800"), "new-game", position, "go think", hears("E00"), accepts(), hears("M0001322700"), "quit"});
         BOOST_CHECK(sent == lines({"ready", "done move=32-28", "done move=32-27"}));
-        BOOST_REQUIRE(wired.size() == 3);
+        BOOST_REQUIRE(wired.size() == 4);
         BOOST_CHECK(wired[0].starts_with("R01"));
         BOOST_CHECK_EQUAL(wired[1], "E00");
         BOOST_CHECK_EQUAL(wired[2], wired[0]);
@@ -524,10 +526,33 @@ BOOST_AUTO_TEST_CASE(HasNoUseForWhatComesOutOfTurn)
 {
         auto const [sent, wired] = play({"init", accepts(), hears("M0001322800"), hears("E00"), hears(std::format("R01{:<32}W005000A", "Other")), std::format("pos pos={}", start), "go think", hears("M0001322800"), "stop", accepts(), hears("M0001322800"), "quit"});
         BOOST_CHECK(sent == lines({"ready", "done move=32-28"}));
-        BOOST_REQUIRE(wired.size() == 3);
+        BOOST_REQUIRE(wired.size() == 4);
         BOOST_CHECK_EQUAL(wired[0], "E00");
         BOOST_CHECK_EQUAL(wired[1], std::format("A{:<32}3", "Ludi"));
         BOOST_CHECK(wired[2].starts_with("R01"));
+}
+
+[[nodiscard]] auto refuses()
+        -> dxp::arrival
+{
+        return hears(std::format("A{:<32}2", "Follower"));
+}
+
+// As it does after the program that it played with has gone. It may or may not confirm that the last game is over.
+BOOST_AUTO_TEST_CASE(EndsAGameThatTheOtherProgramIsStillIn)
+{
+        auto const position = std::format("pos pos={}", start);
+        for (auto const& answers : {std::deque<wire_script::news>{refuses(), hears("E00"), accepts()}, std::deque<wire_script::news>{refuses(), accepts()}}) {
+                auto all = std::deque<wire_script::news>({"init", position, "go think"});
+                all.insert(all.end(), answers.begin(), answers.end());
+                all.insert(all.end(), {hears("M0001322800"), "quit"});
+                auto const [sent, wired] = play(all);
+                BOOST_CHECK(sent == lines({"ready", "done move=32-28"}));
+                BOOST_REQUIRE(wired.size() == 4);
+                BOOST_CHECK_EQUAL(wired[1], "E00");
+                BOOST_CHECK_EQUAL(wired[2], wired[0]);
+                BOOST_CHECK_EQUAL(wired[3], "E00");
+        }
 }
 
 BOOST_AUTO_TEST_CASE(SaysWhatTheOtherProgramDoesWrong)
@@ -537,7 +562,7 @@ BOOST_AUTO_TEST_CASE(SaysWhatTheOtherProgramDoesWrong)
                 all.insert(all.end(), answers.begin(), answers.end());
                 return play(all);
         };
-        BOOST_CHECK(go({hears(std::format("A{:<32}2", "Follower"))}).first == lines({"ready", R"(error message="the other program does not accept the game")", "done"}));
+        BOOST_CHECK(go({refuses(), refuses()}).first == lines({"ready", R"(error message="the other program does not accept the game")", "done"}));
         BOOST_CHECK(go({accepts(), hears("M0001322600")}).first == lines({"ready", R"(error message="illegal move M0001322600")", "done"}));
         BOOST_CHECK(go({dxp::arrival()}).first == lines({"ready", R"(error message="the connection is closed")", "done"}));
 
@@ -552,7 +577,7 @@ BOOST_AUTO_TEST_CASE(SaysWhatTheOtherProgramDoesWrong)
         // What it may not ask, and what is no message.
         auto const [none, declined] = go({accepts(), hears("B001W"), hears("nonsense"), hears("Chello")});
         BOOST_CHECK(none == lines({"ready"}));
-        BOOST_REQUIRE(declined.size() == 2);
+        BOOST_REQUIRE(declined.size() == 3);
         BOOST_CHECK_EQUAL(declined[1], "K2");
 }
 

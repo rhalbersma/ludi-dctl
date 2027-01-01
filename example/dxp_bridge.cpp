@@ -126,7 +126,8 @@ auto main(int argc, char* argv[]) -> int
                 hub::bridge<channel, host, dxp::session, draughts::normal, draughts::killer, draughts::breakthrough, draughts::frisian, draughts::losing, small::checkers, small::suicide, small::kingscourt, small::italian, small::pool, small::spanish, small::russian, small::brazilian, small::czech, small::thai>(&c, &h).run();
                 return EXIT_SUCCESS;
         } catch (std::exception const& e) {
-                std::println(stderr, "{}", e.what());
+                // The program that speaks Hub shows it to its user.
+                std::println("error message={}", hub::quoted(e.what()));
                 return EXIT_FAILURE;
         }
 }

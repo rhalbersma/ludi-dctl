@@ -142,6 +142,7 @@ class session
         {
                 idle,    // there is nothing to wait for
                 asking,  // for a game
+                urging,  // for a game once more, after it ended one that it may still have been in
                 playing, // the follower is to move
                 ending,  // the last game, before there can be another one
         };
@@ -154,12 +155,12 @@ class session
         bool m_has_ended = false; // a game, instead of playing a move from the target
         clock::time_point m_last_answer;
 
-        void ask(state_type const& s)
+        void ask(state_type const& s, phase p = phase::asking)
         {
                 auto const to_move = s.to_move() == dctl::color::white ? color::white : color::black;
                 auto const text    = std::format("{:dxp}", s);
                 m_known.reset();
-                m_phase = phase::asking;
+                m_phase = p;
                 m_host->send(gamereq{
                         .initiator_name      = "Ludi",
                         .follower_color      = to_move,
@@ -187,10 +188,16 @@ class session
         [[nodiscard]] auto obey(gameacc const& a)
                 -> std::optional<hub::reply<action_type>>
         {
-                if (m_phase != phase::asking) {
+                if (m_phase != phase::asking and m_phase != phase::urging) {
                         return std::nullopt;
                 }
                 if (a.acceptance != acceptance_code::accepted) {
+                        // It may still be in a game with someone who has left.
+                        if (m_phase == phase::asking and m_target) {
+                                m_host->send(gameend{.reason = reason_code::unknown, .stop = stop_code::next_game});
+                                ask(*m_target, phase::urging);
+                                return std::nullopt;
+                        }
                         m_phase = phase::idle;
                         return fail("the other program does not accept the game");
                 }
@@ -221,6 +228,9 @@ class session
         [[nodiscard]] auto obey(gameend const& /* e */)
                 -> std::optional<hub::reply<action_type>>
         {
+                if (m_phase == phase::urging) {
+                        return std::nullopt; // the game of someone else
+                }
                 auto const was_playing = m_phase == phase::playing;
                 if (m_phase != phase::ending) {
                         m_host->send(gameend{.reason = reason_code::unknown, .stop = stop_code::next_game});

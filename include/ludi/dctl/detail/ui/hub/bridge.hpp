@@ -305,7 +305,7 @@ public:
                 , m_variant(names().empty() ? "" : names().front())
         {}
 
-        // Goes on until it is told to quit, or the channel closes.
+        // Goes on until it is told to quit, or the channel closes. After that the engine is not to wait for the rest of a game.
         void run()
         {
                 while (not m_has_quit) {
@@ -320,6 +320,9 @@ public:
                                 m_postponed.pop_front();
                                 obey(line(next));
                         }
+                }
+                if (not std::holds_alternative<std::monostate>(m_table)) {
+                        with_table([](auto& t) -> void { t.session.new_game(); });
                 }
         }
 };
