@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include "connection.hpp"       // connection, default_port, tcp_socket
+#include "connection.hpp"       // connection, default_port, null_modem, tcp_socket
 #include "mailbox.hpp"          // mailbox
 #include <ludi/dctl/ui/dxp.hpp> // arrival, host, session
 #include <ludi/dctl/ui/cb.hpp>  // games
@@ -85,26 +85,42 @@ public:
         }
 };
 
+// With a device it is a null modem, which has no port.
+[[nodiscard]] auto open(std::string const& host, std::uint16_t port, std::string const& device)
+        -> layer1::connection
+{
+        // Not with a conditional operator: Visual Studio 2022 copies its result, and a connection cannot be copied.
+        if (device.empty()) {
+                return layer1::tcp_socket(true, host, port, [](std::string_view text) -> void { std::println(stderr, "{}", text); });
+        }
+        return layer1::null_modem(true, device);
+}
+
 } // namespace
 
 // An engine for a program that speaks Hub, made out of one that follows the games of the DamExchange protocol, and waits for that
-// at a host and a port. The two have to be set to the same variant.
+// at a host and a port, or at the other end of a null modem. The two have to be set to the same variant.
 // NOLINTNEXTLINE(bugprone-exception-escape): an error in reporting an error may end the program
 auto main(int argc, char* argv[]) -> int
 {
         namespace draughts = hub::games;
         namespace small    = ludi::dctl::cb::games;
 
-        auto const args = std::span(argv, static_cast<std::size_t>(argc));
-        auto const port = args.size() > 2 ? hub::read_number<std::uint16_t>(args[2]) : default_port;
-        if (args.size() < 2 or args.size() > 3 or not port) {
-                std::println(stderr, "usage: dxp_bridge HOST [PORT]");
+        constexpr auto serial = std::string_view("serial=");
+
+        auto const args      = std::span(argv, static_cast<std::size_t>(argc));
+        auto const host_name = args.size() > 1 ? std::string(args[1]) : std::string();
+        auto const is_serial = host_name.starts_with(serial);
+        auto const device    = is_serial ? host_name.substr(serial.size()) : std::string();
+        auto const port      = args.size() > 2 ? hub::read_number<std::uint16_t>(args[2]) : default_port;
+        if (args.size() < 2 or args.size() > (is_serial ? 2U : 3U) or (is_serial and device.empty()) or not port) {
+                std::println(stderr, "usage: dxp_bridge HOST [PORT] | serial=DEVICE");
                 return EXIT_FAILURE;
         }
         try {
                 using host = dxp::host<layer1::connection>;
 
-                auto line = layer1::tcp_socket(true, args[1], *port, [](std::string_view text) -> void { std::println(stderr, "{}", text); });
+                auto line = open(host_name, *port, device);
                 auto h    = host(&line);
                 auto c    = channel(&line);
                 hub::bridge<channel, host, dxp::session, draughts::normal, draughts::killer, draughts::breakthrough, draughts::frisian, draughts::losing, small::checkers, small::suicide, small::kingscourt, small::italian, small::pool, small::spanish, small::russian, small::brazilian, small::czech, small::thai>(&c, &h).run();

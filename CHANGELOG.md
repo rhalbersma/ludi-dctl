@@ -4,6 +4,13 @@ Each release of ludi-dctl (dctl before it joined the ludi family), newest first.
 `project(VERSION)` in [CMakeLists.txt](CMakeLists.txt), and an entry is grouped by what a user of the library meets. The
 numbers are this repository's pull requests.
 
+## Unreleased
+
+### Added
+
+- `example/dxp_bridge.cpp` connects over a null modem too, with `dxp_bridge serial=DEVICE`, for a program that is set to a
+  serial port, real or virtual.
+
 ## 0.2.0 (2026-12-31)
 
 ### Added
