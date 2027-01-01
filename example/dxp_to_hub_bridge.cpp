@@ -114,7 +114,7 @@ auto main(int argc, char* argv[]) -> int
         auto const device    = is_serial ? host_name.substr(serial.size()) : std::string();
         auto const port      = args.size() > 2 ? hub::read_number<std::uint16_t>(args[2]) : default_port;
         if (args.size() < 2 or args.size() > (is_serial ? 2U : 3U) or (is_serial and device.empty()) or not port) {
-                std::println(stderr, "usage: dxp_bridge HOST [PORT] | serial=DEVICE");
+                std::println(stderr, "usage: dxp_to_hub_bridge HOST [PORT] | serial=DEVICE");
                 return EXIT_FAILURE;
         }
         try {

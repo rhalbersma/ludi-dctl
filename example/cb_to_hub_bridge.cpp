@@ -102,7 +102,7 @@ public:
 // key of its own instead, in which each engine finds no settings and starts with its own defaults.
 class own_settings
 {
-        static constexpr auto parent = "Software\\ludi-dctl\\cb_bridge";
+        static constexpr auto parent = "Software\\ludi-dctl\\cb_to_hub_bridge";
 
         std::string m_name;
 
@@ -257,7 +257,7 @@ auto main(int argc, char* argv[]) -> int
 
         auto const args = std::span(argv, static_cast<std::size_t>(argc));
         if (args.size() != 2) {
-                std::println(stderr, "usage: cb_bridge LIBRARY");
+                std::println(stderr, "usage: cb_to_hub_bridge LIBRARY");
                 return EXIT_FAILURE;
         }
         try {
