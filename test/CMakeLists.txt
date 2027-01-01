@@ -4,6 +4,15 @@
 #          http://www.boost.org/LICENSE_1_0.txt)
 
 add_library(ludi_dctl_test_options INTERFACE)
+
+# One fixed level for the tests, AVX2 and BMI2 included, so that every CI runner builds the same programs, where native
+# would build what its own processor has. A cross build, and a caller whose flags name an -march, keep their own.
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$" AND NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_CXX_FLAGS MATCHES "-march=")
+    set(LUDI_DCTL_TEST_ARCH_DEFAULT x86-64-v3)
+else()
+    set(LUDI_DCTL_TEST_ARCH_DEFAULT "")
+endif()
+set(LUDI_DCTL_TEST_ARCH "${LUDI_DCTL_TEST_ARCH_DEFAULT}" CACHE STRING "The -march of the tests on Clang and GCC: x86-64-v3, which has AVX2 and BMI2, on x86-64; x86-64 on a processor without them; empty for the compiler's own default")
 option(LUDI_DCTL_WARNINGS_AS_ERRORS "Treat warnings as errors in ludi-dctl tests" ${PROJECT_IS_TOP_LEVEL})
 # A perft suite runs for minutes in Release and for hours in Debug, so only a build that asks for them has them.
 option(LUDI_DCTL_BUILD_SLOW_TESTS "Build the perft suites under test/src/perft" OFF)
@@ -85,6 +94,7 @@ target_compile_options(
     ${cxx_compile_options_warnings}
     $<$<AND:$<BOOL:${LUDI_DCTL_WARNINGS_AS_ERRORS}>,$<CXX_COMPILER_ID:MSVC>>:/WX>
     $<$<AND:$<BOOL:${LUDI_DCTL_WARNINGS_AS_ERRORS}>,$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:GNU>>>:-Werror>
+    $<$<AND:$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:GNU>>,$<BOOL:${LUDI_DCTL_TEST_ARCH}>>:-march=${LUDI_DCTL_TEST_ARCH}>
     # Pre-empts MinGW's 32-byte aligned stores to a 16-byte aligned stack, which bite the moment AVX is enabled.
     $<$<AND:$<CXX_COMPILER_ID:GNU>,$<PLATFORM_ID:Windows>>:-Wa$<COMMA>-muse-unaligned-vector-move>
     $<$<AND:$<CXX_COMPILER_ID:GNU>,$<PLATFORM_ID:Windows>>:-Wa$<COMMA>-mbig-obj>
@@ -95,17 +105,10 @@ if(EMSCRIPTEN)
     target_link_options(ludi_dctl_test_options INTERFACE -sPROXY_TO_PTHREAD=1)
 endif()
 
-# The perft and search suites measure the move generator, so they build for x86-64-v3, which has AVX2 and BMI2. A fixed
-# level, as native would change every suite's inputs from one CI runner to the next. Elsewhere, the compiler's default.
-set(LUDI_DCTL_SLOW_TEST_ARCH "")
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
-    set(LUDI_DCTL_SLOW_TEST_ARCH x86-64-v3)
-endif()
+# The perft and search suites measure the move generator.
 add_library(ludi_dctl_slow_test_options INTERFACE)
 target_compile_options(
     ludi_dctl_slow_test_options INTERFACE
-    # Not on Windows, whose x64 ABI aligns the stack to 16 bytes, which GCC's 32-byte AVX spills assume it exceeds.
-    $<$<AND:$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:GNU>>,$<BOOL:${LUDI_DCTL_SLOW_TEST_ARCH}>,$<NOT:$<PLATFORM_ID:Windows>>>:-march=${LUDI_DCTL_SLOW_TEST_ARCH}>
     # A perft unit inlines past GCC's default budget: at the default, GCC 15 runs board_large 1.9 times slower.
     $<$<CXX_COMPILER_ID:GNU>:--param=inline-unit-growth=200>
     # The king capture's recursion sits at GCC's per-function limit, where a few instructions decide whether it inlines.
