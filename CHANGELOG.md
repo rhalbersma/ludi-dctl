@@ -17,6 +17,7 @@ numbers are this repository's pull requests.
   still in when it does not accept another. A match can then follow one that was broken off.
 - `example/cb_to_hub_bridge.cpp` keeps the settings of its engine apart on Windows. Each start is with the defaults of
   the engine, and changes neither those of another copy nor those that the engine has in CheckerBoard.
+- `example/cb_to_hub_bridge.cpp` has a stack of 8 MB on Windows, because some engines search too deep for the usual 1 MB.
 - `example/cb_to_hub_bridge.cpp` and `example/dxp_to_hub_bridge.cpp` report over Hub what keeps them from starting, such
   as that no program is waiting at the host and the port.
 - `example/cb_bridge.cpp` and `example/dxp_bridge.cpp` are now `example/cb_to_hub_bridge.cpp` and

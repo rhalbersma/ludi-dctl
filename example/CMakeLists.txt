@@ -34,6 +34,12 @@ if(MINGW)
 endif()
 if(TARGET example.cb_to_hub_bridge)
     target_link_libraries(example.cb_to_hub_bridge PRIVATE ${CMAKE_DL_LIBS})
+    # The engine searches in a thread of this program, and some go too deep for the 1 MB that Windows gives one.
+    if(MSVC)
+        target_link_options(example.cb_to_hub_bridge PRIVATE LINKER:/STACK:8388608)
+    elseif(MINGW)
+        target_link_options(example.cb_to_hub_bridge PRIVATE LINKER:--stack,8388608)
+    endif()
 endif()
 
 add_subdirectory(cb)
