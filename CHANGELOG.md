@@ -15,6 +15,8 @@ numbers are this repository's pull requests.
 - `example/cb_to_hub_bridge.cpp` plays with engines that leave the board as it is and only tell their move, with those that
   have no `enginecommand`, and with those that wait for somebody to close a box. The parameter `exact` has an engine that
   overruns its time take exactly its share, or a small one.
+- `example/cb_engine.hpp` and `example/dxp_engine.hpp` have all that the two bridges do, for another program that plays with
+  the same engines and gets its lines of Hub from elsewhere than the standard input.
 - `example/matchreport.cpp`, in place of `example/results.cpp`, has BayesElo make ratings from PDN files in one go, with
   `matchreport games.pdn | bayeselo`.
 - `example/dref` is the referee that was ludi-dref: twelve variants with three goals each as one class, `dref::game`, for a
