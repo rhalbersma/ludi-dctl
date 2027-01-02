@@ -4,7 +4,7 @@
 #          http://www.boost.org/LICENSE_1_0.txt)
 
 # The referee: a game of any variant as one class, for the program dref, the perft page of the site, and a program of another
-# project, which can add this folder and link ludi_dctl_dref.
+# project, which fetches Ludi-dctl with LUDI_DCTL_BUILD_DREF and links ludi_dctl_dref.
 add_library(
     ludi_dctl_dref STATIC
     game.cpp
@@ -12,7 +12,8 @@ add_library(
     lettered_boards.cpp
     numbered_boards.cpp
 )
-target_include_directories(ludi_dctl_dref PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+# For #include <dref/game.hpp>
+target_include_directories(ludi_dctl_dref PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_compile_features(ludi_dctl_dref PUBLIC cxx_std_23)
 target_compile_definitions(ludi_dctl_dref PUBLIC LUDI_DCTL_DREF_VERSION="${PROJECT_VERSION}")
 # Only to compile it: it starts none of the threads that Ludi-dctl can. With their link options too, the page would have to be

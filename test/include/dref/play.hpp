@@ -6,13 +6,13 @@
 #ifndef DREF_PLAY_HPP
 #define DREF_PLAY_HPP
 
-#include "game.hpp"  // entry, find_variant, game
-#include <algorithm> // all_of
-#include <memory>    // unique_ptr
-#include <ranges>    // istream
-#include <sstream>   // istringstream
-#include <string>    // string
-#include <utility>   // move
+#include <dref/game.hpp> // entry, find_variant, game
+#include <algorithm>     // all_of
+#include <memory>        // unique_ptr
+#include <ranges>        // istream
+#include <sstream>       // istringstream
+#include <string>        // string
+#include <utility>       // move
 
 namespace test {
 

@@ -322,9 +322,18 @@ if(PROJECT_IS_TOP_LEVEL)
     if(BUILD_TESTING)
         add_subdirectory(test)
         add_subdirectory(example)
-    elseif(EMSCRIPTEN)
-        add_subdirectory(example/dref) # for the site
     endif()
+endif()
+
+# Here the examples have it already, except where the site is built, whose perft page runs on it.
+if(PROJECT_IS_TOP_LEVEL AND EMSCRIPTEN)
+    set(LUDI_DCTL_BUILD_DREF_DEFAULT ON)
+else()
+    set(LUDI_DCTL_BUILD_DREF_DEFAULT OFF)
+endif()
+option(LUDI_DCTL_BUILD_DREF "Build the referee in example/dref, the library ludi_dctl_dref and the program" ${LUDI_DCTL_BUILD_DREF_DEFAULT})
+if(LUDI_DCTL_BUILD_DREF AND NOT TARGET ludi_dctl_dref)
+    add_subdirectory(example/dref)
 endif()
 
 install(
