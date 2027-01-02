@@ -28,8 +28,8 @@ numbers are this repository's pull requests.
   the same engines and gets its lines of Hub from elsewhere than the standard input.
 - `example/matchreport.cpp`, in place of `example/results.cpp`, has BayesElo make ratings from PDN files in one go, with
   `matchreport games.pdn | bayeselo`, and shows the wins, losses and draws of each player. Of two players it shows the Elo
-  difference and the likelihood of superiority too, with a decimal. It knows that in the files of CheckerBoard 1-0 is a
-  win for black.
+  difference, normalized Elo and the likelihood of superiority too, with a decimal. It knows that in the files of
+  CheckerBoard 1-0 is a win for black.
 - `example/dref` is the referee that was ludi-dref: twelve variants with three goals each as one class, `dref::game`, for a
   program that learns only while it runs which variant it plays. The program `dref` answers questions about them in text,
   by the referee protocol of Cute Chess, and a tournament manager starts it as it starts an engine.

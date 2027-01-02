@@ -15,6 +15,7 @@
 #include <functional>           // greater
 #include <ios>                  // ios
 #include <iterator>             // istreambuf_iterator
+#include <numbers>              // ln10
 #include <optional>             // nullopt, optional
 #include <print>                // print, println
 #include <ranges>               // transform
@@ -161,8 +162,9 @@ public:
                 return m_num_skipped;
         }
 
-        // By how much the first of two players is better, with the margin of 95%, and how likely it is to be the better one. Cute Chess
-        // has them in the same way, and BayesElo leaves out the decimals. There are none where one of them has all the points.
+        // By how much the first of two players is better, with the margin of 95%, and how likely it is to be the better one. BayesElo
+        // leaves out the decimals, and Cute Chess has the same. Normalized Elo is the score in terms of the spread of the results,
+        // so that many draws don't hide a difference. There are none where one of them has all the points.
         [[nodiscard]] static auto difference(std::vector<player> const& players)
                 -> std::string
         {
@@ -173,19 +175,21 @@ public:
                 if (players.size() != 2) {
                         return "";
                 }
-                auto const& p    = players.front();
-                auto const total = static_cast<double>(p.num_wins + p.num_losses + p.num_draws);
-                auto const win   = p.num_wins / total;
-                auto const loss  = p.num_losses / total;
-                auto const mean  = (1 + win - loss) / 2;
-                auto const error = quantile * std::sqrt((win + loss - ((win - loss) * (win - loss))) / total) / 2;
+                auto const& p     = players.front();
+                auto const total  = static_cast<double>(p.num_wins + p.num_losses + p.num_draws);
+                auto const win    = p.num_wins / total;
+                auto const loss   = p.num_losses / total;
+                auto const mean   = (1 + win - loss) / 2;
+                auto const spread = std::sqrt(win + loss - ((win - loss) * (win - loss))) / 2; // of the score of a game
+                auto const error  = quantile * spread / std::sqrt(total);
                 if (p.num_wins + p.num_losses == 0 or mean - error <= 0 or 1 <= mean + error) {
                         return "";
                 }
-                constexpr auto elo = [](double score) -> double { return scale * std::log10(score / (1 - score)); };
-                auto const margin  = (elo(mean + error) - elo(mean - error)) / 2;
-                auto const is_best = percent / 2 * (1 + std::erf((p.num_wins - p.num_losses) / std::sqrt(2 * (p.num_wins + p.num_losses))));
-                return std::format("Elo difference: {:.1f} +/- {:.1f}, LOS: {:.1f} %\n", elo(mean), margin, is_best);
+                constexpr auto elo    = [](double score) -> double { return scale * std::log10(score / (1 - score)); };
+                auto const margin     = (elo(mean + error) - elo(mean - error)) / 2;
+                auto const is_best    = percent / 2 * (1 + std::erf((p.num_wins - p.num_losses) / std::sqrt(2 * (p.num_wins + p.num_losses))));
+                auto const normalized = 2 * scale / std::numbers::ln10;
+                return std::format("Elo difference: {:.1f} +/- {:.1f}, nElo: {:.1f} +/- {:.1f}, LOS: {:.1f} %\n", elo(mean), margin, normalized * (mean - (1.0 / 2)) / spread, normalized * quantile / std::sqrt(total), is_best);
         }
 
         // The wins, losses and draws of each player, the best one first, which BayesElo doesn't show.
