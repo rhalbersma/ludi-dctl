@@ -4,23 +4,27 @@
 //          http://www.boost.org/LICENSE_1_0.txt)
 
 #include "game.hpp"
-#include <algorithm>   // find_if
+#include <algorithm>   // copy, find_if
+#include <array>       // array
 #include <span>        // span
 #include <string_view> // string_view
-#include <vector>      // vector
 
 namespace dref {
 
 // Here for the sake of the virtual table, which then is in one place.
 game::~game() = default;
 
+constexpr auto num_variants = 36UZ;
+
 auto all_variants()
         -> std::span<entry const>
 {
-        static auto const all = [] -> std::vector<entry> {
-                auto result = std::vector<entry>();
-                for (auto const part : {large_boards(), numbered_boards(), lettered_boards()}) {
-                        result.insert(result.end(), part.begin(), part.end());
+        static auto const all = [] -> std::array<entry, num_variants> {
+                auto const parts = std::array{large_boards(), numbered_boards(), lettered_boards()};
+                auto result      = std::array<entry, num_variants>();
+                auto out         = result.begin();
+                for (auto const part : parts) {
+                        out = std::ranges::copy(part, out).out;
                 }
                 return result;
         }();

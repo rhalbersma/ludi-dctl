@@ -20,8 +20,6 @@ namespace {
         return sum;
 }
 
-} // namespace
-
 BOOST_AUTO_TEST_SUITE(DrefPerft)
 
 // As published on the forums that the suites in test/src/perft name, where all counts of these and of longer lines are.
@@ -77,3 +75,5 @@ BOOST_AUTO_TEST_CASE(EachOrderOfACaptureCountsWhenAsked)
 }
 
 BOOST_AUTO_TEST_SUITE_END()
+
+} // namespace

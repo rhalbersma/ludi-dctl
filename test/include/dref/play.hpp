@@ -6,7 +6,7 @@
 #ifndef DREF_PLAY_HPP
 #define DREF_PLAY_HPP
 
-#include <dref/game.hpp> // entry, find_variant, game
+#include <dref/game.hpp> // find_variant, game
 #include <algorithm>     // all_of
 #include <memory>        // unique_ptr
 #include <ranges>        // istream

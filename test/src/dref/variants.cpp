@@ -11,6 +11,8 @@
 #include <string_view>              // string_view
 #include <utility>                  // cmp_equal, pair
 
+namespace {
+
 BOOST_AUTO_TEST_SUITE(DrefVariants)
 
 BOOST_AUTO_TEST_CASE(EveryVariantHasThreeGoals)
@@ -38,7 +40,7 @@ BOOST_AUTO_TEST_CASE(AVariantIsFoundByAnyOfItsNames)
         BOOST_CHECK_EQUAL(found("suicide"), "checkers-giveaway");
         BOOST_CHECK_EQUAL(found("suicidecheckers"), "checkers-giveaway");
         BOOST_CHECK_EQUAL(found("kingscourt"), "checkers-breakthrough");
-        for (auto const name : {"", "chess", "chess-giveaway"}) {
+        for (auto const* const name : {"", "chess", "chess-giveaway"}) {
                 BOOST_CHECK(dref::find_variant(name) == nullptr);
         }
 }
@@ -106,3 +108,5 @@ BOOST_AUTO_TEST_CASE(ACopyIsAGameOfItsOwn)
 }
 
 BOOST_AUTO_TEST_SUITE_END()
+
+} // namespace

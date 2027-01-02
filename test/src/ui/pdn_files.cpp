@@ -5,8 +5,8 @@
 
 #include <ludi/dctl/ui/pdn.hpp>     // game, read_games, read_line
 #include <ludi/dctl/variant.hpp>    // checkers, czech, international, italian, russian, variant
-#include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_CHECK_THROW, BOOST_REQUIRE, BOOST_TEST_CONTEXT
-#include <algorithm>                // contains, find_if
+#include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_CHECK_THROW, BOOST_TEST_CONTEXT
+#include <algorithm>                // contains
 #include <array>                    // array
 #include <cstddef>                  // size_t
 #include <filesystem>               // directory_iterator, path
@@ -14,7 +14,6 @@
 #include <fstream>                  // ifstream
 #include <ios>                      // ios
 #include <iterator>                 // istreambuf_iterator
-#include <ranges>                   // enumerate
 #include <stdexcept>                // invalid_argument
 #include <string>                   // string
 #include <string_view>              // string_view
@@ -136,6 +135,17 @@ constexpr auto exceptions = std::array{
         exception{.name = "schildpad.pdn", .number = 7, .reason = ambiguous},
 };
 
+[[nodiscard]] auto why_not(std::string_view name, std::size_t number)
+        -> std::string_view
+{
+        for (auto const& e : exceptions) {
+                if (e.name == name and e.number == number) {
+                        return e.reason;
+                }
+        }
+        return {};
+}
+
 BOOST_AUTO_TEST_SUITE(PDNFiles)
 
 BOOST_AUTO_TEST_CASE(TheListHasEveryFile)
@@ -159,12 +169,13 @@ BOOST_AUTO_TEST_CASE(TheGamesAreReadAndPlayed) // NOLINT(readability-function-co
                 BOOST_TEST_CONTEXT(f.name)
                 {
                         BOOST_CHECK_EQUAL(games.size(), f.num_games);
-                        for (auto const& [index, g] : std::views::enumerate(games)) {
-                                auto const number = static_cast<std::size_t>(index) + 1;
-                                auto const it     = std::ranges::find_if(exceptions, [&](exception const& e) -> bool { return e.name == f.name and e.number == number; });
-                                BOOST_TEST_CONTEXT("game " << number << ": " << (it == exceptions.end() ? ""sv : it->reason))
+                        auto number = 0UZ;
+                        for (auto const& g : games) {
+                                ++number;
+                                auto const reason = why_not(f.name, number);
+                                BOOST_TEST_CONTEXT("game " << number << ": " << reason)
                                 {
-                                        BOOST_CHECK_EQUAL(f.play(g), it == exceptions.end());
+                                        BOOST_CHECK_EQUAL(f.play(g), reason.empty());
                                 }
                         }
                 }

@@ -10,6 +10,8 @@
 #include <string>                   // string
 #include <utility>                  // cmp_equal
 
+namespace {
+
 BOOST_AUTO_TEST_SUITE(DrefReferee)
 
 BOOST_AUTO_TEST_CASE(ItListsTheVariants)
@@ -48,13 +50,14 @@ BOOST_AUTO_TEST_CASE(APositionComesWithItsMovesAndTheResult)
 
 BOOST_AUTO_TEST_CASE(ItAgreesWithTheGameInEveryVariant)
 {
+        constexpr auto max_plies = 40;
         for (auto const& e : dref::all_variants()) {
                 auto const name = std::string(e.name);
                 auto r          = dref::referee();
                 auto const g    = e.create();
                 BOOST_CHECK(r.answer("variant " + name).ends_with("startpos " + g->fen() + "\n"));
                 auto line = std::string("position startpos moves");
-                for (auto ply = 0; ply < 40 and g->judge().winner == dref::verdict::none; ++ply) {
+                for (auto ply = 0; ply < max_plies and g->judge().winner == dref::verdict::none; ++ply) {
                         auto const number = ply % g->num_moves();
                         line += " " + g->hub(number);
                         g->make(number);
@@ -98,3 +101,5 @@ BOOST_AUTO_TEST_CASE(WhatItCannotAnswerChangesNothing)
 }
 
 BOOST_AUTO_TEST_SUITE_END()
+
+} // namespace

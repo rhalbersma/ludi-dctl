@@ -12,6 +12,8 @@
 #include <utility>                  // pair
 #include <vector>                   // vector
 
+namespace {
+
 BOOST_AUTO_TEST_SUITE(DrefGames)
 
 // Plays games at random, and checks at each position what a program that referees a game relies on.
@@ -63,3 +65,5 @@ BOOST_AUTO_TEST_CASE(EveryVariantGoesFromStartToEndAndBack) // NOLINT(readabilit
 }
 
 BOOST_AUTO_TEST_SUITE_END()
+
+} // namespace
