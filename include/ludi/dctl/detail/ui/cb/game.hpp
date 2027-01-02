@@ -6,6 +6,7 @@
 #ifndef LUDI_DCTL_DETAIL_UI_CB_GAME_HPP
 #define LUDI_DCTL_DETAIL_UI_CB_GAME_HPP
 
+#include <ludi/dctl/detail/game/goals.hpp>      // goals
 #include <ludi/dctl/detail/ui/cb/interface.hpp> // board_size, game_type
 #include <ludi/dctl/detail/variant.hpp>         // variant, variants
 #include <ludi/geom/region.hpp>                 // IWYU pragma: keep; rect

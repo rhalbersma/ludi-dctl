@@ -19,11 +19,12 @@ BOOST_AUTO_TEST_SUITE(DrefGames)
 // Plays games at random, and checks at each position what a program that referees a game relies on.
 BOOST_AUTO_TEST_CASE(EveryVariantGoesFromStartToEndAndBack) // NOLINT(readability-function-cognitive-complexity): the macros of the checks
 {
-        auto random = std::minstd_rand(1); // NOLINT(cert-msc32-c,cert-msc51-cpp,bugprone-random-generator-seed): the same games every run
+        auto random              = std::minstd_rand(1); // NOLINT(cert-msc32-c,cert-msc51-cpp,bugprone-random-generator-seed): the same games every run
+        constexpr auto num_games = 5;
         for (auto const& e : dref::all_variants()) {
                 BOOST_TEST_CONTEXT(e.name)
                 {
-                        for (auto n = 0; n < 5; ++n) {
+                        for (auto n = 0; n < num_games; ++n) {
                                 auto const g  = e.create();
                                 auto const at = [&] -> std::pair<std::string, std::string> { return {g->fen(), g->hub_position()}; };
                                 auto before   = std::vector<std::pair<std::string, std::string>>();
