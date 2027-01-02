@@ -53,7 +53,7 @@ template<variant const& V>
         -> bool
 {
         try {
-                return pdn::read_line<V>(g).rest.empty();
+                return pdn::read_line<V>(g).rest.empty(); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
         } catch (std::invalid_argument const&) {
                 return false; // the position that it starts from
         }
