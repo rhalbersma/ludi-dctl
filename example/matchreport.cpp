@@ -4,13 +4,15 @@
 //          http://www.boost.org/LICENSE_1_0.txt)
 
 #include <ludi/dctl/ui/pdn.hpp> // game, ply, read_games
-#include <algorithm>            // find, max, replace_if
+#include <algorithm>            // find, max, replace_if, stable_sort
+#include <cmath>                // log10, sqrt
 #include <cstddef>              // size_t
 #include <cstdio>               // stderr
 #include <cstdlib>              // EXIT_FAILURE, EXIT_SUCCESS
 #include <exception>            // exception
 #include <format>               // format
 #include <fstream>              // ifstream
+#include <functional>           // greater
 #include <ios>                  // ios
 #include <iterator>             // istreambuf_iterator
 #include <optional>             // nullopt, optional
@@ -159,17 +161,46 @@ public:
                 return m_num_skipped;
         }
 
-        // The wins, losses and draws of each player, which BayesElo doesn't show.
+        // By how much the first of two players is better, with the margin of 95%, as Cute Chess has it and with the decimal that
+        // BayesElo leaves out. There is none where one of them has all the points.
+        [[nodiscard]] static auto difference(std::vector<player> const& players)
+                -> std::string
+        {
+                constexpr auto quantile = 1.959963984540054;
+                constexpr auto scale    = 400;
+
+                if (players.size() != 2) {
+                        return "";
+                }
+                auto const& p    = players.front();
+                auto const total = static_cast<double>(p.num_wins + p.num_losses + p.num_draws);
+                auto const win   = p.num_wins / total;
+                auto const loss  = p.num_losses / total;
+                auto const mean  = (1 + win - loss) / 2;
+                auto const error = quantile * std::sqrt((win + loss - ((win - loss) * (win - loss))) / total) / 2;
+                if (mean - error <= 0 or 1 <= mean + error) {
+                        return "";
+                }
+                constexpr auto elo = [](double score) -> double { return scale * std::log10(score / (1 - score)); };
+                return std::format("Elo difference: {:.1f} +/- {:.1f}\n", elo(mean), (elo(mean + error) - elo(mean - error)) / 2);
+        }
+
+        // The wins, losses and draws of each player, the best one first, which BayesElo doesn't show.
         [[nodiscard]] auto scores() const
                 -> std::string
         {
-                auto const names = m_players | std::views::transform([](player const& p) -> std::size_t { return p.name.size(); });
+                auto const points = [](player const& p) -> double {
+                        return static_cast<double>((2 * p.num_wins) + p.num_draws) / (p.num_wins + p.num_losses + p.num_draws);
+                };
+                auto players = m_players;
+                std::ranges::stable_sort(players, std::ranges::greater(), points);
+                auto const names = players | std::views::transform([](player const& p) -> std::size_t { return p.name.size(); });
                 auto const width = std::ranges::max(names);
                 auto result      = std::format("{:<{}}  {:>6} {:>6} {:>6}\n", "Name", width, "W", "L", "D");
-                for (auto const& p : m_players) {
+                for (auto const& p : players) {
                         result += std::format("{:<{}}  {:>6} {:>6} {:>6}\n", p.name, width, p.num_wins, p.num_losses, p.num_draws);
                 }
-                return result;
+                return result + difference(players);
         }
 
         // The ratings, and how likely in percent each player is to be better than each other, with the advantage of white and the

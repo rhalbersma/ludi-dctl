@@ -27,7 +27,7 @@ numbers are this repository's pull requests.
 - `example/cb_engine.hpp` and `example/dxp_engine.hpp` have all that the two bridges do, for another program that plays with
   the same engines and gets its lines of Hub from elsewhere than the standard input.
 - `example/matchreport.cpp`, in place of `example/results.cpp`, has BayesElo make ratings from PDN files in one go, with
-  `matchreport games.pdn | bayeselo`, and shows the wins, losses and draws of each player. It knows that in the files of
+  `matchreport games.pdn | bayeselo`, and shows the wins, losses and draws of each player, and the Elo difference of two with a decimal. It knows that in the files of
   CheckerBoard 1-0 is a win for black.
 - `example/dref` is the referee that was ludi-dref: twelve variants with three goals each as one class, `dref::game`, for a
   program that learns only while it runs which variant it plays. The program `dref` answers questions about them in text,
