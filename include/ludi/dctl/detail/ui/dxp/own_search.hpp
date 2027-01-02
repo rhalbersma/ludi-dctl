@@ -54,8 +54,8 @@ public:
                 if (actions.size() == 1) {
                         limits.depth = 1;
                 }
-                auto const finish = [any = actions[0], on_end = std::move(on_end)](iteration<action_type> const& found, bool was_stopped) mutable -> std::optional<record<state_type>> {
-                        return on_end(found.actions.empty() ? any : found.actions[0], was_stopped);
+                auto const finish = [any = actions[0], tell = std::move(on_end)](iteration<action_type> const& found, bool was_stopped) mutable -> std::optional<record<state_type>> {
+                        return tell(found.actions.empty() ? any : found.actions[0], was_stopped);
                 };
                 m_search.go(transition(), game, limits, false, [](auto const&) -> void {}, finish);
         }

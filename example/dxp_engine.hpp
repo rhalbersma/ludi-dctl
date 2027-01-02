@@ -6,23 +6,24 @@
 #ifndef EXAMPLE_DXP_ENGINE_HPP
 #define EXAMPLE_DXP_ENGINE_HPP
 
-#include "connection.hpp"       // connection, null_modem, tcp_socket
+#include "connection.hpp"       // connection, default_port, null_modem, tcp_socket
 #include "lines.hpp"            // channel
 #include "mailbox.hpp"          // mailbox
-#include <ludi/dctl/ui/dxp.hpp> // arrival, host, session
+#include <ludi/dctl/ui/dxp.hpp> // arrival, gamereq, guest, guest_session, host, read_message, session
 #include <ludi/dctl/ui/cb.hpp>  // games
 #include <ludi/dctl/ui/hub.hpp> // bridge, games
 #include <cstdint>              // uint16_t
 #include <cstdio>               // stderr
 #include <optional>             // optional
 #include <print>                // println
+#include <stdexcept>            // runtime_error
 #include <string>               // string
 #include <string_view>          // string_view
 #include <thread>               // jthread
 #include <utility>              // move
-#include <variant>              // variant
+#include <variant>              // holds_alternative, variant
 
-// An engine that follows the games of the DamExchange protocol, at the other end of a connection.
+// A program that speaks the DamExchange protocol, at the other end of a connection.
 namespace dxp_engine {
 
 namespace dxp = ludi::dctl::dxp;
@@ -63,35 +64,69 @@ public:
         auto operator=(listener&&) -> listener&      = delete;
 };
 
-// With a device it is a null modem, which has no port.
-[[nodiscard]] inline auto open(std::string const& host, std::uint16_t port, std::string const& device)
+// Where the other program is.
+struct place
+{
+        std::string host;
+        std::uint16_t port = default_port;
+        std::string device = {};    // of a null modem, instead of a host and port // NOLINT(readability-redundant-member-init)
+        bool is_to_ask     = false; // whether that program connects to this one and asks for the games, instead of waiting for that
+};
+
+[[nodiscard]] inline auto open(place const& p)
         -> layer1::connection
 {
         // Not with a conditional operator: Visual Studio 2022 copies its result, and a connection cannot be copied.
-        if (device.empty()) {
-                return layer1::tcp_socket(true, host, port, [](std::string_view text) -> void { std::println(stderr, "{}", text); });
+        if (p.device.empty()) {
+                return layer1::tcp_socket(not p.is_to_ask, p.host, p.port, [](std::string_view text) -> void { std::println(stderr, "{}", text); });
         }
-        return layer1::null_modem(true, device);
+        return layer1::null_modem(not p.is_to_ask, p.device);
 }
 
-// Has that engine play for a program that speaks Hub, whose lines come from listen until there are no more, and to which the
-// others go with say. The engine waits at a host and a port, or at the other end of a null modem, which is a device. The two have
-// to be set to the same variant.
-template<class Listen, class Say>
-void run(std::string const& host_name, std::uint16_t port, std::string const& device, Listen listen, Say say)
+template<class Host, template<class, class> class Session, class Channel>
+void serve(Channel& c, layer1::connection& line)
 {
         namespace draughts = hub::games;
         namespace small    = ludi::dctl::cb::games;
 
-        using host    = dxp::host<layer1::connection>;
+        auto h = Host(&line);
+        hub::bridge<Channel, Host, Session, draughts::normal, draughts::killer, draughts::breakthrough, draughts::frisian, draughts::losing, small::checkers, small::suicide, small::kingscourt, small::italian, small::pool, small::spanish, small::russian, small::brazilian, small::czech, small::thai>(&c, &h).run();
+}
+
+// Puts what the other program says in a mailbox, until it asks for a game.
+inline void wait_for_request(layer1::connection& line, mailbox<news>& inbox)
+{
+        for (auto has_asked = false; not has_asked;) {
+                auto text = line.receive();
+                if (not text) {
+                        throw std::runtime_error("the other program has left without asking for a game");
+                }
+                auto const m = dxp::read_message(*text);
+                has_asked    = m and std::holds_alternative<dxp::gamereq>(*m);
+                inbox.push(dxp::arrival(std::move(text)));
+        }
+}
+
+// Has that program play for one that speaks Hub, whose lines come from listen until there are no more, and to which the others go
+// with say. The two have to be set to the same variant. A program that asks for the games itself has to do so before the first line
+// gets an answer, as it takes a person to have it ask, and that should not count as thinking time.
+template<class Listen, class Say>
+void run(place const& p, Listen listen, Say say)
+{
         using channel = lines::channel<news, Listen, Say>;
 
-        auto line       = open(host_name, port, device);
-        auto inbox      = mailbox<news>();
-        auto h          = host(&line);
+        auto line  = open(p);
+        auto inbox = mailbox<news>();
+        if (p.is_to_ask) {
+                wait_for_request(line, inbox);
+        }
         auto const ears = listener(&line, &inbox);
         auto c          = channel(&inbox, std::move(listen), std::move(say));
-        hub::bridge<channel, host, dxp::session, draughts::normal, draughts::killer, draughts::breakthrough, draughts::frisian, draughts::losing, small::checkers, small::suicide, small::kingscourt, small::italian, small::pool, small::spanish, small::russian, small::brazilian, small::czech, small::thai>(&c, &h).run();
+        if (p.is_to_ask) {
+                serve<dxp::guest<layer1::connection>, dxp::guest_session>(c, line);
+        } else {
+                serve<dxp::host<layer1::connection>, dxp::session>(c, line);
+        }
 }
 
 } // namespace dxp_engine

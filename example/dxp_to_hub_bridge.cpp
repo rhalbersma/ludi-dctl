@@ -17,8 +17,9 @@
 #include <string>               // string
 #include <string_view>          // string_view
 
-// An engine for a program that speaks Hub, made out of one that follows the games of the DamExchange protocol, and waits for that
-// at a host and a port, or at the other end of a null modem. The two have to be set to the same variant.
+// An engine for a program that speaks Hub, made out of one that speaks the DamExchange protocol. That follows the games of this one,
+// and waits for it at a host and a port, or at the other end of a null modem. Or with wait, it connects to this one, which waits, and
+// asks for the games itself. The two have to be set to the same variant.
 // NOLINTNEXTLINE(bugprone-exception-escape): an error in reporting an error may end the program
 auto main(int argc, char* argv[]) -> int
 {
@@ -26,17 +27,19 @@ auto main(int argc, char* argv[]) -> int
 
         constexpr auto serial = std::string_view("serial=");
 
-        auto const args      = std::span(argv, static_cast<std::size_t>(argc));
-        auto const host_name = args.size() > 1 ? std::string(args[1]) : std::string();
+        auto const all       = std::span(argv, static_cast<std::size_t>(argc)).subspan(1);
+        auto const is_to_ask = not all.empty() and std::string_view(all[0]) == "wait";
+        auto const args      = all.subspan(is_to_ask ? 1 : 0);
+        auto const host_name = args.empty() ? std::string() : std::string(args[0]);
         auto const is_serial = host_name.starts_with(serial);
         auto const device    = is_serial ? host_name.substr(serial.size()) : std::string();
-        auto const port      = args.size() > 2 ? hub::read_number<std::uint16_t>(args[2]) : default_port;
-        if (args.size() < 2 or args.size() > (is_serial ? 2U : 3U) or (is_serial and device.empty()) or not port) {
-                std::println(stderr, "usage: dxp_to_hub_bridge HOST [PORT] | serial=DEVICE");
+        auto const port      = args.size() > 1 ? hub::read_number<std::uint16_t>(args[1]) : default_port;
+        if (args.empty() or args.size() > (is_serial ? 1U : 2U) or (is_serial and device.empty()) or not port) {
+                std::println(stderr, "usage: dxp_to_hub_bridge [wait] HOST [PORT] | serial=DEVICE");
                 return EXIT_FAILURE;
         }
         try {
-                dxp_engine::run(host_name, *port, device, lines::from_standard_input, lines::to_standard_output);
+                dxp_engine::run({.host = host_name, .port = *port, .device = device, .is_to_ask = is_to_ask}, lines::from_standard_input, lines::to_standard_output);
                 return EXIT_SUCCESS;
         } catch (std::exception const& e) {
                 // The program that speaks Hub shows it to its user.

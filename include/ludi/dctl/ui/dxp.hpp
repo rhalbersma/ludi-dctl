@@ -9,6 +9,7 @@
 
 #include <ludi/dctl/detail/ui/dxp/connection.hpp> // IWYU pragma: export; connection
 #include <ludi/dctl/detail/ui/dxp/engine.hpp>     // IWYU pragma: export; default_num_actions, engine, match, tally
+#include <ludi/dctl/detail/ui/dxp/guest.hpp>      // IWYU pragma: export; guest, guest_session
 #include <ludi/dctl/detail/ui/dxp/host.hpp>       // IWYU pragma: export; arrival, host, session
 #include <ludi/dctl/detail/ui/dxp/message.hpp>    // IWYU pragma: export; acceptance_code, back_code, backacc, backreq, chat, color, gameacc, gameend, gamereq, message, move, read_message, reason_code, starting_position, stop_code, write_message
 #include <ludi/dctl/detail/ui/dxp/null_modem.hpp> // IWYU pragma: export; null_modem

@@ -8,8 +8,11 @@ numbers are this repository's pull requests.
 
 ### Added
 
-- `example/hub_to_dxp_bridge.cpp` has an engine that speaks Hub play the games that another program asks for over the
-  DamExchange protocol, such as KingsRow with its "Make DXP connection".
+- `example/hub_to_dxp_bridge.cpp` has an engine that speaks Hub play with another program over the DamExchange protocol.
+  With `follow` it plays the games that the other program asks for, such as KingsRow with its "Make DXP connection", and
+  with `initiate` it asks for them itself.
+- `example/dxp_to_hub_bridge.cpp` takes `wait` for a program that connects to it and asks for the games itself.
+  `dxp::guest` and `dxp::guest_session` have that side of the bridge.
 - `hub::client` has an engine that speaks Hub find the actions, and `hub::prepare` gets one ready. `dxp::engine` takes
   `hub::client`, or anything else with the same functions, in place of the search of this library.
 - `example/dxp_to_hub_bridge.cpp` connects over a null modem too, with `dxp_to_hub_bridge serial=DEVICE`, for a program
@@ -33,6 +36,8 @@ numbers are this repository's pull requests.
 
 ### Changed
 
+- `hub::bridge` tells why its engine cannot start on a move: `go` of a session returns a `std::expected` instead of a
+  `bool`.
 - `dxp::host` asks for a game of 75 moves when its parameter `moves` is not set, as it did without a limit before. Some
   programs take a game without a limit for one of no moves at all, and end it at once.
 - `hub::bridge` ends the game of a program that it leaves, and `dxp::session` has a program end the game that it is

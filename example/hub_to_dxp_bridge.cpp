@@ -5,6 +5,7 @@
 
 #include "child_process.hpp"    // child_process
 #include "connection.hpp"       // connection, default_port, null_modem, tcp_socket
+#include "dxp_match.hpp"        // options, play, set, usage
 #include <ludi/dctl/ui/cb.hpp>  // games
 #include <ludi/dctl/ui/dxp.hpp> // engine
 #include <ludi/dctl/ui/hub.hpp> // client, games, prepare, read_number
@@ -38,7 +39,7 @@ void report(std::string_view text)
 
 struct options
 {
-        std::string variant                                         = "normal";
+        dxp_match::options match;
         std::string host                                            = "127.0.0.1";
         std::uint16_t port                                          = default_port;
         std::string serial                                          = {}; // the device of a null modem, instead of a host and port // NOLINT(readability-redundant-member-init)
@@ -51,9 +52,7 @@ void set(options& o, std::string_view name, std::string_view value)
         constexpr auto parameter = std::string_view("param.");
 
         auto const port = hub::read_number<std::uint16_t>(value);
-        if (name == "variant") {
-                o.variant = value;
-        } else if (name == "host") {
+        if (name == "host") {
                 o.host = value;
         } else if (name == "port" and port) {
                 o.port = *port;
@@ -61,7 +60,7 @@ void set(options& o, std::string_view name, std::string_view value)
                 o.serial = value;
         } else if (name.starts_with(parameter)) {
                 o.parameters.emplace_back(name.substr(parameter.size()), value);
-        } else {
+        } else if (not dxp_match::set(o.match, name, value)) {
                 throw std::invalid_argument(std::format("there is no option {}={}", name, value));
         }
 }
@@ -70,8 +69,9 @@ void set(options& o, std::string_view name, std::string_view value)
 [[nodiscard]] auto read_options(std::span<char const* const> args)
         -> options
 {
-        auto o = options();
-        for (auto const* const arg : args.subspan(1)) {
+        auto const side = args.size() > 1 ? std::string_view(args[1]) : std::string_view();
+        auto o          = options{.match = {.is_initiator = side == "initiate"}};
+        for (auto const* const arg : args.subspan(side == "initiate" or side == "follow" ? 2 : 1)) {
                 auto const text  = std::string_view(arg);
                 auto const equal = text.find('=');
                 if (o.command.empty() and equal != std::string_view::npos) {
@@ -81,7 +81,7 @@ void set(options& o, std::string_view name, std::string_view value)
                 }
         }
         if (o.command.empty()) {
-                throw std::invalid_argument("usage: hub_to_dxp_bridge [variant=normal] [host=127.0.0.1] [port=27531] [serial=DEVICE] [param.NAME=VALUE]... ENGINE [ARGUMENT]...");
+                throw std::invalid_argument(std::format("usage: hub_to_dxp_bridge follow|initiate [host=127.0.0.1] [port=27531] [serial=DEVICE] [param.NAME=VALUE]... {} ENGINE [ARGUMENT]...", dxp_match::usage));
         }
         return o;
 }
@@ -119,9 +119,9 @@ public:
 {
         // Not with a conditional operator: Visual Studio 2022 copies its result, and a connection cannot be copied.
         if (o.serial.empty()) {
-                return layer1::tcp_socket(false, o.host, o.port, report);
+                return layer1::tcp_socket(o.match.is_initiator, o.host, o.port, report);
         }
-        return layer1::null_modem(false, o.serial);
+        return layer1::null_modem(o.match.is_initiator, o.serial);
 }
 
 template<class Game>
@@ -138,16 +138,16 @@ void play(options const& o)
                 report(text);
                 line.close(); // as there will be no more moves
         };
-        auto e         = dxp::engine<Game::variant, layer1::connection, search_type>(&line, name, report, false, std::in_place, &process, fail); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        auto const sum = e.follow();
+        auto e = dxp::engine<Game::variant, layer1::connection, search_type>(&line, name, report, false, std::in_place, &process, fail); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        dxp_match::play<Game>(o.match, name, e);
         line.close();
-        report(std::format("{} won, {} drawn, {} lost, {} unfinished", sum.wins, sum.draws, sum.losses, sum.unfinished));
 }
 
 } // namespace
 
-// Has an engine that speaks Hub play the games that a program asks for over the DamExchange protocol. It waits for a connection
-// from that program, at a port or at the other end of a null modem, and ends with it. The two have to be set to the same variant.
+// Has an engine that speaks Hub play with another program over the DamExchange protocol. With follow it waits for a connection from
+// that program, and plays the games that it asks for. With initiate it connects to that program, which waits, and asks for a match. The
+// other side is at a port, or at the other end of a null modem. The two have to be set to the same variant.
 // NOLINTNEXTLINE(bugprone-exception-escape): an error in reporting an error may end the program
 auto main(int argc, char* argv[]) -> int
 {
@@ -157,10 +157,10 @@ auto main(int argc, char* argv[]) -> int
         try {
                 auto const o   = read_options(std::span(argv, static_cast<std::size_t>(argc)));
                 auto const run = [&]<class... Games>(std::type_identity<Games>...) -> bool {
-                        return ((o.variant == Games::name and (play<Games>(o), true)) or ...);
+                        return ((o.match.variant == Games::name and (play<Games>(o), true)) or ...);
                 };
                 if (not run(std::type_identity<games::normal>(), std::type_identity<games::killer>(), std::type_identity<games::breakthrough>(), std::type_identity<games::frisian>(), std::type_identity<games::losing>(), std::type_identity<small::checkers>(), std::type_identity<small::suicide>(), std::type_identity<small::kingscourt>(), std::type_identity<small::italian>(), std::type_identity<small::pool>(), std::type_identity<small::spanish>(), std::type_identity<small::russian>(), std::type_identity<small::brazilian>(), std::type_identity<small::czech>(), std::type_identity<small::thai>())) {
-                        throw std::invalid_argument(std::format("there is no variant {}", o.variant));
+                        throw std::invalid_argument(std::format("there is no variant {}", o.match.variant));
                 }
                 return EXIT_SUCCESS;
         } catch (std::exception const& e) {

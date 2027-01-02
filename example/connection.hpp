@@ -205,7 +205,7 @@ public:
                                 throw std::runtime_error(std::format("no program is waiting for a connection at {}:{}", host, port));
                         }
                 } else {
-                        auto a = boost::asio::ip::tcp::acceptor(context, boost::asio::ip::tcp::endpoint(boost::asio::ip::make_address(host), port));
+                        auto a = boost::asio::ip::tcp::acceptor(context, boost::asio::ip::tcp::endpoint(boost::asio::ip::make_address(host == "localhost" ? "127.0.0.1" : host), port));
                         log(std::format("waiting for an initiator at {}:{}", host, port));
                         a.accept(s);
                 }

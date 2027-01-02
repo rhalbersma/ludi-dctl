@@ -18,7 +18,7 @@
 #include <algorithm>                                 // clamp, find_if, min
 #include <chrono>                                    // floor, minutes, steady_clock
 #include <concepts>                                  // same_as
-#include <expected>                                  // unexpected
+#include <expected>                                  // expected, unexpected
 #include <format>                                    // format
 #include <optional>                                  // nullopt, optional
 #include <string>                                    // string, to_string
@@ -283,32 +283,32 @@ public:
                 }
         }
 
-        // Returns whether there is an answer to come.
+        // Returns why there is no answer to come, if so.
         [[nodiscard]] auto go(match_type const& m, hub::level const& l)
-                -> bool
+                -> std::expected<void, std::string>
         {
                 auto const& target = m_target.emplace(m.record.state());
                 m_level            = l;
                 m_has_ended        = false;
                 if (m_host->is_closed()) {
-                        return false;
+                        return std::unexpected("the connection is closed");
                 }
                 if (not m_known) {
                         if (m_phase == phase::idle) {
                                 ask(target);
                         }
-                        return true; // or it asks once the last game is over
+                        return {}; // or it asks once the last game is over
                 }
                 auto const actions = transition::actions(*m_known);
                 auto const it      = std::ranges::find_if(actions, [&](auto const& a) -> bool { return transition::result(*m_known, a) == target; });
                 if (it == actions.end()) {
                         end();
-                        return true;
+                        return {};
                 }
                 m_host->send(to_move(*it, clock::now() - m_last_answer));
                 m_known = target;
                 m_phase = phase::playing;
-                return true;
+                return {};
         }
 
         // The protocol has no way to ask for a move at once.

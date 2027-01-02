@@ -22,7 +22,7 @@
 #include <atomic>                                    // atomic_ref, memory_order_relaxed
 #include <chrono>                                    // duration, milliseconds, seconds
 #include <concepts>                                  // same_as
-#include <expected>                                  // unexpected
+#include <expected>                                  // expected, unexpected
 #include <format>                                    // format
 #include <optional>                                  // nullopt, optional
 #include <span>                                      // span
@@ -319,13 +319,13 @@ public:
                 m_is_new = true;
         }
 
-        // Returns whether there is an answer to come, as there always is.
+        // Returns why there is no answer to come, if so, but there always is one.
         [[nodiscard]] auto go(match_type const& m, hub::level const& l)
-                -> bool
+                -> std::expected<void, std::string>
         {
                 m_state = m.record.state();
                 m_host->start(with_time({.from = to_position<G>(*m_state), .info = std::exchange(m_is_new, false) ? static_cast<int>(reset_moves) : 0, .history = history(m)}, l, m_host->habits()));
-                return true;
+                return {};
         }
 
         void stop()

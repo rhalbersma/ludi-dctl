@@ -180,7 +180,7 @@ public:
                         return;
                 }
                 m_is_stopped = false;
-                m_question.emplace(game.state(), [on_end = std::move(on_end)](std::optional<action_type> const& a, bool was_stopped) mutable -> void { static_cast<void>(on_end(a, was_stopped)); });
+                m_question.emplace(game.state(), [tell = std::move(on_end)](std::optional<action_type> const& a, bool was_stopped) mutable -> void { static_cast<void>(tell(a, was_stopped)); });
 
                 auto moves = std::string();
                 for (auto const& a : actions) {

@@ -84,7 +84,8 @@ class bridge
         bool m_is_thinking  = false;
         bool m_is_pondering = false; // on what the engine does not know of
         bool m_has_quit     = false;
-        std::deque<std::string> m_postponed; // until the engine has answered
+        std::deque<std::string> m_postponed;         // until the engine has answered
+        std::vector<typename Engine::event> m_early; // before there was a game to hear them
 
         void send_error(std::string_view message)
         {
@@ -145,13 +146,16 @@ class bridge
                         return false;
                 }
                 auto& t = m_table.template emplace<table<G>>(session_type<G>(m_engine), std::nullopt);
+                for (auto const& e : std::exchange(m_early, {})) {
+                        static_cast<void>(t.session.hear(e));
+                }
                 // Many engines load what they need as they search for the first time, which is not to count in a game.
                 m_is_preparing = session_type<G>::has_slow_start;
                 if (m_is_preparing) {
                         constexpr auto first_time = std::chrono::milliseconds(100);
 
-                        auto const s  = initial_state<G::variant>();                                                                                                  // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                        m_is_thinking = t.session.go({.start = s, .actions = {}, .record = record<state<G::variant>>(s, G::variant.draws)}, {.average = first_time}); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                        auto const s  = initial_state<G::variant>();                                                                                                              // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                        m_is_thinking = t.session.go({.start = s, .actions = {}, .record = record<state<G::variant>>(s, G::variant.draws)}, {.average = first_time}).has_value(); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 } else {
                         m_channel->send("ready");
                 }
@@ -201,8 +205,10 @@ class bridge
                         send_error("there is no position to search");
                 } else if (transition::actions(t.match->record.state()).empty()) {
                         send_error("the side to move has no moves");
-                } else if (m_is_thinking = t.session.go(*t.match, l); not m_is_thinking) {
-                        give_up("the engine is gone");
+                } else if (auto const started = t.session.go(*t.match, l); started) {
+                        m_is_thinking = true;
+                } else {
+                        give_up(started.error());
                 }
         }
 
@@ -282,7 +288,8 @@ class bridge
         void hear(Engine::event const& e)
         {
                 if (std::holds_alternative<std::monostate>(m_table)) {
-                        return; // nothing was asked
+                        m_early.push_back(e);
+                        return;
                 }
                 with_table([&](auto& t) -> void {
                         auto const answer = t.session.hear(e);
