@@ -356,18 +356,18 @@ class games_reader
                         auto const ch = peek();
                         if (ch == '{') {
                                 take(1);
-                                result.push_back({comment{read_until('}', "a comment does not end")}});
+                                result.emplace_back(comment{read_until('}', "a comment does not end")});
                         } else if (ch == '$') {
                                 take(1);
-                                result.push_back({glyph{to_number(read_digits())}});
+                                result.emplace_back(glyph{to_number(read_digits())});
                         } else if (ch == '/') {
                                 take(1);
-                                result.push_back({change{read_until('/', "a position between slashes does not end")}});
+                                result.emplace_back(change{read_until('/', "a position between slashes does not end")});
                         } else if (ch == '(') {
                                 take(1);
-                                result.push_back({read_variation(depth)});
+                                result.emplace_back(read_variation(depth));
                         } else if (auto const rest = m_text; (is_digit(ch) or ('a' <= ch and ch <= 'z')) and read_result().empty()) {
-                                result.push_back({read_ply(t)});
+                                result.emplace_back(read_ply(t));
                                 t.reset();
                                 is_due = false;
                         } else {
