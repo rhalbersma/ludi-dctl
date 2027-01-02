@@ -249,15 +249,15 @@ public:
 } // namespace
 
 // An engine for a program that speaks Hub, made out of one for CheckerBoard. It is to start in the folder of CheckerBoard, where
-// the engines look for their files. Each start is with the defaults of the engine, whatever its settings in CheckerBoard are.
+// the engines look for their files. GAME is for an engine that says it plays another one, such as brazilian. Each start is with the defaults of the engine, whatever its settings in CheckerBoard are.
 // NOLINTNEXTLINE(bugprone-exception-escape): an error in reporting an error may end the program
 auto main(int argc, char* argv[]) -> int
 {
         namespace games = cb::games;
 
         auto const args = std::span(argv, static_cast<std::size_t>(argc));
-        if (args.size() != 2) {
-                std::println(stderr, "usage: cb_to_hub_bridge LIBRARY");
+        if (args.size() != 2 and args.size() != 3) {
+                std::println(stderr, "usage: cb_to_hub_bridge LIBRARY [GAME]");
                 return EXIT_FAILURE;
         }
         try {
@@ -270,9 +270,9 @@ auto main(int argc, char* argv[]) -> int
 
                 auto inbox = mailbox<news>();
                 auto p     = plugin(args[1]);
-                auto h     = host(&p, &inbox);
+                auto h     = host(&p, &inbox, args.size() == 3 ? std::optional<std::string>(args[2]) : std::nullopt);
                 auto c     = channel(&inbox);
-                hub::bridge<channel, host, cb::session, games::checkers, games::suicide, games::kingscourt, games::italian, games::pool, games::spanish, games::russian, games::brazilian, games::czech, games::thai>(&c, &h).run();
+                hub::bridge<channel, host, cb::session, games::checkers, games::suicide, games::kingscourt, games::italian, games::pool, games::spanish, games::russian, games::russian_giveaway, games::brazilian, games::czech, games::thai>(&c, &h).run();
                 return EXIT_SUCCESS;
         } catch (std::exception const& e) {
                 // The program that speaks Hub shows it to its user.

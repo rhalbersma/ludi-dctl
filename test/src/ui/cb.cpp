@@ -31,7 +31,7 @@ using namespace ludi::dctl;
 
 using all_games = std::tuple<
         cb::games::checkers, cb::games::suicide, cb::games::kingscourt, cb::games::italian, cb::games::pool,
-        cb::games::spanish, cb::games::russian, cb::games::brazilian, cb::games::czech, cb::games::thai>;
+        cb::games::spanish, cb::games::russian, cb::games::russian_giveaway, cb::games::brazilian, cb::games::czech, cb::games::thai>;
 
 [[nodiscard]] auto at(cb::board& b, cb::coor c)
         -> int&

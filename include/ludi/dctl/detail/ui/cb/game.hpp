@@ -77,6 +77,14 @@ struct russian
         static constexpr auto const& variant = variants::russian;
 };
 
+// It moves as in the one before, which CheckerBoard takes it for.
+struct russian_giveaway
+{
+        static constexpr auto name    = std::string_view("russian-giveaway");
+        static constexpr auto type    = game_type::russian;
+        static constexpr auto variant = variants::russian | goals::misere;
+};
+
 struct brazilian
 {
         static constexpr auto name           = std::string_view("brazilian");

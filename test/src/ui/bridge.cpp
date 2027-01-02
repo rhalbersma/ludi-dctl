@@ -394,6 +394,21 @@ BOOST_AUTO_TEST_CASE(AnEngineThatWasStoppedBeforeItHadAMoveSearchesAgain)
         BOOST_CHECK(p.times == std::vector({asked, at_least}));
 }
 
+BOOST_AUTO_TEST_CASE(TheUserCanNameTheGameOfAnEngine)
+{
+        auto p           = slow_plugin();
+        auto s           = board_script({});
+        using host       = cb::host<slow_plugin, at_once, board_script>;
+        auto const plain = host(&p, &s);
+        auto const named = host(&p, &s, "russian-giveaway");
+
+        // It doesn't say what it plays, which is then checkers.
+        BOOST_CHECK(plain.plays(std::type_identity<cb::games::checkers>()));
+        BOOST_CHECK(not plain.plays(std::type_identity<cb::games::russian_giveaway>()));
+        BOOST_CHECK(named.plays(std::type_identity<cb::games::russian_giveaway>()));
+        BOOST_CHECK(not named.plays(std::type_identity<cb::games::checkers>()));
+}
+
 BOOST_AUTO_TEST_CASE(TheTimeForAnActionCanComeFromTheProgram)
 {
         auto const r = cb::with_time({}, {.time = ms(1'000), .increment = ms(10), .average = ms(20)});

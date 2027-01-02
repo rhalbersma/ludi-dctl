@@ -10,6 +10,8 @@ numbers are this repository's pull requests.
 
 - `example/dxp_to_hub_bridge.cpp` connects over a null modem too, with `dxp_to_hub_bridge serial=DEVICE`, for a program
   that is set to a serial port, real or virtual.
+- `example/cb_to_hub_bridge.cpp` takes the name of a game, for an engine that says it plays another one than it does, and
+  plays Russian giveaway too.
 - `example/matchreport.cpp`, in place of `example/results.cpp`, has BayesElo make ratings from PDN files in one go, with
   `matchreport games.pdn | bayeselo`.
 

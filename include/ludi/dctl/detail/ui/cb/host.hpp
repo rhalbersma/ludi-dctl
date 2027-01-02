@@ -116,6 +116,7 @@ class host
 {
         Plugin* m_plugin;
         Inbox* m_inbox;
+        std::optional<std::string> m_game;
         std::string m_name;
         std::optional<int> m_type;
         int m_play_now        = 0;
@@ -159,9 +160,11 @@ class host
 public:
         using event = response;
 
-        [[nodiscard]] host(Plugin* p, Inbox* inbox)
+        // An engine can take its game for another one, or for none at all. So the user can name it.
+        [[nodiscard]] host(Plugin* p, Inbox* inbox, std::optional<std::string> game = {})
                 : m_plugin(p)
                 , m_inbox(inbox)
+                , m_game(std::move(game))
                 , m_name(ask("name").value_or("CheckerBoard engine"))
                 , m_type(hub::read_number<int>(ask("get gametype").value_or("")))
         {}
@@ -177,7 +180,7 @@ public:
         [[nodiscard]] auto plays(std::type_identity<G> /* game */) const
                 -> bool
         {
-                return m_type.value_or(std::to_underlying(game_type::english)) == std::to_underlying(G::type);
+                return m_game ? *m_game == G::name : m_type.value_or(std::to_underlying(game_type::english)) == std::to_underlying(G::type);
         }
 
         // Whether the engine gets to see the clock and its increment.
