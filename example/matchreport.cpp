@@ -3,8 +3,8 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/dctl/ui/pdn.hpp> // game, read_games
-#include <algorithm>            // find, replace_if
+#include <ludi/dctl/ui/pdn.hpp> // game, ply, read_games
+#include <algorithm>            // find, max, replace_if
 #include <cstddef>              // size_t
 #include <cstdio>               // stderr
 #include <cstdlib>              // EXIT_FAILURE, EXIT_SUCCESS
@@ -15,20 +15,71 @@
 #include <iterator>             // istreambuf_iterator
 #include <optional>             // nullopt, optional
 #include <print>                // print, println
+#include <ranges>               // transform
 #include <span>                 // span
 #include <stdexcept>            // runtime_error
 #include <string>               // string
 #include <string_view>          // string_view
+#include <variant>              // get_if
 #include <vector>               // vector
 
 namespace {
 
 namespace pdn = ludi::dctl::pdn;
 
+// The highest number in a text, or nothing where its squares have letters, as in c3-d4.
+[[nodiscard]] auto highest_square(std::string_view text)
+        -> std::optional<int>
+{
+        constexpr auto base = 10;
+
+        auto highest = 0;
+        auto number  = 0;
+        for (auto const ch : text) {
+                if ('a' <= ch and ch <= 'h') {
+                        return std::nullopt;
+                }
+                number  = '0' <= ch and ch <= '9' ? (base * number) + (ch - '0') : 0;
+                highest = std::max(highest, number);
+        }
+        return highest > 0 ? std::optional(highest) : std::nullopt;
+}
+
+// Whether 1-0 is a win for black. So it is for CheckerBoard, and others that have it for the side that begins, in checkers, where
+// that is black. They don't say which game it is. Without a position the first action tells, as white never begins on the
+// squares up to 20. A position on 8x8 is taken to be one of checkers.
+[[nodiscard]] auto is_for_black(pdn::game const& g)
+        -> bool
+{
+        constexpr auto last_of_black   = 20;
+        constexpr auto last_of_a_board = 32;
+
+        if (g.find("GameType") or g.find("Variant")) {
+                return false;
+        }
+        if (auto const position = g.find("FEN"); position) {
+                return highest_square(*position).value_or(last_of_a_board + 1) <= last_of_a_board;
+        }
+        for (auto const& i : g.items) {
+                if (auto const* const first = std::get_if<pdn::ply>(&i.value); first != nullptr) {
+                        return highest_square(first->action).value_or(last_of_black + 1) <= last_of_black;
+                }
+        }
+        return false;
+}
+
 // What BayesElo is told: the players, by their number, and the results.
 class report
 {
-        std::vector<std::string> m_players;
+        struct player
+        {
+                std::string name;
+                int num_wins   = 0;
+                int num_losses = 0;
+                int num_draws  = 0;
+        };
+
+        std::vector<player> m_players;
         std::string m_commands = "prompt off\n";
         int m_num_games        = 0;
         int m_num_skipped      = 0;
@@ -57,14 +108,20 @@ class report
                 return name;
         }
 
-        [[nodiscard]] auto player(std::string_view name)
+        static void count(player& p, int num_points)
+        {
+                ++(num_points == 2 ? p.num_wins : num_points == 1 ? p.num_draws
+                                                                  : p.num_losses);
+        }
+
+        [[nodiscard]] auto number_of(std::string_view name)
                 -> std::size_t
         {
-                auto const it     = std::ranges::find(m_players, name);
+                auto const it     = std::ranges::find(m_players, name, &player::name);
                 auto const number = static_cast<std::size_t>(it - m_players.begin());
                 if (it == m_players.end()) {
-                        m_players.emplace_back(name);
-                        m_commands += std::format("addplayer {}\n", to_parameter(m_players.back()));
+                        m_players.push_back({.name = std::string(name)});
+                        m_commands += std::format("addplayer {}\n", to_parameter(m_players.back().name));
                 }
                 return number;
         }
@@ -81,9 +138,12 @@ public:
                         ++m_num_skipped;
                         return;
                 }
-                auto const w = player(white);
-                auto const b = player(black);
-                m_commands += std::format("addresult {} {} {}\n", w, b, *result);
+                auto const w               = number_of(white);
+                auto const b               = number_of(black);
+                auto const points_of_white = is_for_black(g) ? 2 - *result : *result;
+                m_commands += std::format("addresult {} {} {}\n", w, b, points_of_white);
+                count(m_players[w], points_of_white);
+                count(m_players[b], 2 - points_of_white);
                 ++m_num_games;
         }
 
@@ -99,12 +159,25 @@ public:
                 return m_num_skipped;
         }
 
-        // The ratings, and how likely each player is to be better than each other, with the advantage of white and the
+        // The wins, losses and draws of each player, which BayesElo doesn't show.
+        [[nodiscard]] auto scores() const
+                -> std::string
+        {
+                auto const names = m_players | std::views::transform([](player const& p) -> std::size_t { return p.name.size(); });
+                auto const width = std::ranges::max(names);
+                auto result      = std::format("{:<{}}  {:>6} {:>6} {:>6}\n", "Name", width, "W", "L", "D");
+                for (auto const& p : m_players) {
+                        result += std::format("{:<{}}  {:>6} {:>6} {:>6}\n", p.name, width, p.num_wins, p.num_losses, p.num_draws);
+                }
+                return result;
+        }
+
+        // The ratings, and how likely in percent each player is to be better than each other, with the advantage of white and the
         // frequency of draws estimated from the games. An x closes what elo opens, and the last one the program.
         [[nodiscard]] auto commands() const
                 -> std::string
         {
-                return m_commands + std::format("elo\n  mm 1 1\n  exactdist\n  ratings\n  los 0 {} 4\nx\nx\n", m_players.size());
+                return m_commands + std::format("elo\n  mm 1 1\n  exactdist\n  ratings\n  los 0 {} 3\nx\nx\n", m_players.size());
         }
 };
 
@@ -125,7 +198,8 @@ public:
 //
 //     matchreport match1.pdn match2.pdn | bayeselo
 //
-// A file that is no PDN gets a message, and the others go on. So does a game without a result or a name.
+// The wins, losses and draws go to the screen. A file that is no PDN gets a message, and the others go on. So does a game without
+// a result or a name.
 auto main(int argc, char* argv[])
         -> int
 {
@@ -154,6 +228,7 @@ auto main(int argc, char* argv[])
                         std::println(stderr, "there are no games to report");
                         return EXIT_FAILURE;
                 }
+                std::println(stderr, "{}", r.scores());
                 std::print("{}", r.commands());
         } catch (...) {
                 return EXIT_FAILURE;

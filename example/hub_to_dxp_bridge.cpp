@@ -70,8 +70,8 @@ void set(options& o, std::string_view name, std::string_view value)
         -> options
 {
         auto const side = args.size() > 1 ? std::string_view(args[1]) : std::string_view();
-        auto o          = options{.match = {.is_initiator = side == "initiate"}};
-        for (auto const* const arg : args.subspan(side == "initiate" or side == "follow" ? 2 : 1)) {
+        auto o          = options{.match = {.is_initiator = side == "initiator"}};
+        for (auto const* const arg : args.subspan(side == "initiator" or side == "follower" ? 2 : 1)) {
                 auto const text  = std::string_view(arg);
                 auto const equal = text.find('=');
                 if (o.command.empty() and equal != std::string_view::npos) {
@@ -81,7 +81,7 @@ void set(options& o, std::string_view name, std::string_view value)
                 }
         }
         if (o.command.empty()) {
-                throw std::invalid_argument(std::format("usage: hub_to_dxp_bridge follow|initiate [host=127.0.0.1] [port=27531] [serial=DEVICE] [param.NAME=VALUE]... {} ENGINE [ARGUMENT]...", dxp_match::usage));
+                throw std::invalid_argument(std::format("usage: hub_to_dxp_bridge [follower|initiator] [host=127.0.0.1] [port=27531] [serial=DEVICE] [param.NAME=VALUE]... {} ENGINE [ARGUMENT]...", dxp_match::usage));
         }
         return o;
 }
@@ -145,9 +145,9 @@ void play(options const& o)
 
 } // namespace
 
-// Has an engine that speaks Hub play with another program over the DamExchange protocol. With follow it waits for a connection from
-// that program, and plays the games that it asks for. With initiate it connects to that program, which waits, and asks for a match. The
-// other side is at a port, or at the other end of a null modem. The two have to be set to the same variant.
+// Has an engine that speaks Hub play with another program over the DamExchange protocol. As the follower it waits for a connection
+// from that program, and plays the games that it asks for. As the initiator it connects to that program, which waits, and asks for a
+// match. The other side is at a port, or at the other end of a null modem. The two have to be set to the same variant.
 // NOLINTNEXTLINE(bugprone-exception-escape): an error in reporting an error may end the program
 auto main(int argc, char* argv[]) -> int
 {

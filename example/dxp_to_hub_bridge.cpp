@@ -17,9 +17,9 @@
 #include <string>               // string
 #include <string_view>          // string_view
 
-// An engine for a program that speaks Hub, made out of one that speaks the DamExchange protocol. That follows the games of this one,
-// and waits for it at a host and a port, or at the other end of a null modem. Or with wait, it connects to this one, which waits, and
-// asks for the games itself. The two have to be set to the same variant.
+// An engine for a program that speaks Hub, made out of one that speaks the DamExchange protocol. As the follower, which it
+// is if nothing is said, that waits for this one at a host and a port, or at the other end of a null modem, and plays the games that
+// this one asks for. As the initiator, it connects to this one, which waits, and asks for the games itself. The two have to be set to the same variant.
 // NOLINTNEXTLINE(bugprone-exception-escape): an error in reporting an error may end the program
 auto main(int argc, char* argv[]) -> int
 {
@@ -28,14 +28,15 @@ auto main(int argc, char* argv[]) -> int
         constexpr auto serial = std::string_view("serial=");
 
         auto const all       = std::span(argv, static_cast<std::size_t>(argc)).subspan(1);
-        auto const is_to_ask = not all.empty() and std::string_view(all[0]) == "wait";
-        auto const args      = all.subspan(is_to_ask ? 1 : 0);
+        auto const role      = all.empty() ? std::string_view() : std::string_view(all[0]);
+        auto const is_to_ask = role == "initiator";
+        auto const args      = all.subspan(is_to_ask or role == "follower" ? 1 : 0);
         auto const host_name = args.empty() ? std::string() : std::string(args[0]);
         auto const is_serial = host_name.starts_with(serial);
         auto const device    = is_serial ? host_name.substr(serial.size()) : std::string();
         auto const port      = args.size() > 1 ? hub::read_number<std::uint16_t>(args[1]) : default_port;
         if (args.empty() or args.size() > (is_serial ? 1U : 2U) or (is_serial and device.empty()) or not port) {
-                std::println(stderr, "usage: dxp_to_hub_bridge [wait] HOST [PORT] | serial=DEVICE");
+                std::println(stderr, "usage: dxp_to_hub_bridge [follower|initiator] HOST [PORT] | serial=DEVICE");
                 return EXIT_FAILURE;
         }
         try {

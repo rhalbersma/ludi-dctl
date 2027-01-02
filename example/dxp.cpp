@@ -24,7 +24,6 @@
 namespace {
 
 namespace dxp = ludi::dctl::dxp;
-namespace hub = ludi::dctl::hub;
 
 // The standard input and output, which have the messages and nothing else.
 class console
@@ -81,10 +80,10 @@ void set(options& o, std::string_view name, std::string_view value)
 [[nodiscard]] auto read_options(std::span<char const* const> args)
         -> options
 {
-        if (args.size() < 2 or (std::string_view(args[1]) != "follow" and std::string_view(args[1]) != "initiate")) {
-                throw std::invalid_argument(std::format("usage: dxp follow|initiate [hash=64] [ponder=true] [end=null] {}", dxp_match::usage));
+        if (args.size() < 2 or (std::string_view(args[1]) != "follower" and std::string_view(args[1]) != "initiator")) {
+                throw std::invalid_argument(std::format("usage: dxp follower|initiator [hash=64] [ponder=true] [end=null] {}", dxp_match::usage));
         }
-        auto o = options{.match = {.is_initiator = std::string_view(args[1]) == "initiate"}};
+        auto o = options{.match = {.is_initiator = std::string_view(args[1]) == "initiator"}};
         for (auto const* const arg : args.subspan(2)) {
                 auto const text  = std::string_view(arg);
                 auto const equal = text.find('=');
@@ -107,7 +106,7 @@ void play(options const& o)
 // Plays draughts with another program over the DamExchange protocol: it follows one that asks for games, or asks for them. It reads
 // and writes messages as they are, each with a null character at its end, or with end=newline a line for each, to type by hand. What
 // brings them to the other side is another program, such as dxp_line, or for a follower on the network
-// socat TCP-LISTEN:27531 EXEC:"dxp follow".
+// socat TCP-LISTEN:27531 EXEC:"dxp follower".
 // NOLINTNEXTLINE(bugprone-exception-escape): an error in reporting an error may end the program
 auto main(int argc, char* argv[]) -> int
 {

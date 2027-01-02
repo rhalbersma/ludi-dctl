@@ -14,6 +14,7 @@
 #include <ludi/dctl/ui/hub.hpp> // bridge, games
 #include <cstdint>              // uint16_t
 #include <cstdio>               // stderr
+#include <format>               // format
 #include <optional>             // optional
 #include <print>                // println
 #include <stdexcept>            // runtime_error
@@ -73,6 +74,13 @@ struct place
         bool is_to_ask     = false; // whether that program connects to this one and asks for the games, instead of waiting for that
 };
 
+// Tells two of these programs apart in a match.
+[[nodiscard]] inline auto name_of(place const& p)
+        -> std::string
+{
+        return "DamExchange engine at " + (p.device.empty() ? std::format("{}:{}", p.host, p.port) : p.device);
+}
+
 [[nodiscard]] inline auto open(place const& p)
         -> layer1::connection
 {
@@ -84,12 +92,12 @@ struct place
 }
 
 template<class Host, template<class, class> class Session, class Channel>
-void serve(Channel& c, layer1::connection& line)
+void serve(Channel& c, layer1::connection& line, std::string name)
 {
         namespace draughts = hub::games;
         namespace small    = ludi::dctl::cb::games;
 
-        auto h = Host(&line);
+        auto h = Host(&line, std::move(name));
         hub::bridge<Channel, Host, Session, draughts::normal, draughts::killer, draughts::breakthrough, draughts::frisian, draughts::losing, small::checkers, small::suicide, small::kingscourt, small::italian, small::pool, small::spanish, small::russian, small::brazilian, small::czech, small::thai>(&c, &h).run();
 }
 
@@ -123,9 +131,9 @@ void run(place const& p, Listen listen, Say say)
         auto const ears = listener(&line, &inbox);
         auto c          = channel(&inbox, std::move(listen), std::move(say));
         if (p.is_to_ask) {
-                serve<dxp::guest<layer1::connection>, dxp::guest_session>(c, line);
+                serve<dxp::guest<layer1::connection>, dxp::guest_session>(c, line, name_of(p));
         } else {
-                serve<dxp::host<layer1::connection>, dxp::session>(c, line);
+                serve<dxp::host<layer1::connection>, dxp::session>(c, line, name_of(p));
         }
 }
 

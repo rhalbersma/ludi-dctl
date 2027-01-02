@@ -10,9 +10,10 @@
 #include <ludi/dctl/detail/state/format.hpp>         // IWYU pragma: keep; formatter
 #include <ludi/dctl/detail/transition/successor.hpp> // successor
 #include <ludi/dctl/detail/ui/dxp/action.hpp>        // to_move
+#include <ludi/dctl/detail/ui/dxp/failure.hpp>       // failure_of
 #include <ludi/dctl/detail/ui/dxp/message.hpp>       // acceptance_code, back_code, backacc, backreq, color, default_number_of_moves, gameacc, gameend, gamereq, max_number_of_moves, max_thinking_time, message, move, read_message, reason_code, starting_position, stop_code, write_message
 #include <ludi/dctl/detail/ui/find_action.hpp>       // find_action
-#include <ludi/dctl/detail/ui/hub/bridge.hpp>        // parameter, reply
+#include <ludi/dctl/detail/ui/hub/bridge.hpp>        // failure, parameter, reply
 #include <ludi/dctl/detail/ui/hub/limits.hpp>        // level, read_number
 #include <ludi/dctl/detail/ui/hub/match.hpp>         // match
 #include <algorithm>                                 // clamp, find_if, min
@@ -24,7 +25,7 @@
 #include <string>                                    // string, to_string
 #include <string_view>                               // string_view
 #include <type_traits>                               // type_identity
-#include <utility>                                   // exchange
+#include <utility>                                   // exchange, move
 #include <variant>                                   // visit
 #include <vector>                                    // vector
 
@@ -49,21 +50,22 @@ template<outlet Connection>
 class host
 {
         Connection* m_connection;
+        std::string m_name;                      // for a program that speaks Hub
         int m_minutes = 0;                       // of thinking time for a game, or 0 for what is on the clock
         int m_moves   = default_number_of_moves; // of each side, or 0 without a limit
 
 public:
         using event = arrival;
 
-        [[nodiscard]] explicit host(Connection* c)
+        [[nodiscard]] explicit host(Connection* c, std::string name = "DamExchange engine")
                 : m_connection(c)
+                , m_name(std::move(name))
         {}
 
-        // It only has a name once there is a game.
-        [[nodiscard]] static auto name() noexcept
+        [[nodiscard]] auto name() const noexcept
                 -> std::string_view
         {
-                return "DamExchange engine";
+                return m_name;
         }
 
         template<class G>
@@ -182,7 +184,7 @@ class session
         [[nodiscard]] auto fail(std::string_view reason)
                 -> std::optional<hub::reply<action_type>>
         {
-                return std::unexpected(std::string(reason));
+                return std::unexpected(hub::failure{.reason = std::string(reason)});
         }
 
         [[nodiscard]] auto obey(gameacc const& a)
@@ -225,7 +227,7 @@ class session
 
         // A follower ends a game that it takes for won, lost or drawn, and one that has gone on for too long. That is up to the
         // other side of the bridge, so it is asked to go on, if only once from the same position.
-        [[nodiscard]] auto obey(gameend const& /* e */)
+        [[nodiscard]] auto obey(gameend const& e)
                 -> std::optional<hub::reply<action_type>>
         {
                 if (m_phase == phase::urging) {
@@ -239,7 +241,7 @@ class session
                 m_phase = phase::idle;
                 if (was_playing and std::exchange(m_has_ended, true)) {
                         m_target.reset();
-                        return fail("the other program does not go on with the game");
+                        return std::unexpected(failure_of(e.reason));
                 }
                 if (m_target) {
                         ask(*m_target);
@@ -285,13 +287,13 @@ public:
 
         // Returns why there is no answer to come, if so.
         [[nodiscard]] auto go(match_type const& m, hub::level const& l)
-                -> std::expected<void, std::string>
+                -> std::expected<void, hub::failure>
         {
                 auto const& target = m_target.emplace(m.record.state());
                 m_level            = l;
                 m_has_ended        = false;
                 if (m_host->is_closed()) {
-                        return std::unexpected("the connection is closed");
+                        return std::unexpected(hub::failure{.reason = "the connection is closed"});
                 }
                 if (not m_known) {
                         if (m_phase == phase::idle) {

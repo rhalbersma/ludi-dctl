@@ -131,7 +131,7 @@ public:
         }
 
         [[nodiscard]] auto go(match_type const& m, hub::level const& l)
-                -> std::expected<void, std::string>
+                -> std::expected<void, hub::failure>
         {
                 m_match = m;
                 m_engine->calls.push_back(std::format("go after {} for {} ms", m.actions.size(), l.move_time.value_or(ms::zero()).count()));
@@ -147,7 +147,7 @@ public:
                 -> std::optional<hub::reply<action_type>>
         {
                 if (not a.is_right) {
-                        return std::unexpected("it is wrong");
+                        return std::unexpected(hub::failure{.reason = "it is wrong"});
                 }
                 if (not m_match) {
                         return std::nullopt;
@@ -513,7 +513,7 @@ using wire_script = script<dxp::arrival>;
 
         auto w = wire{.sent = {}, .is_open = is_open};
         auto s = wire_script(std::move(all));
-        auto h = host(&w);
+        auto h = host(&w, "Dam 2.2");
         hub::bridge<wire_script, host, dxp::session, hub::games::normal>(&s, &h).run();
         return {s.sent, w.sent};
 }
@@ -549,7 +549,7 @@ BOOST_AUTO_TEST_CASE(HasTheSettingsOfAGameAsParameters)
 {
         auto const [sent, wired] = play({"hub", "set-param name=minutes value=5000", "set-param name=moves value=40", "set-param name=moves value=-1", "set-param name=moves value=many", "set-param name=book value=1", "init", std::format("pos pos={}", start), "go think", "quit"});
         BOOST_CHECK(sent == lines({
-                                    R"(id name="DamExchange engine")",
+                                    R"(id name="Dam 2.2")",
                                     "param name=variant value=normal type=enum values=normal",
                                     "param name=minutes value=0 type=int",
                                     "param name=moves value=75 type=int",
@@ -625,7 +625,7 @@ BOOST_AUTO_TEST_CASE(SaysWhatTheOtherProgramDoesWrong)
 
         // It may give up a game once, and then has to go on.
         auto const [sent, wired] = go({accepts(), hears("E10"), accepts(), hears("E10")});
-        BOOST_CHECK(sent == lines({"ready", R"(error message="the other program does not go on with the game")", "done"}));
+        BOOST_CHECK(sent == lines({"ready", R"(error message="the other program gives up")", "done claim=resign"}));
         BOOST_CHECK_EQUAL(wired.size(), 4);
 
         // What it may not ask, and what is no message.
@@ -669,10 +669,10 @@ using DamExchangeHost::wire_script;
         return std::format("A{:<32}{}", "Ludi", acceptance);
 }
 
-[[nodiscard]] auto complaint(std::string_view reason)
+[[nodiscard]] auto complaint(std::string_view reason, std::string_view claim = "")
         -> lines
 {
-        return {"ready", std::format("error message={}", hub::quoted(reason)), "done"};
+        return {"ready", std::format("error message={}", hub::quoted(reason)), std::format("done{}", claim)};
 }
 
 BOOST_AUTO_TEST_CASE(PlaysTheGameThatTheOtherProgramAsksFor)
@@ -735,19 +735,19 @@ BOOST_AUTO_TEST_CASE(ReportsAProgramThatLeavesOrCheats)
         };
         BOOST_CHECK(with({hears("M0001322700"), hears("M0001322700"), "quit"}).first == lines({"ready", "done move=32-27"}));
         BOOST_CHECK(with({hears("M0001322200"), "quit"}).first == complaint("illegal move M0001322200"));
-        for (auto const& [end, reason] : {
-                     std::pair("E00", "the other program ends the game"),
-                     std::pair("E10", "the other program gives up"),
-                     std::pair("E20", "the other program ends the game as a draw"),
-                     std::pair("E30", "the other program ends the game as won"),
+        for (auto const& [end, reason, claim] : {
+                     std::tuple("E00", "the other program ends the game", ""),
+                     std::tuple("E10", "the other program gives up", " claim=resign"),
+                     std::tuple("E20", "the other program ends the game as a draw", " claim=draw"),
+                     std::tuple("E30", "the other program ends the game as won", " claim=win"),
              }) {
-                BOOST_CHECK(with({hears(end), "quit"}) == std::pair(complaint(reason), lines({answer('0'), "E00"})));
+                BOOST_CHECK(with({hears(end), "quit"}) == std::pair(complaint(reason, claim), lines({answer('0'), "E00"})));
         }
         BOOST_CHECK(with({dxp::arrival(), "quit"}).first == complaint("the connection is closed"));
 
         // While the other side thinks, it only turns out later.
         auto const later = with({hears("M0001322800"), hears("E20"), std::format(R"(pos pos={} moves="32-28 19-23")", start), "go think", "quit"});
-        BOOST_CHECK(later.first == lines({"ready", "done move=32-28", R"(error message="the other program ends the game as a draw")", "done"}));
+        BOOST_CHECK(later.first == lines({"ready", "done move=32-28", R"(error message="the other program ends the game as a draw")", "done claim=draw"}));
         BOOST_CHECK(play({"init", std::format("pos pos={}", start), "go think"}, false).first == complaint("the connection is closed"));
 }
 

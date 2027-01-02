@@ -12,6 +12,7 @@
 #include <ludi/dctl/detail/transition/successor.hpp> // successor
 #include <ludi/dctl/detail/ui/dxp/action.hpp>        // to_move
 #include <ludi/dctl/detail/ui/dxp/host.hpp>          // arrival, outlet
+#include <ludi/dctl/detail/ui/dxp/failure.hpp>       // failure_of
 #include <ludi/dctl/detail/ui/dxp/message.hpp>       // acceptance_code, back_code, backacc, backreq, color, gameacc, gameend, gamereq, message, move, read_message, reason_code, starting_position, stop_code, write_message
 #include <ludi/dctl/detail/ui/find_action.hpp>       // find_action
 #include <ludi/dctl/detail/ui/hub/bridge.hpp>        // parameter, reply
@@ -26,7 +27,7 @@
 #include <string>                                    // string
 #include <string_view>                               // string_view
 #include <type_traits>                               // type_identity
-#include <utility>                                   // exchange, to_underlying
+#include <utility>                                   // exchange, move, to_underlying
 #include <variant>                                   // visit
 #include <vector>                                    // vector
 
@@ -38,18 +39,20 @@ template<outlet Connection>
 class guest
 {
         Connection* m_connection;
+        std::string m_name; // for a program that speaks Hub
 
 public:
         using event = arrival;
 
-        [[nodiscard]] explicit guest(Connection* c)
+        [[nodiscard]] explicit guest(Connection* c, std::string name = "DamExchange engine")
                 : m_connection(c)
+                , m_name(std::move(name))
         {}
 
-        [[nodiscard]] static auto name() noexcept
+        [[nodiscard]] auto name() const noexcept
                 -> std::string_view
         {
-                return "DamExchange engine";
+                return m_name;
         }
 
         template<class G>
@@ -111,7 +114,7 @@ class guest_session
         [[nodiscard]] static auto fail(std::string_view reason)
                 -> answer_type
         {
-                return std::unexpected(std::string(reason));
+                return std::unexpected(hub::failure{.reason = std::string(reason)});
         }
 
         // Where the other program wants to start, or nothing if that is no position.
@@ -142,12 +145,12 @@ class guest_session
 
         // Accepts the game that the other program asks for, if it is the one that has come to the target.
         [[nodiscard]] auto accept(gamereq const& r, state_type const& target)
-                -> std::expected<void, std::string>
+                -> std::expected<void, hub::failure>
         {
                 auto const answer = [&](acceptance_code c) -> void { m_guest->send(gameacc{.follower_name = "Ludi", .acceptance = c}); };
-                auto const refuse = [&](std::string_view reason) -> std::unexpected<std::string> {
+                auto const refuse = [&](std::string_view reason) -> std::unexpected<hub::failure> {
                         answer(acceptance_code::not_this_game);
-                        return std::unexpected(std::format("the other program {}", reason));
+                        return std::unexpected(hub::failure{.reason = std::format("the other program {}", reason)});
                 };
                 auto const start = start_of(r);
                 if (not start) {
@@ -176,7 +179,7 @@ class guest_session
                 if (not m_target) {
                         m_request = r;
                 } else if (auto const accepted = accept(r, *m_target); not accepted) {
-                        return fail(accepted.error());
+                        return std::unexpected(accepted.error());
                 }
                 return std::nullopt;
         }
@@ -197,23 +200,7 @@ class guest_session
                 return *a;
         }
 
-        [[nodiscard]] static auto text_of(reason_code r)
-                -> std::string_view
-        {
-                switch (r) {
-                        case reason_code::i_give_up:
-                                return "the other program gives up";
-                        case reason_code::draw:
-                                return "the other program ends the game as a draw";
-                        case reason_code::i_win:
-                                return "the other program ends the game as won";
-                        case reason_code::unknown:
-                        default:
-                                return "the other program ends the game";
-                }
-        }
-
-        // The other program ends a game that it takes for won, lost or drawn. Hub has no way to say which, but for the text.
+        // The other program ends a game that it takes for won, lost or drawn.
         [[nodiscard]] auto obey(gameend const& e)
                 -> answer_type
         {
@@ -222,7 +209,7 @@ class guest_session
                 }
                 leave();
                 if (m_target) {
-                        return fail(text_of(e.reason));
+                        return std::unexpected(failure_of(e.reason));
                 }
                 m_left = e.reason;
                 return std::nullopt;
@@ -265,13 +252,13 @@ public:
 
         // Returns why there is no answer to come, if so.
         [[nodiscard]] auto go(match_type const& m, hub::level const& /* l */)
-                -> std::expected<void, std::string>
+                -> std::expected<void, hub::failure>
         {
                 if (m_guest->is_closed()) {
-                        return std::unexpected("the connection is closed");
+                        return std::unexpected(hub::failure{.reason = "the connection is closed"});
                 }
                 if (m_left) {
-                        return std::unexpected(std::string(text_of(*m_left)));
+                        return std::unexpected(failure_of(*m_left));
                 }
                 auto const target = m.record.state();
                 if (auto const a = m_known ? action_between(*m_known, target) : std::nullopt; a) {

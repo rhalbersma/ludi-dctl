@@ -40,10 +40,10 @@ struct options
 [[nodiscard]] auto read_options(std::span<char const* const> args)
         -> options
 {
-        if (args.size() < 2 or (std::string_view(args[1]) != "follow" and std::string_view(args[1]) != "initiate")) {
-                throw std::invalid_argument("usage: dxp_line follow|initiate [host=127.0.0.1] [port=27531] [serial=DEVICE]");
+        if (args.size() < 2 or (std::string_view(args[1]) != "follower" and std::string_view(args[1]) != "initiator")) {
+                throw std::invalid_argument("usage: dxp_line follower|initiator [host=127.0.0.1] [port=27531] [serial=DEVICE]");
         }
-        auto o = options{.is_initiator = std::string_view(args[1]) == "initiate"};
+        auto o = options{.is_initiator = std::string_view(args[1]) == "initiator"};
         for (auto const* const arg : args.subspan(2)) {
                 auto const text  = std::string_view(arg);
                 auto const equal = text.find('=');
@@ -77,7 +77,7 @@ struct options
 
 // The line between two programs that speak the DamExchange protocol: what comes in from this side goes out at the other, over a
 // socket or a null modem, and the other way round. It does not know what the messages say, only where they end. To have one play on
-// it: socat EXEC:"dxp follow" EXEC:"dxp_line follow".
+// it: socat EXEC:"dxp follower" EXEC:"dxp_line follower".
 // NOLINTNEXTLINE(bugprone-exception-escape): an error in reporting an error may end the program
 auto main(int argc, char* argv[]) -> int
 {

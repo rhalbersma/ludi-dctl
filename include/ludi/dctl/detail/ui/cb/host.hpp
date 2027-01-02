@@ -321,7 +321,7 @@ public:
 
         // Returns why there is no answer to come, if so, but there always is one.
         [[nodiscard]] auto go(match_type const& m, hub::level const& l)
-                -> std::expected<void, std::string>
+                -> std::expected<void, hub::failure>
         {
                 m_state = m.record.state();
                 m_host->start(with_time({.from = to_position<G>(*m_state), .info = std::exchange(m_is_new, false) ? static_cast<int>(reset_moves) : 0, .history = history(m)}, l, m_host->habits()));
@@ -348,7 +348,7 @@ public:
                         it = std::ranges::find_if(actions, [&](auto const& a) -> bool { return is_made(*m_state, r.made, a); });
                 }
                 if (it == actions.end()) {
-                        return std::unexpected(std::format("no legal move leads to what the engine has made of the board: {}", r.status));
+                        return std::unexpected(hub::failure{.reason = std::format("no legal move leads to what the engine has made of the board: {}", r.status)});
                 }
                 return *it;
         }

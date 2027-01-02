@@ -49,9 +49,17 @@ concept foreign_engine = requires (T& t, std::string_view text) {
         { t.set(text, text) } -> std::same_as<bool>;
 };
 
-// The action that an engine has answered with, or what went wrong.
+// Why there is no action. An engine that ends the game says what it makes of that, with the words that shogi has for it: resign, draw
+// or win.
+struct failure
+{
+        std::string reason;
+        std::string claim = {}; // NOLINT(readability-redundant-member-init): GCC and Clang warn about an initializer that leaves it out
+};
+
+// The action that an engine has answered with, or why there is none.
 template<class Action>
-using reply = std::expected<Action, std::string>;
+using reply = std::expected<Action, failure>;
 
 // Has an engine of another protocol play for a program that speaks Hub. A game of one variant is up to a session, which knows
 // how to ask the engine for an action, and what its events mean.
@@ -92,11 +100,12 @@ class bridge
                 m_channel->send(std::format("error message={}", hub::quoted(message)));
         }
 
-        // The other side waits for an answer, and one without a move is better than none.
-        void give_up(std::string_view reason)
+        // The other side waits for an answer, and one without a move is better than none. Hub has no word for the end of a game, so the
+        // claim is an argument of our own, which others skip.
+        void give_up(failure const& f)
         {
-                send_error(reason);
-                m_channel->send("done");
+                send_error(f.reason);
+                m_channel->send(f.claim.empty() ? "done" : std::format("done claim={}", f.claim));
         }
 
         // The names of the games that the engine plays.
