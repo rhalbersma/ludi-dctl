@@ -5,7 +5,7 @@
 
 #include <ludi/dctl/ui/pdn.hpp> // game, ply, read_games
 #include <algorithm>            // find, max, replace_if, stable_sort
-#include <cmath>                // log10, sqrt
+#include <cmath>                // erf, log10, sqrt
 #include <cstddef>              // size_t
 #include <cstdio>               // stderr
 #include <cstdlib>              // EXIT_FAILURE, EXIT_SUCCESS
@@ -161,13 +161,14 @@ public:
                 return m_num_skipped;
         }
 
-        // By how much the first of two players is better, with the margin of 95%, as Cute Chess has it and with the decimal that
-        // BayesElo leaves out. There is none where one of them has all the points.
+        // By how much the first of two players is better, with the margin of 95%, and how likely it is to be the better one. Cute Chess
+        // has them in the same way, and BayesElo leaves out the decimals. There are none where one of them has all the points.
         [[nodiscard]] static auto difference(std::vector<player> const& players)
                 -> std::string
         {
                 constexpr auto quantile = 1.959963984540054;
                 constexpr auto scale    = 400;
+                constexpr auto percent  = 100.0;
 
                 if (players.size() != 2) {
                         return "";
@@ -178,11 +179,13 @@ public:
                 auto const loss  = p.num_losses / total;
                 auto const mean  = (1 + win - loss) / 2;
                 auto const error = quantile * std::sqrt((win + loss - ((win - loss) * (win - loss))) / total) / 2;
-                if (mean - error <= 0 or 1 <= mean + error) {
+                if (p.num_wins + p.num_losses == 0 or mean - error <= 0 or 1 <= mean + error) {
                         return "";
                 }
                 constexpr auto elo = [](double score) -> double { return scale * std::log10(score / (1 - score)); };
-                return std::format("Elo difference: {:.1f} +/- {:.1f}\n", elo(mean), (elo(mean + error) - elo(mean - error)) / 2);
+                auto const margin  = (elo(mean + error) - elo(mean - error)) / 2;
+                auto const is_best = percent / 2 * (1 + std::erf((p.num_wins - p.num_losses) / std::sqrt(2 * (p.num_wins + p.num_losses))));
+                return std::format("Elo difference: {:.1f} +/- {:.1f}, LOS: {:.1f} %\n", elo(mean), margin, is_best);
         }
 
         // The wins, losses and draws of each player, the best one first, which BayesElo doesn't show.
