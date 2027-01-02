@@ -12,3 +12,7 @@
 
 # Written by Python beside a script it imports or compiles.
 __pycache__/
+
+# This repository's own, from .github/cpp-ci.toml.
+/doc/perft/dref.mjs
+/doc/perft/dref.wasm

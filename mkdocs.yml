@@ -21,6 +21,7 @@ hooks:
 
 nav:
   - Overview: index.md
+  - Perft: perft.md
 
 theme:
   name: material

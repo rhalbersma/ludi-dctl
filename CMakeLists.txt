@@ -322,6 +322,8 @@ if(PROJECT_IS_TOP_LEVEL)
     if(BUILD_TESTING)
         add_subdirectory(test)
         add_subdirectory(example)
+    elseif(EMSCRIPTEN)
+        add_subdirectory(example/dref) # for the site
     endif()
 endif()
 

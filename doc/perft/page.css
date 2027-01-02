@@ -1,0 +1,53 @@
+/*          Copyright Rein Halbersma 2010-2026.
+   Distributed under the Boost Software License, Version 1.0.
+      (See accompanying file LICENSE_1_0.txt or copy at
+            http://www.boost.org/LICENSE_1_0.txt) */
+
+/* The colours, diagrams and tables of our pages about endgames. */
+#perft {
+  --light: #efe6d2; --dark: #9c7a54; --hl: #d8b24a; --num: rgba(255, 255, 255, .75);
+  --wpiece: #fbf8f1; --wstroke: #4a4440; --wcrown: #9a6b12; --bpiece: #2a2623; --bstroke: #000; --bcrown: #e2b44a;
+  --line: #e3e0d8; --muted: #6b6a66; --panel: #f3f1ec; --good: rgba(0, 186, 56, .22); --bad: rgba(248, 118, 109, .28);
+  font-size: 0.75rem;
+}
+[data-md-color-scheme="slate"] #perft { --light: #c9b99a; --dark: #6e5236; --hl: #c79a2a; --num: rgba(255, 255, 255, .6); --line: #34312d; --muted: #a29e95; --panel: #201e1c; }
+
+#perft-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+#perft-tabs a { padding: 0.35rem 0.6rem; margin-bottom: -1px; color: inherit; border-bottom: 2px solid transparent; }
+#perft-tabs a:hover { color: var(--md-accent-fg-color); }
+#perft-tabs a[aria-current] { font-weight: 700; border-color: var(--md-primary-fg-color); }
+
+#perft-form { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 1rem 1.5rem; align-items: start; }
+#perft-form[hidden] { display: none; }
+#perft-form > div { display: grid; gap: 0.7rem; }
+#perft-board svg { width: 100%; display: block; border-radius: 4px; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+#perft-board text { font: .19px system-ui, sans-serif; fill: var(--num); }
+#perft .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
+#perft label { display: grid; gap: 0.2rem; }
+#perft :is(input, select, button) { font: inherit; color: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+#perft select { appearance: auto; }
+#perft button { cursor: pointer; }
+#perft button:hover:enabled { border-color: var(--md-accent-fg-color); }
+#perft button:disabled { cursor: default; opacity: 0.4; }
+#perft #perft-run { background: var(--md-primary-fg-color); color: var(--md-primary-bg-color); min-width: 4.5rem; }
+#perft :focus-visible { outline: 2px solid var(--md-accent-fg-color); outline-offset: 1px; }
+#perft #perft-fen { width: 100%; box-sizing: border-box; font-family: var(--md-code-font-family, monospace); }
+#perft [aria-invalid="true"] { border-color: #c62828; }
+#perft #perft-depth { width: 4rem; }
+#perft #perft-status { margin: 0; }
+
+#perft .scroll { overflow: auto; max-height: 20rem; }
+#perft table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+#perft :is(th, td) { padding: 0.15rem 0.5rem; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); font-size: 0.7rem; }
+#perft th { color: var(--muted); font-weight: 600; }
+#perft :is(th, td):first-child { text-align: left; }
+#perft thead tr:first-child th { position: sticky; top: 0; background: var(--md-default-bg-color); }
+#perft td button { padding: 0 0.4rem; }
+#perft .published :is(th, td):first-child { position: sticky; left: 0; background: var(--md-default-bg-color); z-index: 1; }
+#perft-published .scroll { max-height: none; }
+#perft .same { background: var(--good); }
+#perft .different { background: var(--bad); }
+
+@media (max-width: 45rem) {
+  #perft-form { grid-template-columns: minmax(0, 1fr); }
+}

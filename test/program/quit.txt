@@ -1,0 +1,5 @@
+referee
+variant international
+position startpos moves 32-28 19-23 28x19
+quit
+variant checkers

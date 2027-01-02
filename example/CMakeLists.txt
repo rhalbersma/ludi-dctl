@@ -43,3 +43,4 @@ if(TARGET example.cb_to_hub_bridge)
 endif()
 
 add_subdirectory(cb)
+add_subdirectory(dref)

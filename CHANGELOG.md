@@ -14,6 +14,13 @@ numbers are this repository's pull requests.
   plays Russian giveaway too.
 - `example/matchreport.cpp`, in place of `example/results.cpp`, has BayesElo make ratings from PDN files in one go, with
   `matchreport games.pdn | bayeselo`.
+- `example/dref` is the referee that was ludi-dref: twelve variants with three goals each as one class, `dref::game`, for a
+  program that learns only while it runs which variant it plays. The program `dref` answers questions about them in text,
+  by the referee protocol of Cute Chess, and a tournament manager starts it as it starts an engine.
+- [The site](https://rhalbersma.github.io/ludi-dctl/) has the perft page that was ludi-dref's. It counts the lines of play
+  from any position in the browser, beside the published counts, which now have a row for each depth.
+- The tests read all files that come with the PDN 3.0 standard, play their games by the rules of their variant, and have
+  those with errors refused.
 
 ### Changed
 

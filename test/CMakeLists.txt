@@ -161,6 +161,16 @@ find_package(
     unit_test_framework
 )
 
+# The files that come with the PDN standard, to read all of. Only fetched: nothing there is for CMake.
+include(FetchContent)
+FetchContent_Declare(
+    wiegerw-pdn
+    GIT_REPOSITORY https://github.com/wiegerw/pdn.git
+    GIT_TAG 313960e59afd2ed9abd04406599f149918ee9498
+    SOURCE_SUBDIR none
+)
+FetchContent_MakeAvailable(wiegerw-pdn)
+
 set(current_include_dir ${CMAKE_CURRENT_SOURCE_DIR}/include)
 set(current_source_dir ${CMAKE_CURRENT_SOURCE_DIR}/src)
 file(
@@ -187,6 +197,11 @@ foreach(t ${targets})
         continue()
     endif()
 
+    # It opens files of the machine that built it, which neither of these can.
+    if(target_id STREQUAL "ui.pdn_files" AND (EMSCRIPTEN OR IOS))
+        continue()
+    endif()
+
     # A program with its own main must not link the framework, whose main object wasm-ld pulls in regardless.
     file(READ ${current_source_dir}/${t} test_source)
     string(FIND "${test_source}" "<boost/test/unit_test.hpp>" unit_test_include)
@@ -210,6 +225,13 @@ foreach(t ${targets})
         $<$<BOOL:${is_slow}>:ludi_dctl_slow_test_options>
     )
 
+    if(target_id STREQUAL "ui.pdn_files")
+        target_compile_definitions(${target_id} PRIVATE LUDI_DCTL_PDN_FILES="${wiegerw-pdn_SOURCE_DIR}/games")
+    endif()
+    if(target_id MATCHES "^dref[.]")
+        target_link_libraries(${target_id} PRIVATE ludi_dctl_dref)
+    endif()
+
     # The programs there have threads, and wasm-ld does not link a library without them, as the package of Boost.Test is.
     if(EMSCRIPTEN AND uses_unit_test)
         target_compile_options(${target_id} PRIVATE "SHELL:-include boost/test/included/unit_test.hpp")
@@ -221,3 +243,14 @@ foreach(t ${targets})
         set_tests_properties(${target_id} PROPERTIES TIMEOUT 5400)
     endif()
 endforeach()
+
+# The program dref itself, on standard input and output
+if(NOT EMSCRIPTEN AND NOT IOS)
+    add_test(
+        NAME example.dref
+        COMMAND
+            ${CMAKE_COMMAND}
+            "-DPROGRAM=$<JOIN:$<TARGET_PROPERTY:example.dref,CROSSCOMPILING_EMULATOR>;$<TARGET_FILE:example.dref>,|>"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/program/dref.cmake
+    )
+endif()

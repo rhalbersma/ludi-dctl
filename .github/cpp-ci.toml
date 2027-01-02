@@ -11,6 +11,8 @@ prefix = "LUDI_DCTL"
 copyright = "2010-2026"
 pin = "dd20cfc52b076838ba03c0eec7a13fd455657df0"
 release = "v0.29.0"
+# What Emscripten builds for the perft page.
+gitignore = ["/doc/perft/dref.mjs", "/doc/perft/dref.wasm"]
 
 [readme]
 repository = "rhalbersma/ludi-dctl"
@@ -95,6 +97,12 @@ dependency_repos: |
   https://github.com/rhalbersma/xstd-bits.git 84f07ecf65fbf7a74bb66554931c88f8bba0c69f
   https://github.com/rhalbersma/ludi-geom.git 2e07ef6c431a95eab4bc8391b0af05537ca924b2
   https://github.com/rhalbersma/ludi-tree.git 8721b7a0d2ce7bde58ce0b2020a51cb26d0370cd
+"""
+
+[jobs.pages]
+with = """
+# The perft page runs the library in the browser.
+module_dir: doc
 """
 
 [setup]
