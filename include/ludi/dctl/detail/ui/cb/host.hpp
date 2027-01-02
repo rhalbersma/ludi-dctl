@@ -298,11 +298,11 @@ class session
         }
 
         // Whether a move that the engine tells of has the same result as an action.
-        [[nodiscard]] auto is_made(move const& m, action_type const& a) const
+        [[nodiscard]] static auto is_made(match_type::state_type const& s, move const& m, action_type const& a)
                 -> bool
         {
-                return std::ranges::any_of(dctl::detail::routes(*m_state), [&](auto const& r) -> bool {
-                        return r.action == a and is_same_result(to_move<G>(*m_state, r), m);
+                return std::ranges::any_of(dctl::detail::routes(s), [&](auto const& r) -> bool {
+                        return r.action == a and is_same_result(to_move<G>(s, r), m);
                 });
         }
 
@@ -345,7 +345,7 @@ public:
                 auto const is_on_board = [&](auto const& a) -> bool { return to_position<G>(transition::result(*m_state, a)).squares == r.squares; };
                 auto it                = std::ranges::find_if(actions, is_on_board);
                 if (it == actions.end() and r.made.oldpiece != nothing) {
-                        it = std::ranges::find_if(actions, [&](auto const& a) -> bool { return is_made(r.made, a); });
+                        it = std::ranges::find_if(actions, [&](auto const& a) -> bool { return is_made(*m_state, r.made, a); });
                 }
                 if (it == actions.end()) {
                         return std::unexpected(std::format("no legal move leads to what the engine has made of the board: {}", r.status));

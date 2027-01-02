@@ -4,12 +4,12 @@
 //          http://www.boost.org/LICENSE_1_0.txt)
 
 #include <ludi/dctl/transition.hpp> // successor
-#include <ludi/dctl/ui/cb.hpp>      // engine, exact_time, games, host, increment_unit_shift, position, read_fen, reset_moves, response, session, with_time, write_fen
+#include <ludi/dctl/ui/cb.hpp>      // engine, exact_time, games, host, increment_unit_shift, moves, position, read_fen, reset_moves, response, session, to_state, with_time, write_fen
 #include <ludi/dctl/ui/dxp.hpp>     // arrival, host, session
 #include <ludi/dctl/ui/hub.hpp>     // bridge, games, level, line, match, parameter, reply
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_CASE_TEMPLATE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_REQUIRE
 #include <algorithm>                // contains, count_if
-#include <chrono>                   // milliseconds
+#include <chrono>                   // duration, milliseconds
 #include <deque>                    // deque
 #include <expected>                 // unexpected
 #include <format>                   // format
@@ -272,9 +272,10 @@ BOOST_AUTO_TEST_CASE(TheTimeGoesIntoTheArgumentsOfTheApi)
         }
 
         // An engine that overruns its share is to take exactly that, or a smaller one where that would be too short.
-        auto const share = cb::with_time({}, {.average = ms(2'000)}, {.is_exact = true});
+        constexpr auto enough = ms(2'000);
+        auto const share      = cb::with_time({}, {.average = enough}, {.is_exact = true});
         BOOST_CHECK_EQUAL(share.info, static_cast<int>(cb::exact_time));
-        BOOST_CHECK_EQUAL(share.seconds, 2.0);
+        BOOST_CHECK_EQUAL(share.seconds, std::chrono::duration<double>(enough).count());
         auto const small = cb::with_time({}, {.time = ms(1'000), .increment = ms(10), .average = ms(500)}, {.is_exact = true});
         BOOST_CHECK_EQUAL(small.info, 0);
         BOOST_CHECK_EQUAL(small.more_info, 0);
@@ -367,7 +368,7 @@ struct idle_plugin
         }
 };
 
-// Leaves the board as it is, and only tells its move: the first one of a list, with the numbers of its squares as they are in checkers.
+// Leaves the board as it is, and only tells its move, which is the first that there is.
 struct telling_plugin
 {
         std::vector<int> infos;
@@ -376,7 +377,9 @@ struct telling_plugin
                 -> cb::result
         {
                 infos.push_back(info);
-                m = cb::moves<cb::games::checkers>(*cb::to_state<cb::games::checkers>({.squares = squares, .to_move = to_move})).back();
+                if (auto const s = cb::to_state<cb::games::checkers>({.squares = squares, .to_move = to_move}); s) {
+                        m = cb::moves<cb::games::checkers>(*s).front();
+                }
                 return cb::result::unknown;
         }
 
