@@ -60,7 +60,8 @@ class fen_reader
         using pushed_king = std::conditional_t<rules_type::is_restricted_king_move, most_recently_pushed_king<rules_type, board_type>, std::monostate>;
 
         dctl::detail::scanner m_text;
-        std::array<std::array<set_type, 2>, 2> m_pieces      = {}; // NOLINT(readability-redundant-member-init)
+        // Empty by default: with an initializer here, MSVC 19.44 at /O2 nulls the pointer in m_text.
+        std::array<std::array<set_type, 2>, 2> m_pieces;
         [[XSTD_NO_UNIQUE_ADDRESS]] pushed_king m_pushed_king = {}; // NOLINT(readability-redundant-member-init)
 
         [[nodiscard]] constexpr auto accept(char ch)
