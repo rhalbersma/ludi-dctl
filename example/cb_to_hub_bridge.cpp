@@ -66,6 +66,7 @@ public:
                 }
         }
 
+        // A function, or nullptr where the library has none of that name.
         template<class Function>
         [[nodiscard]] auto find(char const* name) const
                 -> Function*
@@ -75,9 +76,6 @@ public:
 #else
                 auto* const f = dlsym(m_handle, name);
 #endif
-                if (f == nullptr) {
-                        throw std::runtime_error(std::format("the library has no function {}", name));
-                }
                 return reinterpret_cast<Function*>(f); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): there is no other way
         }
 
@@ -168,33 +166,79 @@ public:
 };
 #endif
 
+#ifdef _WIN32
+// Some engines tell in a box how a game ends, or what is wrong, and wait for somebody to close it. There is nobody here. As long
+// as this exists, every window that this thread opens is closed at once.
+class box_closer
+{
+        HHOOK m_hook;
+
+        static auto CALLBACK hear(int code, WPARAM window, LPARAM data)
+                -> LRESULT
+        {
+                if (code == HCBT_ACTIVATE) {
+                        PostMessageA(reinterpret_cast<HWND>(window), WM_CLOSE, 0, 0); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast,performance-no-int-to-ptr): as the hook has it
+                }
+                return CallNextHookEx(nullptr, code, window, data);
+        }
+
+public:
+        box_closer()
+                : m_hook(SetWindowsHookExA(WH_CBT, hear, nullptr, GetCurrentThreadId()))
+        {}
+
+        ~box_closer()
+        {
+                UnhookWindowsHookEx(m_hook);
+        }
+
+        box_closer(box_closer const&)                    = delete;
+        box_closer(box_closer&&)                         = delete;
+        auto operator=(box_closer const&) -> box_closer& = delete;
+        auto operator=(box_closer&&) -> box_closer&      = delete;
+};
+#endif
+
 // The functions that CheckerBoard calls in an engine.
 class plugin
 {
         using getmove_type       = auto LUDI_DCTL_CB_CALL(cb::board*, int, double, char*, int*, int, int, cb::move*) -> int;
         using enginecommand_type = auto LUDI_DCTL_CB_CALL(char const*, char*) -> int;
+        using enginename_type    = auto LUDI_DCTL_CB_CALL(char*) -> int;
 
         library m_library;
         getmove_type* m_getmove;
-        enginecommand_type* m_enginecommand;
+        enginecommand_type* m_enginecommand; // which those of before 2002 lack
+        enginename_type* m_enginename;       // which only those have
 
 public:
         explicit plugin(std::string const& file)
                 : m_library(file)
                 , m_getmove(m_library.find<getmove_type>("getmove"))
                 , m_enginecommand(m_library.find<enginecommand_type>("enginecommand"))
-        {}
+                , m_enginename(m_library.find<enginename_type>("enginename"))
+        {
+                if (m_getmove == nullptr) {
+                        throw std::runtime_error(std::format("{} is not an engine for CheckerBoard: it has no getmove", file));
+                }
+        }
 
         [[nodiscard]] auto get_move(cb::board& squares, int to_move, double seconds, std::span<char> status, int& play_now, int info, int more_info, cb::move& m)
                 -> cb::result
         {
+#ifdef _WIN32
+                auto const closer = box_closer();
+#endif
                 return static_cast<cb::result>(m_getmove(&squares, to_move, seconds, status.data(), &play_now, info, more_info, &m));
         }
 
         [[nodiscard]] auto command(std::string_view text, std::span<char> reply)
                 -> bool
         {
-                return m_enginecommand(std::string(text).c_str(), reply.data()) != 0;
+                if (m_enginecommand != nullptr and m_enginecommand(std::string(text).c_str(), reply.data()) != 0) {
+                        return true;
+                }
+                return text == "name" and m_enginename != nullptr and m_enginename(reply.data()) != 0;
         }
 };
 

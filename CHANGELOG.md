@@ -12,6 +12,9 @@ numbers are this repository's pull requests.
   that is set to a serial port, real or virtual.
 - `example/cb_to_hub_bridge.cpp` takes the name of a game, for an engine that says it plays another one than it does, and
   plays Russian giveaway too.
+- `example/cb_to_hub_bridge.cpp` plays with engines that leave the board as it is and only tell their move, with those that
+  have no `enginecommand`, and with those that wait for somebody to close a box. The parameter `exact` has an engine that
+  overruns its time take exactly its share, or a small one.
 - `example/matchreport.cpp`, in place of `example/results.cpp`, has BayesElo make ratings from PDN files in one go, with
   `matchreport games.pdn | bayeselo`.
 - `example/dref` is the referee that was ludi-dref: twelve variants with three goals each as one class, `dref::game`, for a

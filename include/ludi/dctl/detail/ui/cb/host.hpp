@@ -9,14 +9,15 @@
 #include <ludi/dctl/detail/state/piece.hpp>          // piece
 #include <ludi/dctl/detail/transition/successor.hpp> // successor
 #include <ludi/dctl/detail/ui/cb/game.hpp>           // game
-#include <ludi/dctl/detail/ui/cb/interface.hpp>      // board, exact_time, increment_unit_shift, king, move, reply_size, reset_moves, result
-#include <ludi/dctl/detail/ui/cb/moves.hpp>          // square_coor
+#include <ludi/dctl/detail/ui/cb/interface.hpp>      // board, exact_time, increment_unit_shift, king, move, nothing, reply_size, reset_moves, result
+#include <ludi/dctl/detail/ui/cb/moves.hpp>          // is_same_result, square_coor, to_move
 #include <ludi/dctl/detail/ui/cb/position.hpp>       // position, to_position, write_fen
 #include <ludi/dctl/detail/ui/cb/squares.hpp>        // renumber, to_number
 #include <ludi/dctl/detail/ui/hub/bridge.hpp>        // parameter, reply
 #include <ludi/dctl/detail/ui/hub/limits.hpp>        // level, read_number, to_limits
 #include <ludi/dctl/detail/ui/hub/match.hpp>         // match
-#include <algorithm>                                 // find_if, max, min
+#include <ludi/dctl/detail/ui/routes.hpp>            // routes
+#include <algorithm>                                 // any_of, find_if, max, min
 #include <array>                                     // array
 #include <atomic>                                    // atomic_ref, memory_order_relaxed
 #include <chrono>                                    // duration, milliseconds, seconds
@@ -28,7 +29,7 @@
 #include <string>                                    // string
 #include <string_view>                               // string_view
 #include <type_traits>                               // type_identity
-#include <utility>                                   // exchange, move, to_underlying
+#include <utility>                                   // exchange, move, pair, to_underlying
 #include <vector>                                    // vector
 
 // The other side of the API: what CheckerBoard does with an engine.
@@ -57,8 +58,18 @@ struct request
 struct response
 {
         board squares;
+        move made;
         std::string status;
         result value;
+};
+
+// What an engine makes of the time. One that does not know of increments finds its share of the clock in the seconds, and one
+// that takes their bits for something else can go without them. That share is an average, unless the engine takes far more than
+// that, and keeps to the time only when told to use exactly so much.
+struct time_habits
+{
+        bool has_increments = true;
+        bool is_exact       = false;
 };
 
 // The time to ask of an engine that does not know of the clock. It takes that for an average, and one action can take two and a
@@ -76,9 +87,8 @@ struct response
         return std::clamp<microseconds>(share, milliseconds(1), std::max<microseconds>(microseconds(left - overhead) / 3, milliseconds(1)));
 }
 
-// The time in the way getmove has it. An engine that does not know of increments finds its share of the time in the seconds,
-// and one that takes their bits for something else can go without them.
-[[nodiscard]] inline auto with_time(request r, hub::level const& l, bool has_increments = true)
+// The time in the way getmove has it.
+[[nodiscard]] inline auto with_time(request r, hub::level const& l, time_habits habits = {})
         -> request
 {
         constexpr auto units       = std::array{1, 10, 100}; // in milliseconds
@@ -95,7 +105,16 @@ struct response
         r.seconds            = std::min(time.count(), max_seconds);
         if (l.move_time) {
                 info |= exact_time;
-        } else if (has_increments and has_clock) {
+        } else if (habits.is_exact) {
+                // In less than this, such an engine may not find a move. It then gets an average, of which it can take several times as much.
+                constexpr auto min_exact = 1.0;
+                constexpr auto overrun   = 5.0;
+                if (r.seconds >= min_exact) {
+                        info |= exact_time;
+                } else {
+                        r.seconds /= overrun;
+                }
+        } else if (habits.has_increments and has_clock) {
                 for (auto i = 0UZ; i < units.size(); ++i) {
                         auto const unit = std::chrono::milliseconds(units.at(i));
                         if (std::max(*l.time, increment) <= max_number * unit) {
@@ -119,8 +138,8 @@ class host
         std::optional<std::string> m_game;
         std::string m_name;
         std::optional<int> m_type;
-        int m_play_now        = 0;
-        bool m_has_increments = true;
+        int m_play_now = 0;
+        time_habits m_habits;
         Runner m_runner; // which ends before the rest does
 
         // The answer to a command, or nullopt where the engine does not know it.
@@ -140,19 +159,20 @@ class host
                 // Some engines have no such command, and see fewer draws without it.
                 static_cast<void>(ask("set gamehist " + r.history));
 
-                auto result     = response{.squares = r.from.squares, .status = {}, .value = {}};
-                auto const once = [&](double seconds) -> void {
-                        auto status    = std::array<char, reply_size + 1>();
-                        auto m         = move();
-                        result.squares = r.from.squares;
-                        result.value   = m_plugin->get_move(result.squares, r.from.to_move, seconds, std::span(status).first(reply_size), m_play_now, r.info, r.more_info, m);
-                        result.status  = std::string(status.data());
+                auto const once = [&](double seconds, int info, int more_info) -> response {
+                        auto status   = std::array<char, reply_size + 1>();
+                        auto result   = response{.squares = r.from.squares, .made = {}, .status = {}, .value = {}};
+                        result.value  = m_plugin->get_move(result.squares, r.from.to_move, seconds, std::span(status).first(reply_size), m_play_now, info, more_info, result.made);
+                        result.status = std::string(status.data());
+                        return result;
                 };
-                once(r.seconds);
-                if (result.squares == r.from.squares and std::atomic_ref(m_play_now).exchange(0, std::memory_order_relaxed) != 0) {
-                        // It was told to play before it had a move to play. So it gets another chance, for as short as it can.
+                auto result = once(r.seconds, r.info, r.more_info);
+                if (result.squares == r.from.squares and result.made.oldpiece == nothing) {
+                        // It was told to play before it had a move to play, or the time was up before that. So it gets another chance,
+                        // for as short as it can, but not exactly that.
                         constexpr auto min_seconds = 0.001;
-                        once(min_seconds);
+                        std::atomic_ref(m_play_now).store(0, std::memory_order_relaxed);
+                        result = once(min_seconds, 0, 0);
                 }
                 return result;
         }
@@ -183,14 +203,13 @@ public:
                 return m_game ? *m_game == G::name : m_type.value_or(std::to_underlying(game_type::english)) == std::to_underlying(G::type);
         }
 
-        // Whether the engine gets to see the clock and its increment.
-        [[nodiscard]] auto has_increments() const noexcept
-                -> bool
+        [[nodiscard]] auto habits() const noexcept
+                -> time_habits
         {
-                return m_has_increments;
+                return m_habits;
         }
 
-        // Those of the API that the engine has, and one for what no engine says of itself.
+        // Those of the API that the engine has, and two for what no engine says of itself.
         [[nodiscard]] auto parameters()
                 -> std::vector<hub::parameter>
         {
@@ -205,16 +224,19 @@ public:
                                 result.push_back({.name = name, .value = *std::move(value), .type = "string"});
                         }
                 }
-                result.push_back({.name = "increments", .value = m_has_increments ? "true" : "false", .type = "bool"});
+                result.push_back({.name = "increments", .value = m_habits.has_increments ? "true" : "false", .type = "bool"});
+                result.push_back({.name = "exact", .value = m_habits.is_exact ? "true" : "false", .type = "bool"});
                 return result;
         }
 
         [[nodiscard]] auto set(std::string_view name, std::string_view value)
                 -> bool
         {
-                if (name == "increments") {
-                        m_has_increments = value == "true";
-                        return m_has_increments or value == "false";
+                for (auto const& [habit, own] : {std::pair("increments", &time_habits::has_increments), std::pair("exact", &time_habits::is_exact)}) {
+                        if (name == habit) {
+                                m_habits.*own = value == "true";
+                                return m_habits.*own or value == "false";
+                        }
                 }
                 return ask(std::format("set {} {}", name, value)).has_value();
         }
@@ -275,6 +297,15 @@ class session
                 return write_fen<G>(to_position<G>(start)) + moves;
         }
 
+        // Whether a move that the engine tells of has the same result as an action.
+        [[nodiscard]] auto is_made(move const& m, action_type const& a) const
+                -> bool
+        {
+                return std::ranges::any_of(dctl::detail::routes(*m_state), [&](auto const& r) -> bool {
+                        return r.action == a and is_same_result(to_move<G>(*m_state, r), m);
+                });
+        }
+
 public:
         // The databases and the book.
         static constexpr auto has_slow_start = true;
@@ -293,7 +324,7 @@ public:
                 -> bool
         {
                 m_state = m.record.state();
-                m_host->start(with_time({.from = to_position<G>(*m_state), .info = std::exchange(m_is_new, false) ? static_cast<int>(reset_moves) : 0, .history = history(m)}, l, m_host->has_increments()));
+                m_host->start(with_time({.from = to_position<G>(*m_state), .info = std::exchange(m_is_new, false) ? static_cast<int>(reset_moves) : 0, .history = history(m)}, l, m_host->habits()));
                 return true;
         }
 
@@ -302,15 +333,20 @@ public:
                 m_host->stop();
         }
 
-        // The engine makes its move on the board, and says nothing that is more reliable.
+        // The engine makes its move on the board. CheckerBoard looks there in checkers only, and some engines for other games leave
+        // the board as it is, and only tell the move.
         [[nodiscard]] auto hear(response const& r) const
                 -> std::optional<hub::reply<action_type>>
         {
                 if (not m_state) {
                         return std::nullopt;
                 }
-                auto const actions = transition::actions(*m_state);
-                auto const it      = std::ranges::find_if(actions, [&](auto const& a) -> bool { return to_position<G>(transition::result(*m_state, a)).squares == r.squares; });
+                auto const actions     = transition::actions(*m_state);
+                auto const is_on_board = [&](auto const& a) -> bool { return to_position<G>(transition::result(*m_state, a)).squares == r.squares; };
+                auto it                = std::ranges::find_if(actions, is_on_board);
+                if (it == actions.end() and r.made.oldpiece != nothing) {
+                        it = std::ranges::find_if(actions, [&](auto const& a) -> bool { return is_made(r.made, a); });
+                }
                 if (it == actions.end()) {
                         return std::unexpected(std::format("no legal move leads to what the engine has made of the board: {}", r.status));
                 }

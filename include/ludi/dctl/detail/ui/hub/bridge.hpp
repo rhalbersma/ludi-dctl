@@ -148,8 +148,10 @@ class bridge
                 // Many engines load what they need as they search for the first time, which is not to count in a game.
                 m_is_preparing = session_type<G>::has_slow_start;
                 if (m_is_preparing) {
-                        auto const s  = initial_state<G::variant>();                                                                                                                      // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-                        m_is_thinking = t.session.go({.start = s, .actions = {}, .record = record<state<G::variant>>(s, G::variant.draws)}, {.move_time = std::chrono::milliseconds(1)}); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                        constexpr auto first_time = std::chrono::milliseconds(100);
+
+                        auto const s  = initial_state<G::variant>();                                                                                                  // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+                        m_is_thinking = t.session.go({.start = s, .actions = {}, .record = record<state<G::variant>>(s, G::variant.draws)}, {.average = first_time}); // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 } else {
                         m_channel->send("ready");
                 }

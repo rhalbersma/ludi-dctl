@@ -186,7 +186,7 @@ BOOST_AUTO_TEST_CASE(IsReadyOnceTheEngineHasSearchedForTheFirstTime)
 {
         auto const [sent, calls] = run({"set-param name=hash value=8", "set-param name=book value=1", "init", "ping", answer(), "quit"});
         BOOST_CHECK(sent == lines({R"(error message="book is not set to 1")", "pong", "ready"}));
-        BOOST_CHECK(calls == lines({"set hash 8", "set book 1", "go after 0 for 1 ms", "new game"}));
+        BOOST_CHECK(calls == lines({"set hash 8", "set book 1", "go after 0 for 0 ms", "new game"}));
 }
 
 BOOST_AUTO_TEST_CASE(HasNoVariantThatTheEngineDoesNotPlay)
@@ -198,7 +198,7 @@ BOOST_AUTO_TEST_CASE(PlaysTheActionOfTheEngine)
 {
         auto const [sent, calls] = run({"init", answer(), "new-game", std::format(R"(pos pos={} moves="32-28 19-23")", start), "level move-time=0.25", "go think", answer(), "quit"});
         BOOST_CHECK(sent == lines({"ready", "done move=28x19x23"}));
-        BOOST_CHECK(calls == lines({"go after 0 for 1 ms", "new game", "go after 2 for 250 ms", "new game"}));
+        BOOST_CHECK(calls == lines({"go after 0 for 0 ms", "new game", "go after 2 for 250 ms", "new game"}));
 }
 
 // Nothing but these three can go on while the engine thinks.
@@ -208,7 +208,7 @@ BOOST_AUTO_TEST_CASE(AnswersAPingAndStopsAtOnceButPostponesTheRest)
         BOOST_REQUIRE(sent.size() == 3);
         BOOST_CHECK_EQUAL(sent[1], "pong");
         BOOST_CHECK(sent[2].starts_with("done move="));
-        BOOST_CHECK(calls == lines({"go after 0 for 1 ms", "go after 0 for 0 ms", "stop", "new game", "new game"}));
+        BOOST_CHECK(calls == lines({"go after 0 for 0 ms", "go after 0 for 0 ms", "stop", "new game", "new game"}));
 }
 
 BOOST_AUTO_TEST_CASE(QuitsWhileTheEngineThinks)
@@ -220,12 +220,12 @@ BOOST_AUTO_TEST_CASE(SearchesAfterAPonderHitOnly)
 {
         auto const [sent, calls] = run({"init", answer(), std::format("pos pos={}", start), "level move-time=0.25", "go ponder", "ping", "ponder-hit", answer(), "quit"});
         BOOST_CHECK_EQUAL(sent.size(), 3);
-        BOOST_CHECK(calls == lines({"go after 0 for 1 ms", "go after 0 for 250 ms", "new game"}));
+        BOOST_CHECK(calls == lines({"go after 0 for 0 ms", "go after 0 for 250 ms", "new game"}));
 
         // A stop still wants an answer, in as little time as there is.
         auto const stopped = run({"init", answer(), std::format("pos pos={}", start), "go ponder", "stop", answer(), "quit"});
         BOOST_CHECK_EQUAL(stopped.sent.size(), 2);
-        BOOST_CHECK(stopped.calls == lines({"go after 0 for 1 ms", "go after 0 for 1 ms", "new game"}));
+        BOOST_CHECK(stopped.calls == lines({"go after 0 for 0 ms", "go after 0 for 1 ms", "new game"}));
 }
 
 BOOST_AUTO_TEST_CASE(SaysWhatIsWrong)
@@ -265,11 +265,20 @@ BOOST_AUTO_TEST_CASE(TheTimeGoesIntoTheArgumentsOfTheApi)
         BOOST_CHECK(cb::time_for_move(fast.seconds, fast.info, fast.more_info) == hub::to_limits({.time = ms(100), .increment = ms(10)}).time);
 
         // The rest only has a share of the time in seconds.
-        for (auto const& r : {cb::with_time({}, {.moves = 10, .time = ms(1'000)}), cb::with_time({}, {.time = ms(1'000), .increment = ms(10)}, false)}) {
+        for (auto const& r : {cb::with_time({}, {.moves = 10, .time = ms(1'000)}), cb::with_time({}, {.time = ms(1'000), .increment = ms(10)}, {.has_increments = false})}) {
                 BOOST_CHECK_EQUAL(r.info, 0);
                 BOOST_CHECK_EQUAL(r.more_info, 0);
                 BOOST_CHECK(r.seconds > 0 and r.seconds < 1);
         }
+
+        // An engine that overruns its share is to take exactly that, or a smaller one where that would be too short.
+        auto const share = cb::with_time({}, {.average = ms(2'000)}, {.is_exact = true});
+        BOOST_CHECK_EQUAL(share.info, static_cast<int>(cb::exact_time));
+        BOOST_CHECK_EQUAL(share.seconds, 2.0);
+        auto const small = cb::with_time({}, {.time = ms(1'000), .increment = ms(10), .average = ms(500)}, {.is_exact = true});
+        BOOST_CHECK_EQUAL(small.info, 0);
+        BOOST_CHECK_EQUAL(small.more_info, 0);
+        BOOST_CHECK_EQUAL(small.seconds, 1.0 / 10);
 
         // What the arguments say already stays.
         BOOST_CHECK_EQUAL(cb::with_time({.from = {}, .info = static_cast<int>(cb::reset_moves), .history = {}}, {.time = ms(1)}).info, unit(1) + static_cast<int>(cb::reset_moves));
@@ -358,6 +367,26 @@ struct idle_plugin
         }
 };
 
+// Leaves the board as it is, and only tells its move: the first one of a list, with the numbers of its squares as they are in checkers.
+struct telling_plugin
+{
+        std::vector<int> infos;
+
+        [[nodiscard]] auto get_move(cb::board& squares, int to_move, double /* seconds */, std::span<char> /* status */, int& /* play_now */, int info, int /* more_info */, cb::move& m)
+                -> cb::result
+        {
+                infos.push_back(info);
+                m = cb::moves<cb::games::checkers>(*cb::to_state<cb::games::checkers>({.squares = squares, .to_move = to_move})).back();
+                return cb::result::unknown;
+        }
+
+        [[nodiscard]] static auto command(std::string_view /* text */, std::span<char> /* reply */)
+                -> bool
+        {
+                return false;
+        }
+};
+
 // Is told to play while it still prepares its first search, and moves in the second.
 struct slow_plugin
 {
@@ -394,6 +423,15 @@ BOOST_AUTO_TEST_CASE(AnEngineThatWasStoppedBeforeItHadAMoveSearchesAgain)
         BOOST_CHECK(p.times == std::vector({asked, at_least}));
 }
 
+BOOST_AUTO_TEST_CASE(PlaysTheMoveOfAnEngineThatLeavesTheBoardAsItIs)
+{
+        auto p          = telling_plugin();
+        auto const sent = play(p, {"set-param name=exact value=true", "set-param name=exact value=maybe", "set-param name=exact value=true", "init", "pos pos=Bbbbbbbbbbbbbeeeeeeeewwwwwwwwwwww", "level time=1", "go think", "quit"});
+        BOOST_CHECK(std::ranges::contains(sent, R"(error message="exact is not set to maybe")"));
+        BOOST_CHECK(std::ranges::any_of(sent, [](std::string const& text) -> bool { return text.starts_with("done move="); }));
+        BOOST_CHECK(p.infos == std::vector({static_cast<int>(cb::reset_moves), 0}));
+}
+
 BOOST_AUTO_TEST_CASE(TheUserCanNameTheGameOfAnEngine)
 {
         auto p           = slow_plugin();
@@ -426,11 +464,8 @@ BOOST_AUTO_TEST_CASE(TellsTheGameSinceTheLastCaptureOrPawnMove)
         auto const sent = play(p, {"set-param name=increments value=false", "init", R"(pos pos=BeeeeBeeeeeeeeeeeeeeeeeeeeeeeeWew moves="5-9 30-26 9-14")", "level time=1 inc=0.1", "go think", "go think", "quit"});
         BOOST_CHECK(std::ranges::contains(p.commands, "set gamehist B:WK30,32:BK5 5-9 30-26 9-14"));
         BOOST_CHECK(std::ranges::contains(sent, "done"));
-        // Without increments, and with a new game only once.
-        BOOST_REQUIRE(p.infos.size() == 3);
-        BOOST_CHECK((static_cast<unsigned>(p.infos[0]) & cb::reset_moves) != 0);
-        BOOST_CHECK_EQUAL(p.infos[1], 0);
-        BOOST_CHECK_EQUAL(p.infos[2], 0);
+        // Without increments, and with a new game only once. Each search without a move has another after it.
+        BOOST_CHECK(p.infos == std::vector({static_cast<int>(cb::reset_moves), 0, 0, 0, 0, 0}));
 
         auto after = idle_plugin();
         static_cast<void>(play(after, {"init", R"(pos pos=BeeeeBeeeeeeeeeeeeeeeeeeeeeeeeWew moves="5-9 32-27 9-14")", "go think", "quit"}));
