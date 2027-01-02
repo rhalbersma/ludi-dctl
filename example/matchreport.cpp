@@ -100,11 +100,11 @@ public:
         }
 
         // The ratings, and how likely each player is to be better than each other, with the advantage of white and the
-        // frequency of draws estimated from the games.
+        // frequency of draws estimated from the games. An x closes what elo opens, and the last one the program.
         [[nodiscard]] auto commands() const
                 -> std::string
         {
-                return m_commands + std::format("elo\nmm 1 1\nexactdist\nratings\nlos 0 {} 4\nx\nx\n", m_players.size());
+                return m_commands + std::format("elo\n  mm 1 1\n  exactdist\n  ratings\n  los 0 {} 4\nx\nx\n", m_players.size());
         }
 };
 
