@@ -8,6 +8,10 @@ numbers are this repository's pull requests.
 
 ### Added
 
+- `example/hub_to_dxp_bridge.cpp` has an engine that speaks Hub play the games that another program asks for over the
+  DamExchange protocol, such as KingsRow with its "Make DXP connection".
+- `hub::client` has an engine that speaks Hub find the actions, and `hub::prepare` gets one ready. `dxp::engine` takes
+  `hub::client`, or anything else with the same functions, in place of the search of this library.
 - `example/dxp_to_hub_bridge.cpp` connects over a null modem too, with `dxp_to_hub_bridge serial=DEVICE`, for a program
   that is set to a serial port, real or virtual.
 - `example/cb_to_hub_bridge.cpp` takes the name of a game, for an engine that says it plays another one than it does, and
@@ -29,6 +33,8 @@ numbers are this repository's pull requests.
 
 ### Changed
 
+- `dxp::host` asks for a game of 75 moves when its parameter `moves` is not set, as it did without a limit before. Some
+  programs take a game without a limit for one of no moves at all, and end it at once.
 - `hub::bridge` ends the game of a program that it leaves, and `dxp::session` has a program end the game that it is
   still in when it does not accept another. A match can then follow one that was broken off.
 - `example/cb_to_hub_bridge.cpp` keeps the settings of its engine apart on Windows. Each start is with the defaults of

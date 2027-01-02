@@ -10,19 +10,16 @@
 #include <ludi/dctl/detail/game/setup.hpp>           // setup
 #include <ludi/dctl/detail/game/terminal.hpp>        // terminal
 #include <ludi/dctl/detail/game/utility.hpp>         // utility
-#include <ludi/dctl/detail/search/iteration.hpp>     // iteration
-#include <ludi/dctl/detail/search/limits.hpp>        // limits
-#include <ludi/dctl/detail/search/search_thread.hpp> // search_thread
-#include <ludi/dctl/detail/search/table.hpp>         // num_sets
 #include <ludi/dctl/detail/state/state.hpp>          // state, initial_state
 #include <ludi/dctl/detail/state/format.hpp>         // IWYU pragma: keep; formatter
 #include <ludi/dctl/detail/state/color.hpp>          // color
 #include <ludi/dctl/detail/transition/successor.hpp> // successor
 #include <ludi/dctl/detail/ui/dxp/action.hpp>        // to_move
 #include <ludi/dctl/detail/ui/dxp/connection.hpp>    // connection
-#include <ludi/dctl/detail/ui/dxp/message.hpp>       // acceptance_code, back_code, backacc, backreq, chat, color, gameacc, gameend, gamereq, message, move, protocol_version, read_message, reason_code, starting_position, stop_code, write_message
+#include <ludi/dctl/detail/ui/dxp/message.hpp>       // acceptance_code, back_code, backacc, backreq, chat, color, default_number_of_moves, gameacc, gameend, gamereq, message, move, protocol_version, read_message, reason_code, starting_position, stop_code, write_message
+#include <ludi/dctl/detail/ui/dxp/own_search.hpp>    // own_search
 #include <ludi/dctl/detail/ui/find_action.hpp>       // find_action
-#include <ludi/dctl/detail/ui/hub/limits.hpp>        // time_per_action
+#include <ludi/dctl/detail/ui/hub/limits.hpp>        // level
 #include <ludi/dctl/detail/ui/squares.hpp>           // dxp_token_set, read_squares
 #include <ludi/dctl/detail/variant.hpp>              // variant
 #include <chrono>                                    // duration_cast, milliseconds, minutes, steady_clock
@@ -33,13 +30,13 @@
 #include <optional>                                  // nullopt, optional
 #include <string>                                    // string
 #include <string_view>                               // string_view
-#include <utility>                                   // cmp_greater_equal, exchange, move, to_underlying
+#include <utility>                                   // cmp_greater_equal, exchange, forward, in_place, in_place_t, move, to_underlying
 #include <variant>                                   // get_if, holds_alternative
 #include <vector>                                    // vector
 
 namespace ludi::dctl::dxp {
 
-inline constexpr auto default_num_actions = 75;
+inline constexpr auto default_num_actions = default_number_of_moves;
 
 // The games that an initiator asks for.
 template<class State>
@@ -79,8 +76,8 @@ struct played_game
 
 // Plays games of one variant with another program, over version 1 of the DamExchange protocol, as the one that asks for them or
 // as the one that follows. The two have to agree on the variant beforehand, as no message says which it is. On boards other than
-// that of 10x10, a position has as many squares as the board.
-template<variant const& V, connection Connection>
+// that of 10x10, a position has as many squares as the board. The actions come from the search of this library, or from another one.
+template<variant const& V, connection Connection, class Search = own_search<V>>
 class engine
 {
         using clock       = std::chrono::steady_clock;
@@ -115,7 +112,7 @@ private:
         // them only when that search is over.
         std::optional<action_type> m_answer;
         clock::duration m_elapsed{};
-        search_thread<state_type, V.goals> m_search; // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
+        Search m_search;
 
         void send(message const& m)
         {
@@ -189,7 +186,7 @@ private:
                 m_actions.clear();
                 m_verdict   = judge(m_game);
                 m_max_plies = 2 * num_actions;
-                m_search.clear_hash();
+                m_search.new_game();
         }
 
         // Goes back to where so many actions were played.
@@ -221,27 +218,23 @@ private:
         // Starts the search for an action, which that sends. After that it searches in the time of the other side, whatever it may play.
         void think()
         {
-                constexpr auto num_more_actions = 30; // how many more a game is taken to last without a limit
-
-                auto const actions     = transition::actions(m_game.state());
-                auto const num_actions = m_max_plies == 0 ? num_more_actions : (m_max_plies - static_cast<int>(m_actions.size()) + 1) / 2;
-                auto const l           = limits{
-                        .depth = actions.size() == 1 ? 1 : limits::max_depth,
-                        .time  = hub::time_per_action(m_left, std::chrono::milliseconds::zero(), num_actions)
-                };
-                auto const on_end = [this, any = actions[0], start = clock::now()](iteration<action_type> const& found, bool was_stopped) -> std::optional<record<state_type>> {
+                auto l = hub::level{.time = m_left};
+                if (m_max_plies != 0) {
+                        l.moves = (m_max_plies - static_cast<int>(m_actions.size()) + 1) / 2;
+                }
+                auto const on_end = [this, start = clock::now()](std::optional<action_type> const& found, bool was_stopped) -> std::optional<record<state_type>> {
                         m_elapsed = clock::now() - start;
-                        if (was_stopped) {
+                        if (was_stopped or not found) {
                                 return std::nullopt;
                         }
-                        m_answer = found.actions.empty() ? any : found.actions[0];
-                        send(to_move(*m_answer, m_elapsed));
+                        m_answer = found;
+                        send(to_move(*found, m_elapsed));
 
                         auto next = m_game;
-                        next.make(transition(), *m_answer);
+                        next.make(transition(), *found);
                         return m_can_ponder and not m_verdict and not judge(next) and not is_full(m_actions.size() + 1) ? std::optional(std::move(next)) : std::nullopt;
                 };
-                m_search.go(transition(), m_game, l, false, [](auto const&) -> void {}, on_end);
+                m_search.go(m_start, m_actions, m_game, l, on_end);
         }
 
         // Has the search end, and makes the action that it has sent, if it got to that.
@@ -381,7 +374,7 @@ private:
                                 }
                                 think();
                         } else if (m_can_ponder and not is_over()) {
-                                m_search.ponder(transition(), m_game);
+                                m_search.ponder(m_game);
                         }
                         auto const m = receive();
                         settle();
@@ -435,15 +428,20 @@ private:
 public:
         // In the time of the other side it searches the position before it, unless it cannot ponder. The hash table has a size in MiB. The log gets what the other side has to say, and what goes wrong.
         [[nodiscard]] engine(Connection* c, std::string_view name, std::uint64_t mebibytes, std::function<void(std::string_view)> log, bool can_ponder = true)
+                : engine(c, name, std::move(log), can_ponder, std::in_place, mebibytes)
+        {}
+
+        // As above, with the arguments for the search.
+        template<class... Args>
+        [[nodiscard]] engine(Connection* c, std::string_view name, std::function<void(std::string_view)> log, bool can_ponder, std::in_place_t /* tag */, Args&&... args)
                 : m_connection(c)
                 , m_name(name)
                 , m_log(std::move(log))
                 , m_can_ponder(can_ponder)
                 , m_start(initial_state<V>()) // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
                 , m_game(m_start, V.draws)    // NOLINT(readability-redundant-parentheses): clang-tidy 23 reads a class-type template parameter as parenthesized
-        {
-                m_search.resize_hash(dctl::detail::search::num_sets(mebibytes));
-        }
+                , m_search(std::forward<Args>(args)...)
+        {}
 
         // Has a function get every game once it is over.
         void on_game(std::function<void(game_type const&)> f)

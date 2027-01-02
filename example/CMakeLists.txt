@@ -13,7 +13,11 @@ file(
 
 # There are no sockets, and no libraries to load.
 if(EMSCRIPTEN)
-    list(REMOVE_ITEM targets cb_to_hub_bridge.cpp dxp_to_hub_bridge.cpp dxp_line.cpp)
+    list(REMOVE_ITEM targets cb_to_hub_bridge.cpp dxp_to_hub_bridge.cpp dxp_line.cpp hub_to_dxp_bridge.cpp)
+endif()
+# An app has no other programs to start.
+if(ANDROID OR IOS)
+    list(REMOVE_ITEM targets hub_to_dxp_bridge.cpp)
 endif()
 
 foreach(t ${targets})
@@ -30,6 +34,7 @@ endforeach()
 if(MINGW)
     target_link_libraries(example.dxp_to_hub_bridge PRIVATE ws2_32 mswsock)
     target_link_libraries(example.dxp_line PRIVATE ws2_32 mswsock)
+    target_link_libraries(example.hub_to_dxp_bridge PRIVATE ws2_32 mswsock)
     target_link_options(example.cb_to_hub_bridge PRIVATE -static)
 endif()
 if(TARGET example.cb_to_hub_bridge)

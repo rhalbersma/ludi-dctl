@@ -29,7 +29,10 @@ inline constexpr auto name_size           = 32UZ;
 inline constexpr auto max_size            = 127UZ; // of a message
 inline constexpr auto max_thinking_time   = std::chrono::minutes(999);
 inline constexpr auto max_number_of_moves = 999;
-inline constexpr auto max_time            = std::chrono::seconds(9'999);
+
+// What programs ask for. Zero is no limit to some, and no moves at all to others.
+inline constexpr auto default_number_of_moves = 75;
+inline constexpr auto max_time                = std::chrono::seconds(9'999);
 
 enum class color : char
 {

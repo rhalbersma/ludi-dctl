@@ -528,7 +528,7 @@ BOOST_AUTO_TEST_CASE(AsksForAGameAndThenTellsTheMovesOnly)
         auto const [sent, wired] = play({"set-param name=minutes value=5", "init", std::format("pos pos={}", start), "level time=60", "go think", accepts(), hears("M0001322800"), std::format(R"(pos pos={} moves="32-28 19-23")", start), "go think", hears("M000128190123"), "quit"});
         BOOST_CHECK(sent == lines({"ready", "done move=32-28", "done move=28x19x23"}));
         BOOST_REQUIRE(wired.size() == 3);
-        BOOST_CHECK_EQUAL(wired[0], std::format("R01{:<32}W005000BWzzzzzzzzzzzzzzzzzzzzeeeeeeeeeewwwwwwwwwwwwwwwwwwww", "Ludi"));
+        BOOST_CHECK_EQUAL(wired[0], std::format("R01{:<32}W005075BWzzzzzzzzzzzzzzzzzzzzeeeeeeeeeewwwwwwwwwwwwwwwwwwww", "Ludi"));
         BOOST_CHECK(wired[1].starts_with('M') and wired[1].ends_with("192300"));
         // So that it does not wait for the rest of the game.
         BOOST_CHECK_EQUAL(wired[2], "E00");
@@ -551,7 +551,7 @@ BOOST_AUTO_TEST_CASE(HasTheSettingsOfAGameAsParameters)
                                     R"(id name="DamExchange engine")",
                                     "param name=variant value=normal type=enum values=normal",
                                     "param name=minutes value=0 type=int",
-                                    "param name=moves value=0 type=int",
+                                    "param name=moves value=75 type=int",
                                     "wait",
                                     R"(error message="moves is not set to -1")",
                                     R"(error message="moves is not set to many")",

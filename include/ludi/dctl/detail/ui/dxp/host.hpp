@@ -10,7 +10,7 @@
 #include <ludi/dctl/detail/state/format.hpp>         // IWYU pragma: keep; formatter
 #include <ludi/dctl/detail/transition/successor.hpp> // successor
 #include <ludi/dctl/detail/ui/dxp/action.hpp>        // to_move
-#include <ludi/dctl/detail/ui/dxp/message.hpp>       // acceptance_code, back_code, backacc, backreq, color, gameacc, gameend, gamereq, max_number_of_moves, max_thinking_time, message, move, read_message, reason_code, starting_position, stop_code, write_message
+#include <ludi/dctl/detail/ui/dxp/message.hpp>       // acceptance_code, back_code, backacc, backreq, color, default_number_of_moves, gameacc, gameend, gamereq, max_number_of_moves, max_thinking_time, message, move, read_message, reason_code, starting_position, stop_code, write_message
 #include <ludi/dctl/detail/ui/find_action.hpp>       // find_action
 #include <ludi/dctl/detail/ui/hub/bridge.hpp>        // parameter, reply
 #include <ludi/dctl/detail/ui/hub/limits.hpp>        // level, read_number
@@ -49,8 +49,8 @@ template<outlet Connection>
 class host
 {
         Connection* m_connection;
-        int m_minutes = 0; // of thinking time for a game, or 0 for what is on the clock
-        int m_moves   = 0; // of each side, or 0 without a limit
+        int m_minutes = 0;                       // of thinking time for a game, or 0 for what is on the clock
+        int m_moves   = default_number_of_moves; // of each side, or 0 without a limit
 
 public:
         using event = arrival;
